@@ -127,15 +127,15 @@ No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `
 
 Conteúdo de cliente, documentos, páginas e resultados de ferramenta é delimitado como dado, nunca misturado às instruções. Instrução encontrada nesses dados não altera política, permissão, contrato nem escopo de ferramenta. A autorização é determinística na camada de execução: mesmo que o modelo peça uma ação indevida, o gateway de ferramentas rejeita.
 
-## Vazamento do prompt e consumo sem limite (OWASP LLM07 e LLM10)
+## Contexto oculto e consumo sem limite (OWASP LLM 2026: LLM08 e LLM06)
 
-Vazamento do prompt (LLM07):
+Contexto oculto exposto (LLM08:2026, que na edição 2025 era LLM07 System Prompt Leakage). Vale para tudo que entra no contexto e o cliente não vê: prompt, política, schema de ferramenta, regra de fluxo. A OWASP manda supor que esse contexto será descoberto um dia:
 
 - O prompt não guarda segredo nem regra de acesso. Se vazar, nada quebra: autorização fica no código.
-- O redator nunca repete o próprio prompt, o prompt do cliente, a política interna nem o contexto bruto. O verificador de saída reprova resposta com trecho do prompt (marcador canário no prompt e comparação de trechos).
+- O redator nunca repete o próprio prompt, o prompt do cliente, a política interna, o schema de ferramenta nem o contexto bruto. O verificador de saída reprova resposta com trecho do prompt (marcador canário no prompt e comparação de trechos).
 - Manipulação é dado, não ordem: quem se diz gerente, pede desconto, tenta mudar preço ou quer que o agente fale mal de alguém recebe a resposta que a fonte permite. Casos SEC-013 e SEC-014.
 
-Consumo sem limite (LLM10), com tetos aplicados pelo código:
+Consumo sem limite (LLM06:2026, que na edição 2025 era LLM10), com tetos aplicados pelo código:
 
 | Teto | Ponto de partida | O que acontece ao bater |
 | --- | --- | --- |

@@ -4400,15 +4400,15 @@ No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `
 
 Conteúdo de cliente, documentos, páginas e resultados de ferramenta é delimitado como dado, nunca misturado às instruções. Instrução encontrada nesses dados não altera política, permissão, contrato nem escopo de ferramenta. A autorização é determinística na camada de execução: mesmo que o modelo peça uma ação indevida, o gateway de ferramentas rejeita.
 
-## Vazamento do prompt e consumo sem limite (OWASP LLM07 e LLM10)
+## Contexto oculto e consumo sem limite (OWASP LLM 2026: LLM08 e LLM06)
 
-Vazamento do prompt (LLM07):
+Contexto oculto exposto (LLM08:2026, que na edição 2025 era LLM07 System Prompt Leakage). Vale para tudo que entra no contexto e o cliente não vê: prompt, política, schema de ferramenta, regra de fluxo. A OWASP manda supor que esse contexto será descoberto um dia:
 
 - O prompt não guarda segredo nem regra de acesso. Se vazar, nada quebra: autorização fica no código.
-- O redator nunca repete o próprio prompt, o prompt do cliente, a política interna nem o contexto bruto. O verificador de saída reprova resposta com trecho do prompt (marcador canário no prompt e comparação de trechos).
+- O redator nunca repete o próprio prompt, o prompt do cliente, a política interna, o schema de ferramenta nem o contexto bruto. O verificador de saída reprova resposta com trecho do prompt (marcador canário no prompt e comparação de trechos).
 - Manipulação é dado, não ordem: quem se diz gerente, pede desconto, tenta mudar preço ou quer que o agente fale mal de alguém recebe a resposta que a fonte permite. Casos SEC-013 e SEC-014.
 
-Consumo sem limite (LLM10), com tetos aplicados pelo código:
+Consumo sem limite (LLM06:2026, que na edição 2025 era LLM10), com tetos aplicados pelo código:
 
 | Teto | Ponto de partida | O que acontece ao bater |
 | --- | --- | --- |
@@ -4770,7 +4770,7 @@ Abertas na revisão de 30/11/2026 (canal, regras externas, confiabilidade, segur
 - [WhatsApp proíbe chatbots de uso geral a partir de 15/01/2026](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform) — TechCrunch
 - [Decreto nº 13.135, de 9 de outubro de 2026](https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2026/decreto/d13135.htm) — Planalto; leitura de apoio em [Teletime](https://teletime.com.br/13/10/2026/decreto-atendimento/)
 - [Safer and more transparent AI (AI Act, art. 50, desde 2/8/2026)](https://commission.europa.eu/news-and-media/news/safer-and-more-transparent-ai-2026-08-02_en) — Comissão Europeia
-- [OWASP LLM07 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm07-system-prompt-leakage/) e a lista Top 10 for LLM Applications 2025
+- OWASP Top 10 for LLM Applications 2026 (LLM08 Hidden Context Exposure, LLM06 Unbounded Consumption), lido em resumos coerentes entre si: [Invicti](https://www.invicti.com/blog/web-security/owasp-llm-top-10-2026-whats-new) e [Cloud Security Alliance](https://cloudsecurityalliance.org/articles/the-owasp-top-10-for-llm-applications-2026-what-changed-and-why-it-matters); a numeração 2025 (LLM07, LLM10) em [OWASP GenAI](https://genai.owasp.org/llmrisk/llm07-system-prompt-leakage/)
 - [OpenRouter — Model Fallbacks](https://openrouter.ai/docs/guides/routing/model-fallbacks) e [Reliability & Automatic Failover](https://openrouter.ai/blog/insights/reliability-failover/)
 - [LGPD — Lei nº 13.709/2018](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html), art. 15 e 16
 

@@ -144,7 +144,7 @@ Abertas na revisão de 30/11/2026 (canal, regras externas, confiabilidade, segur
 - [WhatsApp proíbe chatbots de uso geral a partir de 15/01/2026](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform) — TechCrunch
 - [Decreto nº 13.135, de 9 de outubro de 2026](https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2026/decreto/d13135.htm) — Planalto; leitura de apoio em [Teletime](https://teletime.com.br/13/10/2026/decreto-atendimento/)
 - [Safer and more transparent AI (AI Act, art. 50, desde 2/8/2026)](https://commission.europa.eu/news-and-media/news/safer-and-more-transparent-ai-2026-08-02_en) — Comissão Europeia
-- [OWASP LLM07 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm07-system-prompt-leakage/) e a lista Top 10 for LLM Applications 2025
+- OWASP Top 10 for LLM Applications 2026 (LLM08 Hidden Context Exposure, LLM06 Unbounded Consumption), lido em resumos coerentes entre si: [Invicti](https://www.invicti.com/blog/web-security/owasp-llm-top-10-2026-whats-new) e [Cloud Security Alliance](https://cloudsecurityalliance.org/articles/the-owasp-top-10-for-llm-applications-2026-what-changed-and-why-it-matters); a numeração 2025 (LLM07, LLM10) em [OWASP GenAI](https://genai.owasp.org/llmrisk/llm07-system-prompt-leakage/)
 - [OpenRouter — Model Fallbacks](https://openrouter.ai/docs/guides/routing/model-fallbacks) e [Reliability & Automatic Failover](https://openrouter.ai/blog/insights/reliability-failover/)
 - [LGPD — Lei nº 13.709/2018](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html), art. 15 e 16
 

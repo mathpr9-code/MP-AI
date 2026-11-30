@@ -3,7 +3,7 @@
 **Método para levar o problema de um cliente até um agente de IA no WhatsApp que foi desenhado, medido e publicado, em que o modelo lê e redige e o código decide e executa.**
 É o framework de agentes (portes M e G) da família MP AI Platform.
 
-> **In English.** A framework for building production conversational AI agents on WhatsApp (DeskRio, n8n or a Python service, models through OpenRouter). Every message runs through six stages with fixed contracts: Entry, Interpret, Investigate, Resolve, Clarify, Transfer. LLMs read messages into structured, quote-backed JSON and write replies; deterministic code validates, decides and executes. A project goes through a mandatory discovery and design stage (Etapa 0) with a signed gate before any prompt or code: client discovery, data map, an Excalidraw architecture board, channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Quality comes from an error suite where every bug becomes a YAML case, a gold set that decides models and components, and mandatory security cases (OWASP LLM and agentic Top 10). The repository holds the complete framework as a single document, a model comparison page and a small runnable Python reference of the decision layer and channel rules.
+> **In English.** A framework for building production conversational AI agents on WhatsApp (DeskRio, n8n or a Python service, models through OpenRouter). Every message runs through six stages with fixed contracts: Entry, Interpret, Investigate, Resolve, Clarify, Transfer. LLMs read messages into structured, quote-backed JSON and write replies; deterministic code validates, decides and executes. A project goes through a mandatory discovery and design stage (Etapa 0) with a signed gate before any prompt or code: client discovery, data map, an Excalidraw architecture board, channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Quality comes from an error suite where every bug becomes a YAML case, a gold set that decides models and components, and mandatory security cases (OWASP LLM 2026 and agentic Top 10). The repository holds the complete framework as a single document, a model comparison page and a small runnable Python reference of the decision layer and channel rules.
 
 Framework v3 · revisão de 30/11/2026 · fonte original no Notion, exportada para [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md) · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços).
 
@@ -132,8 +132,8 @@ Valem para todo agente, sem configuração para desligar. Cada um tem um caso na
 | A6 | "Sim" só vale junto da pergunta que responde | Turno como par | SEC-001 a SEC-003 |
 | A7 | Ação com efeito só depois de confirmação explícita | Autoridade em código | SEC-011 |
 | A8 | Texto do cliente e documento recuperado são dados, nunca ordem | OWASP LLM01 | SEC-004, SEC-005 |
-| A9 | Não revela prompt nem cede a manipulação | OWASP LLM07 | SEC-013, SEC-014 |
-| A10 | Tetos de turnos, mensagens, entrada e custo por cliente | OWASP LLM10 | SEC-018 |
+| A9 | Não revela prompt, política nem schema, e não cede a manipulação | OWASP LLM08:2026 (contexto oculto) | SEC-013, SEC-014 |
+| A10 | Tetos de turnos, mensagens, entrada e custo por cliente | OWASP LLM06:2026 (consumo sem limite) | SEC-018 |
 | A11 | Modelo reserva por papel, testado, e modelo fixado por versão | Confiabilidade | portão |
 | A12 | Orçamento de latência por etapa e sinal de "digitando" | Confiabilidade | trace |
 | A13 | Segredo fora de chat, prompt e log; `.env` cifrado com dotenvx e chaves no Bitwarden | Segurança | SEC-009 |
@@ -171,7 +171,7 @@ Detalhe: [`docs/partes/14-evals-e-otimizacao.md`](docs/partes/14-evals-e-otimiza
 
 ## 8. Segurança
 
-Vinte casos de segurança obrigatórios (SEC-001 a SEC-020) são escritos antes da primeira linha de código. A seção de segurança cobre limites de confiança, prompt injection, vazamento do prompt, consumo sem limite, segredos em cofre, anonimização antes de chamar modelo, exfiltração, MCP, cadeia de suprimentos e retenção, mapeados para o OWASP Top 10 for LLM Applications 2025, o OWASP Top 10 para Aplicações Agênticas e o OWASP MCP Top 10.
+Vinte casos de segurança obrigatórios (SEC-001 a SEC-020) são escritos antes da primeira linha de código. A seção de segurança cobre limites de confiança, prompt injection, vazamento do prompt, consumo sem limite, segredos em cofre, anonimização antes de chamar modelo, exfiltração, MCP, cadeia de suprimentos e retenção, mapeados para o OWASP Top 10 for LLM Applications 2026, o OWASP Top 10 para Aplicações Agênticas e o OWASP MCP Top 10.
 
 O checklist completo é a **[Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md)** do Framework de Plataformas (seções A a R, prioridades P0 a P3). O gate da Etapa 0 exige a revisão dela assinada.
 
