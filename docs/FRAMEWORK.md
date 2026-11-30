@@ -69,11 +69,12 @@ O que o agente de código entrega em cada fase:
 
 > 📐 **Quadro da Etapa 0 — arquivo para abrir no VS Code**
 >
-> Todo projeto de agente começa por este arquivo. Baixe e coloque em `docs/architecture/diagrams/canvas-agente.excalidraw.json` do projeto, com esse nome. No VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`), ele abre como quadro editável. Versão de 12/11/2026, com o teto de custo de modelos.
+> Todo projeto de agente começa por estes dois arquivos, versão de 30/11/2026: [canvas-agente.excalidraw.json](architecture/diagrams/canvas-agente.excalidraw.json) (arquitetura) e [fluxo-agente.excalidraw.json](architecture/diagrams/fluxo-agente.excalidraw.json) (fluxo em blocos, com post-it por bloco), mais os READMEs de bloco em [docs/blocks](blocks/README.md). Baixe e coloque em `docs/architecture/diagrams/` do projeto, com esses nomes. No VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`), eles abrem como quadros editáveis.
 
-Versão de 23/11/2026: cada coluna mostra o que é código e o que é LLM (na Entrada, o LLM só transcreve áudio e lê imagem), a Decisão em código acima das etapas, a segurança por coluna com os casos SEC e a classe de risco (baixo, moderado, alto) no lugar de P/M/G.
+Versão de 30/11/2026: faixa do cliente e do canal; Decisão em código com pedido de humano, tetos e chave geral antes de tudo; Carregar Contexto na Entrada; template de retomada no Transferir; segurança por coluna com SEC-001 a SEC-020; faixas de core e persona e de canal e regras; gate com `canal.yaml` e os dois quadros. Os quadros são gerados por `scripts/diagramas/` neste repositório.
 
-Arquivo editável do quadro: [`architecture/diagrams/canvas-agente.excalidraw.json`](architecture/diagrams/canvas-agente.excalidraw.json)
+![Canvas de Arquitetura do Agente](architecture/diagrams/canvas-agente.png)
+
 
 # Como funciona o framework
 
@@ -658,6 +659,10 @@ Status: <desenhado | em construção | pronto>
 ```
 
 O post-it no quadro traz só as três primeiras linhas (papel, entra, sai) e o link para o README.
+
+Template pronto: [fluxo-agente.excalidraw.json](architecture/diagrams/fluxo-agente.excalidraw.json), com os nove blocos (Entrada pelo Fluxo padrão, Interpretar, Decisão, Investigar, Resolver, Esclarecer, Transferir e fechar, Saída e Falha), os nós que faltam no Fluxo padrão tracejados, e um README por bloco em [docs/blocks](blocks/README.md).
+
+![Fluxo do agente](architecture/diagrams/fluxo-agente.png)
 
 **Estrutura do projeto.** Definida no mesmo passo, antes do código. Para serviço próprio, a árvore é a de "Setup do repositório", com `src/` espelhando os blocos. Para n8n, o repositório guarda o JSON exportado de cada fluxo em `flows/`, os prompts em `prompts/` e os nós de código em `src/`, para que a suíte de erros rode fora do n8n.
 

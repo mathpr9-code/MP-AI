@@ -72,7 +72,7 @@ def main() -> None:
         corpo = "\n\n".join(p.strip() for p in partes)
         if i == 0:
             corpo = preambulo.strip() + "\n\n" + corpo
-        corpo = corpo.replace("](architecture/", "](../architecture/").replace("](modelos.md)", "](../modelos.md)")
+        corpo = corpo.replace("](architecture/", "](../architecture/").replace("](modelos.md)", "](../modelos.md)").replace("](blocks/", "](../blocks/")
         (OUT / arquivo).write_text(CABECALHO + corpo.strip() + "\n", encoding="utf-8")
     faltando = [t for t, _ in blocos if t not in usados]
     if faltando:

@@ -224,6 +224,10 @@ Status: <desenhado | em construção | pronto>
 
 O post-it no quadro traz só as três primeiras linhas (papel, entra, sai) e o link para o README.
 
+Template pronto: [fluxo-agente.excalidraw.json](../architecture/diagrams/fluxo-agente.excalidraw.json), com os nove blocos (Entrada pelo Fluxo padrão, Interpretar, Decisão, Investigar, Resolver, Esclarecer, Transferir e fechar, Saída e Falha), os nós que faltam no Fluxo padrão tracejados, e um README por bloco em [docs/blocks](../blocks/README.md).
+
+![Fluxo do agente](../architecture/diagrams/fluxo-agente.png)
+
 **Estrutura do projeto.** Definida no mesmo passo, antes do código. Para serviço próprio, a árvore é a de "Setup do repositório", com `src/` espelhando os blocos. Para n8n, o repositório guarda o JSON exportado de cada fluxo em `flows/`, os prompts em `prompts/` e os nós de código em `src/`, para que a suíte de erros rode fora do n8n.
 
 Por que nessa ordem: o escopo vem antes das skills porque decide qual quadro e quais skills de modelo entram; as skills vêm antes dos questionamentos porque o `/grill-me` é uma delas; os questionamentos vêm antes das pastas porque é deles que sai o vocabulário e o que cada pasta vai conter; o desenho vem por último porque só dá para escolher peça quando se sabe onde mora cada dado.

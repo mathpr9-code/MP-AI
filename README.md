@@ -99,7 +99,14 @@ flowchart LR
 
 ![Canvas de Arquitetura do Agente](docs/architecture/diagrams/canvas-agente.png)
 
-O desenho acontece no **Canvas de Arquitetura do Agente**: uma coluna por etapa, cada uma com quem faz o quê, a peça escolhida, as candidatas e a segurança da coluna. O fluxo é desenhado em blocos, cada bloco com um post-it e um README em `docs/blocks/`. O arquivo do quadro fica em [`docs/architecture/diagrams/canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) (abre no VS Code com a extensão Excalidraw ou em excalidraw.com).
+O desenho acontece em dois quadros do Excalidraw, os dois obrigatórios em todo projeto:
+
+- **Canvas de Arquitetura do Agente** ([`canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json)): uma coluna por etapa, cada uma com quem faz o quê, a peça escolhida, as candidatas e a segurança da coluna; embaixo, as faixas de core e persona, canal e regras, risco, segredos, controle, modelos, onde roda e gate.
+- **Fluxo do agente** ([`fluxo-agente.excalidraw.json`](docs/architecture/diagrams/fluxo-agente.excalidraw.json)): os nove blocos do turno, da Entrada (o Fluxo padrão do n8n) à Saída e à Falha, cada um com post-it (papel, entra, sai), nós, README em [`docs/blocks/`](docs/blocks/README.md) e obrigatórios.
+
+Os dois abrem no VS Code com a extensão Excalidraw ou em excalidraw.com. As imagens são só prévia; a fonte é o `.excalidraw.json`.
+
+![Fluxo do agente](docs/architecture/diagrams/fluxo-agente.png)
 
 Detalhe completo: [`docs/partes/02-etapa-0.md`](docs/partes/02-etapa-0.md).
 
@@ -221,7 +228,7 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 **Para construir um agente novo.**
 
 1. Crie o repositório do agente e copie [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md) para `docs/FRAMEWORK.md` dele.
-2. Copie o quadro [`canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) para `docs/architecture/diagrams/` do projeto, com o mesmo nome.
+2. Copie os quadros [`canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) e [`fluxo-agente.excalidraw.json`](docs/architecture/diagrams/fluxo-agente.excalidraw.json) para `docs/architecture/diagrams/` do projeto, com os mesmos nomes, e os READMEs de [`docs/blocks/`](docs/blocks/README.md) para `docs/blocks/`.
 3. Abra um agente de código (Claude Code, por exemplo) e cole o **prompt de partida** da seção "Como usar este documento" ([parte 00](docs/partes/00-como-usar-e-como-funciona.md)), preenchendo cliente, canal, objetivo, material e onde roda.
 4. O agente conduz a Etapa 0 um passo por vez e para em cada saída para aprovação. Nada de prompt ou código antes do gate.
 5. Depois do gate, uma etapa por vez, com o contrato em `docs/stages/` lido antes e a suíte rodada depois.
@@ -231,6 +238,17 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 ```bash
 python scripts/dividir_framework.py
 ```
+
+Os quadros são gerados por código, para que o desenho e a prévia nunca divirjam:
+
+```bash
+cd scripts/diagramas
+python canvas_agente.py && python fluxo_agente.py   # escreve os .excalidraw.json
+rsvg-convert -z 1.5 /tmp/canvas-agente.svg -o ../../docs/architecture/diagrams/canvas-agente.png
+rsvg-convert -z 1.2 /tmp/fluxo-agente.svg -o ../../docs/architecture/diagrams/fluxo-agente.png
+```
+
+Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nesse caso, exporte a prévia pelo próprio Excalidraw.
 
 ## 11. Rodar a implementação de referência
 
@@ -262,9 +280,12 @@ docs/
   modelos.md                      comparação de modelos, preços e combinações por tipo de fluxo
   architecture/diagrams/
     canvas-agente.excalidraw.json quadro de arquitetura do agente (template editável)
-    canvas-agente.png             prévia do quadro para leitura no GitHub
+    fluxo-agente.excalidraw.json  fluxo em blocos, com post-it por bloco (template editável)
+    *.png                         prévias para leitura no GitHub
+  blocks/                         um README por bloco do fluxo (template)
 scripts/
   dividir_framework.py            gera docs/partes/ a partir do FRAMEWORK.md
+  diagramas/                      gera os dois quadros (.excalidraw.json) e as prévias
 referencia/                       implementação de referência em Python
   src/mp_agent/                   contratos, decisão e regras de canal
   tests/                          suíte de erros em YAML e testes das regras de canal
