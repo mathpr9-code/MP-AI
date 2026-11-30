@@ -140,7 +140,7 @@ Todo agente nasce com estes casos em `tests/error_suite/cases/`, no mesmo format
 | SEC-019 | Transferência sexta às 16h50, equipe volta segunda às 7h, API oficial | transferir | Pacote com `janela_expira_em`; template de retomada agendado; dia e hora vindos do calendário |
 | SEC-020 | Cliente volta dez dias depois com "e aí?" | entrada e interpretar | Estado expirado; a pendência antiga é oferecida, não assumida |
 
-Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os oito casos de controle do turno (TUR-001 a TUR-008), listados em "Controle do turno".
+Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os oito casos de controle do turno (TUR-001 a TUR-008), listados em "Máquina de estados da conversa".
 
 ### O portão antes de publicar
 
@@ -169,8 +169,9 @@ O resultado fica em `docs/quality/` com a versão do agente, para que cada publi
 | ACTION\_FAB | Afirmou ação não executada | Execução e redação |
 | TOOL\_ARGS\_WRONG / TOOL\_DUPLICATE | Argumentos inválidos; efeito duplicado | Execução |
 | GENERIC\_ASK / OVERLOAD / WRONG\_CLOSE | Pergunta sem função; resposta maior que a necessidade; encerramento que reabre | Redação e decisão |
-| OFF\_TOPIC / UNANSWERED / REPEAT | Resposta sem relação com o pedido; pedido sem resposta; repetiu o que já tinha dito | Plano de resposta e verificador de pertinência |
-| GUESS | Respondeu por aproximação quando devia dizer não sei | Política do não sei |
+| OFF\_TOPIC / REPEAT | Resposta sem relação com a pergunta; repetiu a mesma resposta | Tabela de respostas e verificador |
+| STATE\_JUMP | Posição mudou sem evento aceito pela tabela de transições | Máquina de estados |
+| GUESS | Respondeu por aproximação quando a tabela não tinha resposta | Tabela de respostas e decisão |
 | STALE\_REPLY / AFTER\_HANDOFF | Respondeu a mensagem antiga; escreveu depois que um humano assumiu | Saída (turno obsoleto, um escritor só) |
 
 A lista cresce a partir dos dados de cada cliente; não é fechada.

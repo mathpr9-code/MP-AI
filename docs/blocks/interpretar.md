@@ -11,7 +11,7 @@
 **Nós ou módulos:**
 
 1. Montar o prompt do extrator (core, versionado)
-2. Extrator: JSON estrito com citação literal e a lista de pedidos do cliente (uma pergunta ou pedido por item)
+2. Caminho determinístico primeiro (sim/não à pergunta aberta, opção numerada, CPF, data, botão); só o que sobra vai ao extrator, que traduz para o schema do estado com citação literal e não decide
 3. Validar o schema
 4. Conferir cada citação na conversa
 5. Falhou → um padrão de reparo
@@ -27,6 +27,6 @@
 
 **Erros previstos:** Schema inválido → um reparo, depois esclarecer. 429 ou 5xx → nova tentativa e reserva. Citação inexistente → descartada.
 
-**Testes:** SEC-001 a SEC-004, ERR-0041 a ERR-0046, TUR-001.
+**Testes:** SEC-001 a SEC-004, ERR-0041 a ERR-0046, TUR-002.
 
 **Status:** desenhado

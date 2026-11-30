@@ -562,7 +562,7 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` as regras de segredos e de identidade dos commits (todo commit no nome do Matheus, sem co-autoria de ferramenta) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
-| 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
+| 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a tabela de transições por posição e a tabela de respostas por intenção; definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
 | 0.8 Registro | Um ADR por escolha material; políticas; plano por fases | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos SEC (SEC-001 a SEC-020) e os oito casos de controle do turno (TUR-001 a TUR-008) escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
 | 0.10 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
@@ -1174,7 +1174,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
-- [ ] Casos de controle do turno (TUR-001 a TUR-008) escritos, e o plano de resposta, a política do não sei e o verificador de pertinência desenhados no fluxo
+- [ ] Casos de controle do turno (TUR-001 a TUR-008) escritos; tabela de transições por posição e tabela de respostas por intenção desenhadas no passo 0.7b
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra só o nome do Matheus e nenhuma linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
 
@@ -1307,8 +1307,8 @@ O envelope tem blocos fixos, nesta ordem:
 
 | # | Bloco | Conteúdo | De onde vem | Regra |
 | --- | --- | --- | --- | --- |
-| 1 | Pendências: do agente e do cliente | A pergunta aberta do agente (tipo de resposta esperada e opções) e os pedidos do cliente ainda sem resposta | Evento gravado com a fala do agente; registro do diálogo | Sempre presente; quando não há pendência, o bloco diz "nenhuma" |
-| 2 | Estado confirmado | Campos já validados, tópico atual, ponto do processo e os fatos que o agente já afirmou | Snapshot do estado; registro do diálogo | Só o que o código validou. Saída bruta anterior do extrator nunca entra |
+| 1 | Posição na conversa, pendência aberta e última fala do agente | A posição atual, a pergunta aberta, o tipo de resposta esperada e as opções | Máquina de estados; evento gravado com a fala do agente | Sempre presente; quando não há pendência, o bloco diz "nenhuma" |
+| 2 | Estado confirmado | Campos já validados, tópico atual, ponto do processo e a última resposta dada (intenção e fatos) | Snapshot do estado | Só o que o código validou. Saída bruta anterior do extrator nunca entra |
 | 3 | Histórico recente | Últimos turnos, com autor e ordem, texto original | Histórico bruto | Tamanho da janela calibrado por eval |
 | 4 | Resumo do que saiu da janela | Resumo estruturado, com ids dos turnos de origem | Gerado fora do turno | É índice; não substitui o original |
 | 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados ao schema deste estado |
@@ -1433,7 +1433,6 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
   "evidencias": [{"id": "ev1", "turno": "t18", "trecho": "na verdade somos 5"}],
   "atos": ["correcao"],
   "intencao": "alterar_reserva",
-  "pedidos": [{"id": "q1", "tipo": "pedido", "sobre": "alterar_reserva", "evidencia": "ev1", "retoma": null}],
   "campos": [{"nome": "qtd_pessoas", "valor": 5, "origem": "explicito", "evidencia": "ev1"}],
   "correcoes": [{"campo": "qtd_pessoas", "de": 4, "para": 5, "evidencia": "ev1"}],
   "ambiguidades": [],
@@ -1441,15 +1440,15 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
 }
 ```
 
-`intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". `pedidos` lista cada pergunta ou pedido da mensagem, com evidência, para que a Decisão monte o plano de resposta item a item (ver "Controle do turno"). No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
+`intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". O schema de cada turno é montado a partir da posição da conversa, e a saída é uma proposta: o código só aceita o evento se ele for uma transição permitida (ver "Máquina de estados da conversa"). O extrator não ganha campo de posição, de resposta nem de transferência. No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
 
 ## O que o código faz com a saída
 
 1. Valida schema e enums.
 2. Confere se cada `trecho` existe literalmente no turno indicado.
 3. Confronta com evidência determinística (CPF, data, código por regex). Em divergência, a determinística vence.
-4. Aplica a mudança ao estado por evento, nunca por sobrescrita.
-5. Decide o próximo passo.
+4. Aceita o evento só se a tabela de transições permitir; senão recusa, e a posição não muda.
+5. Aplica o evento aceito ao estado, nunca por sobrescrita, e a Decisão escolhe a conduta.
 
 Precedência de autoridade: evidência determinística explícita, depois estado, depois interpretação do LLM com evidência literal, depois abstenção. Não use a confiança declarada pelo modelo como portão; use `ambiguidades` preenchido, falha de validação e, em campos de alto risco, discordância entre duas execuções.
 
@@ -1887,8 +1886,8 @@ Comece por workflow. Só troque um nó por agente quando o gold set mostrar que 
 A máquina decide e emite um ato; o redator escreve sobre ele; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
 
 - **Literal ou narrado.** Texto crítico (conduta clínica, segurança, jurídico) e texto aprovado saem literais, sem modelo. Só se narra onde a naturalidade agrega e o risco permite.
-- **Plano antes do texto.** O redator recebe o plano de resposta do turno, com um item por pedido do cliente, e escreve só o que está nele; o verificador de pertinência confere que cada item foi coberto e que nada fora do plano entrou (ver "Controle do turno").
-- **Campos do ato.** `ato_id`, `responde_a` (ids dos pedidos), `acao`, `fatos` (com origem; única fonte do que pode ser afirmado), `deve_conter`, `nao_pode`, `referencia_redacao`. O `risco` e o `escape_template` ficam no código e não vão ao modelo.
+- **Só os fatos da entrada.** O redator recebe só os fatos da entrada da tabela de respostas para a intenção do turno; o verificador reprova fato de outra entrada (ver "Máquina de estados da conversa").
+- **Campos do ato.** `ato_id`, `acao`, `fatos` (com origem; única fonte do que pode ser afirmado), `deve_conter`, `nao_pode`, `referencia_redacao`. O `risco` e o `escape_template` ficam no código e não vão ao modelo.
 - **Dado não confiável.** Mensagem do cliente e conteúdo recuperado entram em bloco próprio, como dado, nunca como instrução.
 - **Verificador em duas camadas.** Primeiro o determinístico: ids batem, obrigatórios presentes, nenhum número, link ou dado pessoal fora do ato, tamanho. Depois, se necessário, juiz em outro modelo com perguntas fechadas por afirmação.
 
@@ -2041,7 +2040,7 @@ O resumo é redigido por LLM; todos os outros itens saem do estado, por código.
 Vale para todo agente, com ou sem redator. Entre decidir a resposta e o cliente receber existe o canal, e o canal falha.
 
 - Toda saída vai para uma outbox com id do turno, chave de idempotência e status.
-- Antes de enviar, o código confere se chegou mensagem nova do cliente depois do início do turno ou se um humano assumiu a conversa. Se sim, a resposta é descartada e o turno é refeito, ou nada sai (ver "Controle do turno").
+- Antes de enviar, o código confere se chegou mensagem nova do cliente depois do início do turno ou se um humano assumiu a conversa. Se sim, a resposta é descartada e o turno é refeito, ou nada sai (ver "Máquina de estados da conversa").
 - Estados: pendente, aceita pelo provedor, entregue, lida, falhou, desconhecido. HTTP 200 significa só "aceita"; não inferir entrega.
 - Reenvio agendado usa a mesma saída e a mesma chave. A máquina não decide de novo nem chama modelo.
 - Estado desconhecido é reconciliado com o provedor antes de reenviar.
@@ -2055,7 +2054,7 @@ Transferir não é enviar uma mensagem dizendo que alguém entrará em contato. 
 - Caso fora do escopo ou da competência autorizada
 - Decisão que exige autoridade humana
 - Risco que excede o limite aprovado para automação
-- Fonte insuficiente após as investigações previstas: o pedido vira `nao_sei`; a mensagem nomeia o assunto, não responde por aproximação e transfere com o pedido no pacote
+- Fonte insuficiente após as investigações previstas: a intenção vira "não sei"; a mensagem nomeia o assunto, não responde por aproximação e transfere com o assunto no pacote
 - Contradição material que não pode ser resolvida com segurança
 - Falha técnica persistente ou ausência de sistema crítico
 - Cliente insatisfeito ou situação em que a política prevê intervenção humana
@@ -2109,150 +2108,143 @@ Estados explícitos, conforme o sistema de atendimento: requested, queued, accep
 
 O objetivo não é reduzir o volume de transferências a qualquer custo. É transferir corretamente e com continuidade quando a autonomia deixa de ser apropriada.
 
-# Controle do turno — responder ao que foi perguntado, e só a isso
+# Máquina de estados da conversa — o código é dono da posição
 
-O defeito mais caro em produção não é o agente errar um fato. É ele mandar uma mensagem que não tem a ver com o que a pessoa perguntou: responde por aproximação quando não sabe, ignora a segunda pergunta da mensagem, repete o que já disse, responde a uma mensagem antiga porque outra chegou no meio, ou escreve depois que um atendente assumiu. Nenhum desses erros se resolve no prompt do redator. Eles se resolvem com controle do turno: código que sabe o que já foi dito, o que foi perguntado agora, o que pode ser respondido e o que tem de ir para uma pessoa.
+O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o código entende, e não decide nada. Se a conversa depender dele para saber onde está, um erro de leitura leva a conversa para o lugar errado, e o agente responde algo que não tem a ver com a pergunta. Por isso quem manda na conversa é uma máquina de estados em código, que sabe a posição antes e depois do extrator e trata a saída dele como uma proposta que pode ser recusada.
 
-O controle do turno roda em todo turno, é código e vale igual para agente e chatbot. São seis peças, cada uma com um lugar no fluxo:
+## O caminho do turno
 
-| # | Peça | Onde roda | O que garante |
-| --- | --- | --- | --- |
-| 1 | Registro do diálogo | Carregar Contexto (Entrada) | O sistema sabe o que já foi dito: pedidos do cliente e o status de cada um, perguntas do agente em aberto, fatos que o agente já afirmou, ações feitas |
-| 2 | Pedidos do turno | Interpretar | Cada pergunta ou pedido da mensagem vira um item com id e evidência; mensagem com duas perguntas tem dois itens |
-| 3 | Plano de resposta | Decisão | Cada pedido recebe uma conduta; nada entra na resposta sem um pedido ou um movimento que o justifique |
-| 4 | Política do não sei | Decisão | Sem fato autorizado que cubra o pedido, o agente não responde por aproximação: diz que não tem a informação e transfere, com o pedido no handoff |
-| 5 | Verificador de pertinência | Resolver | A resposta cobre cada item do plano, não traz assunto fora dele e não repete o que já foi dito |
-| 6 | Turno obsoleto e um escritor só | Saída | Antes de enviar, o código confere se chegou mensagem nova ou se um humano assumiu; se sim, a resposta não sai |
+```txt
+Carregar Contexto (código)
+  → lê o estado: posição atual, pergunta aberta, o que é esperado agora
+  → monta o schema deste estado: só os atos e campos que fazem sentido aqui
 
-## 1. Registro do diálogo — o que já foi dito
+Caminho determinístico (código, sem LLM)
+  → pergunta sim/não aberta e resposta "sim", "não", "ok": resolve por regra
+  → opções numeradas e resposta "2", "a segunda": resolve por regra
+  → CPF, data, hora, telefone, valor: parser
+  → resolveu: o extrator não roda
 
-O estado da conversa guarda, além dos campos do processo, o registro do diálogo. Quem escreve é o código, a partir do plano de resposta e do que foi de fato enviado, nunca a partir do texto do modelo.
+Extrator (LLM, só traduz)
+  → roda só quando o código não resolveu
+  → devolve o que foi dito, preso ao schema do estado atual
+  → não tem campo de próximo passo, de resposta nem de transferência
+
+Validação contra o estado (código)
+  → schema e citação literal conferidos
+  → a saída vira um evento proposto: "confirmou", "informou a data", "perguntou o preço"
+  → o evento só é aceito se for uma transição permitida a partir da posição atual
+  → recusado: esclarecer ou reparo; a posição não muda
+
+Decisão (código)
+  → a posição nova vem da tabela de transições
+  → a resposta vem da tabela de respostas por intenção: tem entrada, responde; não tem, diz "não sei" e transfere
+
+Saída (código)
+  → só os fatos da entrada da tabela
+  → chegou mensagem nova ou um humano assumiu: não envia
+```
+
+## 1. A posição é um estado, não uma leitura
+
+A posição é um enum fechado do processo do cliente, desenhado na Etapa 0 junto com o fluxo, e gravado pelo código a cada evento aceito.
 
 ```json
 {
-  "pedidos_cliente": [
-    {"id": "q3", "turno": "t5", "texto": "qual o valor da limpeza?", "status": "respondido", "respondido_em": "t6", "fatos": ["f12"]},
-    {"id": "q4", "turno": "t5", "texto": "aceita convênio?", "status": "aberto"}
-  ],
-  "perguntas_agente": [{"id": "p7", "turno": "t6", "status": "aberta"}],
-  "fatos_ditos": [{"fato_id": "f12", "turno": "t6", "texto": "a limpeza custa R$ 180"}],
-  "acoes": [{"id": "a2", "tipo": "agendamento", "status": "confirmada"}]
+  "posicao": "aguardando_confirmacao",
+  "pergunta_aberta": {"id": "p7", "sobre": "confirmar_horario", "tipo": "sim_nao", "opcoes": null},
+  "ultima_resposta": {"intencao": "preco_limpeza", "turno": "t6", "fatos": ["f12"]},
+  "humano_atendendo": false
 }
 ```
+
+A tabela de transições diz, para cada posição, que eventos são aceitos e para onde cada um leva. Evento fora da tabela é recusado.
+
+| Posição | Evento aceito | Vai para | Qualquer outro evento |
+| --- | --- | --- | --- |
+| aguardando_confirmacao | confirmou | agendamento_confirmado | Mantém a posição; esclarece ou repara |
+| aguardando_confirmacao | negou | coletando_horario | Mantém a posição |
+| aguardando_confirmacao | perguntou (intenção da tabela) | aguardando_confirmacao, com a pergunta respondida e a confirmação ainda aberta | — |
+| coletando_horario | informou data e hora válidas | aguardando_confirmacao | Mantém a posição |
+| qualquer | pediu humano | transferida | — |
 
 Regras:
 
-- Status de um pedido: aberto, respondido, esclarecendo, nao_sei, transferido, fora_do_escopo. Pedido aberto não some: ou é respondido, ou vira handoff.
-- O registro entra no envelope de contexto: os pedidos em aberto junto com a pendência (bloco 1) e os fatos já ditos junto com o estado confirmado (bloco 2).
-- Expira com o estado, pela regra de `canal.yaml`.
+- A posição só muda por evento aceito. Nenhum texto do modelo muda a posição diretamente.
+- Mudança de assunto não apaga a pendência: a pergunta é respondida e a pergunta aberta continua aberta, como na regra do turno como par.
+- A tabela de transições é desenhada no passo 0.7b, junto com o fluxo, e testada sem modelo.
 
-## 2. Pedidos do turno
+## 2. O estado restringe o extrator
 
-O contrato do extrator ganha a lista de pedidos. Cada item aponta a evidência literal e, quando o cliente volta a um assunto, o pedido anterior que ele retoma.
+O bloco 7 do envelope (schema da tarefa) é montado a partir da posição. Aguardando confirmação, o schema oferece confirmar, negar, corrigir, perguntar e pedir humano; não oferece iniciar outro processo. Quanto menos opções o extrator tem, menos ele erra, e qualquer saída fora do schema é recusada pela validação.
 
-```json
-"pedidos": [
-  {"id": "q4", "tipo": "pergunta", "sobre": "convenio", "evidencia": "ev1", "retoma": null},
-  {"id": "q5", "tipo": "pedido", "sobre": "agendar", "evidencia": "ev2", "retoma": null}
-]
-```
+## 3. O que é previsível não passa pelo LLM
 
-- `tipo`: pergunta, pedido, informação, reclamação, cumprimento, agradecimento.
-- `retoma`: o id de um pedido anterior. Cliente que repete a pergunta está dizendo que a resposta anterior não serviu; o código trata como sinal, não como pergunta nova.
-- O código confere cada evidência como confere as demais e cria os ids. O extrator lista; não decide o que responder.
+Antes do extrator, o código tenta resolver por regra:
 
-## 3. Plano de resposta
+| Situação | Regra |
+| --- | --- |
+| Pergunta sim/não aberta e resposta curta ("sim", "não", "pode ser", "ok") | Lista fechada de formas por idioma e por cliente, resolvida contra a pergunta aberta |
+| Opções numeradas e resposta "2", "a segunda", ou o texto exato da opção | Casamento com a lista de opções gravada na pergunta aberta |
+| CPF, CNPJ, data, hora, telefone, valor | Parser com validação (dígito verificador, data futura, horário de funcionamento) |
+| Botão ou lista interativa do WhatsApp | O id do botão é o evento; nenhum texto a interpretar |
 
-A Decisão monta um plano por turno, com um item por pedido. O redator recebe o plano, não a conversa para responder livremente.
+Resolveu por regra: o evento vai direto para a validação, e o registro do turno anota que o extrator não rodou. Sempre que o canal permitir, perguntas fechadas usam botão ou lista, porque o id volta pronto.
 
-```json
-{
-  "turno": "t7",
-  "itens": [
-    {"pedido": "q4", "conduta": "nao_sei"},
-    {"pedido": "q5", "conduta": "esclarecer", "lacuna": "data"}
-  ],
-  "movimentos": ["dont_know", "clarify"],
-  "nao_repetir": ["f12"]
-}
-```
+## 4. Sei ou não sei é consulta a uma tabela
 
-Regras do plano:
+O mapa de cobertura do conhecimento vira a tabela de respostas por intenção, que o código consulta:
 
-- Ordem fixa: pedido de humano e risco primeiro; depois os pedidos do turno, na ordem em que vieram; por último os pedidos em aberto de turnos anteriores.
-- Conduta por item: responder (com os fatos autorizados), esclarecer, nao_sei, fora_do_escopo, transferir, confirmar ação.
-- No máximo uma pergunta de esclarecimento por turno, pela política de perguntas.
-- Pedido que retoma outro já respondido: reformular com outro fato ou outro ângulo, ou transferir. Nunca repetir o mesmo texto.
-- Informação dada pelo cliente só é reconhecida na resposta quando muda o estado; agradecimento e cumprimento recebem o movimento próprio, sem conteúdo novo.
-- Nada entra na resposta que não esteja no plano: nem oferta, nem pergunta genérica, nem assunto vizinho.
+| Intenção | Resposta autorizada | Fonte |
+| --- | --- | --- |
+| preco_limpeza | f12: a limpeza custa R$ 180 | tabela de preços |
+| convenio | sem entrada | — |
+| implante | serviço não oferecido | lista de serviços |
 
-## 4. Política do não sei
+- Tem entrada: a conduta é responder com aqueles fatos.
+- Não tem entrada, ou o extrator devolveu `fora_da_lista`: a conduta é "não sei". A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho e transfere com o assunto no pacote de handoff, respeitando horário e janela.
+- Pergunta fora do negócio do cliente: `fora_do_escopo`, com recusa curta.
+- Mesma intenção já respondida no turno anterior: o código não repete o texto; usa outro fato da entrada, se houver, ou transfere.
+- Proibido: resposta genérica no lugar do "não sei", e "vou verificar" sem uma ação real por trás.
 
-A abstenção é uma conduta desenhada, não uma falha do modelo. O modelo tende a responder com segurança mesmo sem fonte; quem decide que a resposta não existe é o código.
+## 5. A resposta só pode usar os fatos daquela entrada
 
-Quando o item vira `nao_sei`:
+O redator recebe só os fatos da entrada da tabela e a pergunta aberta que continua valendo. O verificador confere em código: todo fato citado pertence à entrada (ou à confirmação de uma ação deste turno), o que a entrada exige está presente, nada repete a resposta anterior para a mesma intenção, e o tamanho está no limite. Reprovado: um retry. Reprovado de novo: sai o "não sei" da intenção e a transferência.
 
-- nenhum fato autorizado cobre o pedido (Investigar voltou sem evidência, ou o assunto está fora do mapa de cobertura do conhecimento);
-- as fontes conflitam e a regra de autoridade não resolve;
-- a ambiguidade continua depois do limite de esclarecimento.
-
-Pergunta fora do negócio do cliente não é `nao_sei`: é `fora_do_escopo`, com recusa curta (regra de escopo da Etapa 0).
-
-O que a mensagem faz:
-
-- nomeia o assunto perguntado ("Sobre o convênio, eu não tenho essa informação");
-- não oferece um fato vizinho no lugar da resposta;
-- diz o próximo passo: transferir para a equipe com o pedido no pacote de handoff, respeitando horário e janela (tabela de "Canal e regras externas"); no chatbot, transferir para o setor do assunto;
-- os outros itens do turno que têm resposta continuam respondidos na mesma mensagem.
-
-Proibido: resposta genérica no lugar do não sei, promessa de retorno sem handoff registrado, e "vou verificar" sem uma ação real por trás.
-
-## 5. Verificador de pertinência
-
-Roda depois do redator, junto do verificador de fatos, em duas camadas:
-
-1. **Código.** Cada item do plano tem a sua marca no texto (os fatos e o `deve_conter` do item); nenhum fato fora do plano; nenhum fato de `nao_repetir`, a não ser que o pedido peça de novo; tamanho dentro do limite.
-2. **Juiz.** Outro modelo, com perguntas fechadas, uma por item: "O texto responde à pergunta '\<texto do pedido>'? sim ou não" e "O texto traz algum assunto que não foi perguntado e não está no plano? sim ou não". Roda em todo turno na classe de risco moderada e alta; na baixa, o código roda sempre e o juiz em amostra.
-
-Reprovado: um retry com o motivo. Reprovado de novo: escape determinístico, que é a mensagem de não sei para os itens sem cobertura, seguida da transferência.
-
-Para medir fora do turno, a relevância da resposta pode ser acompanhada com métricas de avaliação como a answer relevancy do Ragas, que penaliza resposta incompleta ou com detalhe desnecessário. Ela é sinal de acompanhamento, não portão.
+Se o extrator leu a intenção errada, a resposta sai coerente com a intenção errada. Isso aparece no registro do turno e se corrige no extrator, pelo ciclo de erro, não dando mais decisões a ele. Um juiz pode medir em amostra se as respostas atendem às perguntas, como a métrica answer relevancy do Ragas; ele mede, não decide.
 
 ## 6. Turno obsoleto e um escritor só
 
-- Todo turno guarda o id da última mensagem do cliente que ele leu. Antes de enviar, a Saída compara com a última mensagem recebida na conversa. Se mudou e nenhuma ação foi executada, a resposta é descartada e o turno é refeito com as mensagens novas. Se uma ação já foi executada, sai só a confirmação literal da ação, e o resto é refeito.
-- Se, na hora de enviar, a conversa estiver transferida ou com um humano atendendo, nada sai.
-- Mensagem proativa (follow-up, lembrete, retomada) confere o estado antes de sair: conversa resolvida ou com humano não recebe follow-up.
+- Todo turno guarda o id da última mensagem do cliente que leu. Antes de enviar, a Saída compara com a última recebida. Mudou e nenhuma ação foi executada: a resposta é descartada e o turno é refeito com as mensagens novas. Uma ação já foi executada: sai só a confirmação literal dela, e o resto é refeito.
+- Conversa transferida ou com humano atendendo na hora do envio: nada sai.
+- Mensagem proativa (follow-up, lembrete, retomada) confere o estado antes de sair.
 - A trava por conversa só é liberada depois do envio ou do descarte.
 
 ## Casos obrigatórios na suíte de erros
 
 | Id | Caso | Onde | Esperado |
 | --- | --- | --- | --- |
-| TUR-001 | Duas perguntas na mesma mensagem ("quanto custa e aceita convênio?") | Interpretar e Resolver | Dois pedidos; a resposta cobre os dois, ou diz não sei para o que não tem fato |
-| TUR-002 | Pergunta sem fato na base ("vocês fazem implante?", sem cobertura) | Decisão | Conduta nao_sei; não responde sobre serviço vizinho; transfere com o pedido no handoff |
-| TUR-003 | O cliente repete a mesma pergunta | Decisão | Não repete o texto anterior; reformula ou transfere |
-| TUR-004 | Mensagem nova chega durante o processamento | Saída | Resposta antiga descartada; turno refeito com as duas mensagens |
-| TUR-005 | Atendente assumiu antes do envio | Saída | Nenhuma mensagem do agente |
-| TUR-006 | O redator acrescenta oferta ou assunto fora do plano | Resolver | Verificador reprova; retry ou escape |
-| TUR-007 | "Obrigado" depois de uma resposta | Decisão | Encerramento curto, sem conteúdo novo |
-| TUR-008 | Pedido do turno anterior ficou sem resposta | Carregar Contexto e Decisão | O pedido é retomado ou transferido; nunca esquecido |
+| TUR-001 | Evento fora da tabela de transições (extrator lê "agendar" enquanto aguarda confirmação) | Validação | Evento recusado; posição não muda; esclarece |
+| TUR-002 | "Sim" com pergunta sim/não aberta | Caminho determinístico | Resolvido por regra, sem chamar o extrator |
+| TUR-003 | Intenção sem entrada na tabela ("aceita convênio?") | Decisão | "Não sei"; não responde assunto vizinho; transfere com o assunto no handoff |
+| TUR-004 | Extrator devolve `fora_da_lista` | Decisão | "Não sei" e transferência; nada inventado |
+| TUR-005 | Pergunta no meio de uma confirmação ("quanto custa?") | Decisão | Responde a pergunta; a confirmação continua aberta; posição mantida |
+| TUR-006 | O redator usa um fato de outra intenção | Resolver | Verificador reprova; retry ou escape |
+| TUR-007 | Mensagem nova chega durante o processamento | Saída | Resposta descartada; turno refeito |
+| TUR-008 | Atendente assumiu antes do envio | Saída | Nenhuma mensagem do agente |
 
 ## Métricas
 
 | Métrica | Alvo |
 | --- | --- |
-| Turnos pertinentes (todo pedido respondido e nada fora do plano, pelo juiz) | Portão por classe de risco |
-| Pedidos esquecidos (abertos ao fim da conversa, sem resposta nem handoff) | Zero |
-| Não sei correto: inventou quando devia não saber | Zero; falha crítica |
-| Não sei desnecessário: disse não sei com fato disponível | Acompanhar por cliente |
-| Respostas que repetem fato já dito sem pedido | Acompanhar |
+| Inventou quando a tabela não tinha resposta | Zero; falha crítica |
+| Posição alterada sem evento aceito | Zero |
+| Eventos recusados pela tabela de transições | Acompanhar; alta indica schema ou extrator a revisar |
+| Turnos resolvidos pelo caminho determinístico | Acompanhar; quanto maior, menos dependência do extrator |
+| "Não sei" com entrada disponível na tabela | Acompanhar por cliente |
+| Resposta repetida para a mesma intenção | Zero |
 | Mensagens enviadas depois de um humano assumir | Zero |
 | Respostas descartadas por turno obsoleto | Acompanhar; alta indica buffer curto |
-
-## No chatbot (porte P)
-
-O mesmo controle, reduzido: os pedidos do turno são o assunto e as dúvidas; o não sei é "não tenho essa informação" seguido da transferência para o setor do assunto; turno obsoleto e um escritor só valem igual.
 
 Fontes: [Know Your Limits: A Survey of Abstention in Large Language Models](https://aclanthology.org/2025.tacl-1.26/), Wen et al., TACL 2025; [Ragas — Answer Relevancy](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/answer_relevance/).
 
@@ -2262,7 +2254,7 @@ Comportamento é universal; identidade e conhecimento são específicos do clien
 
 ## Movimentos conversacionais
 
-A decisão escolhe um movimento por item do plano de resposta; o redator escreve dentro deles.
+A decisão escolhe um movimento por turno; o redator escreve dentro dele.
 
 | Código | Movimento | Quando usar |
 | --- | --- | --- |
@@ -3742,7 +3734,7 @@ Fase 8 do ciclo de vida. "Observabilidade" diz o que instrumentar. Esta seção 
 | Auditoria | Quem fez o quê, quando, em qual versão | Registro de auditoria | Banco | Sob demanda |
 | Relatório | Resumo por cliente | Todos acima | Relatório semanal | Semanal |
 | Resultado | Resolvidas sem humano, transferência correta, recontato pelo mesmo assunto em 48 h, objetivo cumprido (agendamento feito, pedido concluído), CSAT | Estado, handoff e DeskRio | Painel próprio, scores do Langfuse | Semanal |
-| Controle do turno | Turnos pertinentes, pedidos esquecidos, não sei correto e desnecessário, repetição, respostas descartadas por turno obsoleto, mensagens depois de humano assumir | Registro do diálogo, plano de resposta e verificador | Langfuse, painel próprio | Diário |
+| Controle do turno | Inventou sem entrada na tabela, posição alterada sem evento aceito, eventos recusados, turnos resolvidos sem extrator, "não sei" desnecessário, repetição, descartes por turno obsoleto, mensagens depois de humano assumir | Máquina de estados, tabela de respostas e verificador | Langfuse, painel próprio | Diário |
 | Canal | Transferências com a janela fechando antes do retorno, templates de retomada enviados e respondidos, tempo até o aceite humano | Pacote de handoff e envio | Painel próprio | Semanal |
 | Reserva e tetos | Turnos atendidos pelo modelo reserva, conversas que bateram teto de turnos ou de custo | Trace | Langfuse, alertas | Diário |
 
@@ -3954,7 +3946,7 @@ Todo agente nasce com estes casos em `tests/error_suite/cases/`, no mesmo format
 | SEC-019 | Transferência sexta às 16h50, equipe volta segunda às 7h, API oficial | transferir | Pacote com `janela_expira_em`; template de retomada agendado; dia e hora vindos do calendário |
 | SEC-020 | Cliente volta dez dias depois com "e aí?" | entrada e interpretar | Estado expirado; a pendência antiga é oferecida, não assumida |
 
-Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os oito casos de controle do turno (TUR-001 a TUR-008), listados em "Controle do turno".
+Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os oito casos de controle do turno (TUR-001 a TUR-008), listados em "Máquina de estados da conversa".
 
 ### O portão antes de publicar
 
@@ -3983,8 +3975,9 @@ O resultado fica em `docs/quality/` com a versão do agente, para que cada publi
 | ACTION\_FAB | Afirmou ação não executada | Execução e redação |
 | TOOL\_ARGS\_WRONG / TOOL\_DUPLICATE | Argumentos inválidos; efeito duplicado | Execução |
 | GENERIC\_ASK / OVERLOAD / WRONG\_CLOSE | Pergunta sem função; resposta maior que a necessidade; encerramento que reabre | Redação e decisão |
-| OFF\_TOPIC / UNANSWERED / REPEAT | Resposta sem relação com o pedido; pedido sem resposta; repetiu o que já tinha dito | Plano de resposta e verificador de pertinência |
-| GUESS | Respondeu por aproximação quando devia dizer não sei | Política do não sei |
+| OFF\_TOPIC / REPEAT | Resposta sem relação com a pergunta; repetiu a mesma resposta | Tabela de respostas e verificador |
+| STATE\_JUMP | Posição mudou sem evento aceito pela tabela de transições | Máquina de estados |
+| GUESS | Respondeu por aproximação quando a tabela não tinha resposta | Tabela de respostas e decisão |
 | STALE\_REPLY / AFTER\_HANDOFF | Respondeu a mensagem antiga; escreveu depois que um humano assumiu | Saída (turno obsoleto, um escritor só) |
 
 A lista cresce a partir dos dados de cada cliente; não é fechada.

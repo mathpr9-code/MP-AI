@@ -77,7 +77,6 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
   "evidencias": [{"id": "ev1", "turno": "t18", "trecho": "na verdade somos 5"}],
   "atos": ["correcao"],
   "intencao": "alterar_reserva",
-  "pedidos": [{"id": "q1", "tipo": "pedido", "sobre": "alterar_reserva", "evidencia": "ev1", "retoma": null}],
   "campos": [{"nome": "qtd_pessoas", "valor": 5, "origem": "explicito", "evidencia": "ev1"}],
   "correcoes": [{"campo": "qtd_pessoas", "de": 4, "para": 5, "evidencia": "ev1"}],
   "ambiguidades": [],
@@ -85,15 +84,15 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
 }
 ```
 
-`intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". `pedidos` lista cada pergunta ou pedido da mensagem, com evidência, para que a Decisão monte o plano de resposta item a item (ver "Controle do turno"). No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
+`intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". O schema de cada turno é montado a partir da posição da conversa, e a saída é uma proposta: o código só aceita o evento se ele for uma transição permitida (ver "Máquina de estados da conversa"). O extrator não ganha campo de posição, de resposta nem de transferência. No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
 
 ## O que o código faz com a saída
 
 1. Valida schema e enums.
 2. Confere se cada `trecho` existe literalmente no turno indicado.
 3. Confronta com evidência determinística (CPF, data, código por regex). Em divergência, a determinística vence.
-4. Aplica a mudança ao estado por evento, nunca por sobrescrita.
-5. Decide o próximo passo.
+4. Aceita o evento só se a tabela de transições permitir; senão recusa, e a posição não muda.
+5. Aplica o evento aceito ao estado, nunca por sobrescrita, e a Decisão escolhe a conduta.
 
 Precedência de autoridade: evidência determinística explícita, depois estado, depois interpretação do LLM com evidência literal, depois abstenção. Não use a confiança declarada pelo modelo como portão; use `ambiguidades` preenchido, falha de validação e, em campos de alto risco, discordância entre duas execuções.
 

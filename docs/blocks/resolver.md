@@ -13,8 +13,8 @@
 1. Executar a ação (ferramenta com idempotência)
 2. Redator: fatos autorizados, na voz da persona
 3. Verificador: fato fora do ato, ação narrada sem confirmação, trecho do prompt
-4. Verificador de pertinência: cada pedido do plano coberto, nada fora do plano, nada repetido sem pedido
-5. Reprovado → um retry; de novo → não sei para os itens sem cobertura e transferência
+4. Verificador de fatos: todo fato do texto veio da entrada da tabela ou da confirmação da ação; sem repetição da mesma resposta
+5. Reprovado → um retry; de novo → não sei e transferência
 6. Texto aprovado
 
 **Usa LLM:** Sim: o redator (e o verificador, quando não for só código), com reserva e versão fixa. Prompts em `prompts/redator/`.

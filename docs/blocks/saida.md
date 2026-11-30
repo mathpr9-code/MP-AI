@@ -28,6 +28,6 @@
 
 **Erros previstos:** Envio falhou → outbox tenta de novo; depois, falha técnica.
 
-**Testes:** TUR-004, TUR-005; orçamento de latência no trace; suíte de erros.
+**Testes:** TUR-007, TUR-008; orçamento de latência no trace; suíte de erros.
 
 **Status:** desenhado

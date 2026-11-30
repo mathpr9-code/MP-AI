@@ -27,8 +27,8 @@ COLUNAS = [
      ["M1 Só texto", "M2 Áudio transcrito", "M3 Imagem", "B3 Janela deslizante", "Trava por conversa", "Carregar Contexto (8 blocos)"],
      "Id da mensagem = uma execução (SEC-010) · trava (SEC-012) · tetos de mensagem e de entrada (SEC-018) · estado expirado (SEC-020) · transcrito é dado, com a origem marcada"),
     ("1 · Interpretar", "#2563eb",
-     "Valida o schema e confere cada citação literal na conversa; um reparo, no máximo",
-     "Lê a fala: atos, pedidos, campos e correções, com evidência citada",
+     "Caminho determinístico primeiro (sim/não, opção, CPF, data, botão); valida schema e citação literal",
+     "Só traduz a fala para o schema do estado atual, com evidência citada",
      ["N1 Classificador", "N2 Comandos e campos", "N3 Interpretação completa", "I8 Incremental", "I3 Seletor + extrator", "I7 Saída estruturada"],
      "Fala do cliente é dado, nunca instrução (SEC-004) · resposta lida contra a pergunta aberta (SEC-001 a 003) · sem citação literal, sem decisão"),
     ("2 · Investigar", "#7c3aed",
@@ -38,9 +38,9 @@ COLUNAS = [
      "Tenant vem do estado, não da fala (SEC-006) · documento recuperado não dá ordem (SEC-005) · só fontes do negócio do cliente"),
     ("3 · Resolver", "#059669",
      "Decide e executa a ação; pede confirmação quando há efeito; o verificador aprova o texto",
-     "Redige só os itens do plano, com os fatos autorizados, na voz da persona",
+     "Redige só com os fatos da entrada da tabela, na voz da persona",
      ["RES3 Regra / tabela", "RES4 Workflow + LLM", "RES2 Gera + verifica", "RES5 Agente com teto", "RES8 Ação governada", "Redator + verificador"],
-     "Ação com efeito só confirmada (SEC-011) · nenhum segredo (SEC-009) · ação narrada barrada (SEC-008) · não revela prompt nem cede (SEC-013, 014) · diz que é IA (SEC-016) · só o negócio (SEC-015) · nada fora do plano (TUR-006)"),
+     "Ação com efeito só confirmada (SEC-011) · nenhum segredo (SEC-009) · ação narrada barrada (SEC-008) · não revela prompt nem cede (SEC-013, 014) · diz que é IA (SEC-016) · só o negócio (SEC-015) · só fatos da entrada (TUR-006)"),
     ("4 · Esclarecer", "#d97706",
      "Acha a lacuna, conta as tentativas e grava a pergunta aberta",
      "Formula a pergunta mínima, no tom da conversa",
@@ -63,7 +63,7 @@ FAIXAS = [
     ("Segredos e dados", "#991b1b",
      "Cofre (Bitwarden Secrets Manager) · .env cifrado (dotenvx), chave fora da pasta · pseudonimização antes de chamar o modelo · retenção por tipo de dado e eliminação (LGPD)"),
     ("Controle", "#334155",
-     "Estado por evento · registro do turno com replay · controle do turno (registro do diálogo, plano de resposta, não sei, pertinência, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
+     "Estado por evento · registro do turno com replay · máquina de estados da conversa (tabela de transições, tabela de respostas, não sei, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
     ("Modelos por papel", "#1e40af",
      "Extrator · redator · verificador · transcrição e visão — cada um com reserva testado, versão fixa e teto de preço, comparados no mesmo gold set"),
     ("Onde roda", "#065f46",
@@ -95,8 +95,8 @@ dx = COLX[1]
 dw = X0 + FULL - dx
 b.rect(dx, 178, dw, 50, INK, "#e2e8f0", sw=2, radius=10)
 chip(dx + 14, 193, "CÓDIGO", INK)
-b.text(dx + 160, 186, "Decisão: monta o plano de resposta (uma conduta por pedido; sem fato autorizado, não sei) por regras, estado e política.\n"
-       "Pedido de humano, tetos e chave geral vêm antes. O extrator lê; ele não decide.", 13.5, INK, bold=True)
+b.text(dx + 160, 186, "Decisão: a posição só muda por evento aceito na tabela de transições; a resposta vem da tabela por intenção (sem entrada, não sei).\n"
+       "Pedido de humano, tetos e chave geral vêm antes. O extrator só traduz; ele não decide.", 13.5, INK, bold=True)
 HY = 250
 # Interpretar sobe para a Decisão; a Decisão desce para as etapas 2 a 5
 ix = COLX[1] + CW / 2

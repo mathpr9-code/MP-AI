@@ -2,7 +2,7 @@
 
 **Um método para levar o problema de um cliente até um agente de IA no WhatsApp desenhado, testado e publicado, em que o modelo lê e redige e o código decide e executa.**
 
-> **In English.** MP-AI is a framework for building production conversational AI agents on WhatsApp (DeskRio helpdesk, n8n or a Python service, models through OpenRouter). It answers two questions in order. First, *how does the agent work?* Every message runs through the same six stages with fixed contracts (Entry, Interpret, Investigate, Resolve, Clarify, Transfer): LLMs read messages into structured, quote-backed JSON and write replies, while deterministic code validates, decides and executes. A turn-control layer keeps the agent answering exactly what was asked: a dialogue record of what was already said, one planned conduct per customer request, an explicit "I don't know" policy that hands off instead of guessing, a relevance verifier, and a stale-turn check before sending. Second, *how is an agent built?* Every project starts with a mandatory discovery and design stage (Etapa 0) that ends in a signed gate before any prompt or code: client discovery, data map, two Excalidraw boards (architecture and flow), channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Then the agent is built one stage at a time, released through shadow and canary, and improved through an error cycle: every error is reproduced from the turn log, traced to the layer where it was born (entry, context, extractor, validation, decision or writer), written as a failing test case before the fix, and fixed at the cause, never patched in the prompt. The repository holds the complete framework as a single document, the board templates, block READMEs and a small runnable Python reference.
+> **In English.** MP-AI is a framework for building production conversational AI agents on WhatsApp (DeskRio helpdesk, n8n or a Python service, models through OpenRouter). It answers two questions in order. First, *how does the agent work?* Every message runs through the same six stages with fixed contracts (Entry, Interpret, Investigate, Resolve, Clarify, Transfer): LLMs read messages into structured, quote-backed JSON and write replies, while deterministic code validates, decides and executes. Where the conversation stands is owned by code, as a state machine: context is loaded before the extractor and fixes the schema for the current position; predictable replies (yes/no, numbered options, IDs, dates, buttons) are resolved in code without an LLM; the extractor only translates the message, and its proposed event is accepted only if the transition table allows it; answers come from a per-intent answer table, and with no entry the agent says it doesn't know and hands off instead of guessing; a fact verifier and a stale-turn check run before sending. Second, *how is an agent built?* Every project starts with a mandatory discovery and design stage (Etapa 0) that ends in a signed gate before any prompt or code: client discovery, data map, two Excalidraw boards (architecture and flow), channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Then the agent is built one stage at a time, released through shadow and canary, and improved through an error cycle: every error is reproduced from the turn log, traced to the layer where it was born (entry, context, extractor, validation, decision or writer), written as a failing test case before the fix, and fixed at the cause, never patched in the prompt. The repository holds the complete framework as a single document, the board templates, block READMEs and a small runnable Python reference.
 
 **Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 30/11/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
 
@@ -80,18 +80,18 @@ Entre o Interpretar e as demais etapas fica a **Decisão**, em código. Ela apli
 
 Por baixo das etapas corre a **camada de controle**: estado por evento, registro do turno com replay, contexto por etapa, traces, evals, modelo reserva e tetos.
 
-E em todo turno roda o **controle do turno**, que faz o agente responder ao que foi perguntado, e só a isso:
+E a posição na conversa é do código, numa **máquina de estados**. O extrator é uma LLM: só traduz a fala do cliente para um formato que o código entende, e nunca decide onde a conversa está nem o que responder.
 
 | Peça | Onde | O que evita |
 | --- | --- | --- |
-| Registro do diálogo | Carregar Contexto | Esquecer o que já foi dito: pedidos do cliente e status, perguntas abertas, fatos já afirmados |
-| Pedidos do turno | Interpretar | Ignorar a segunda pergunta da mensagem |
-| Plano de resposta | Decisão | Texto livre do redator; cada pedido recebe uma conduta |
-| Política do não sei | Decisão | Resposta por aproximação: sem fato autorizado, o agente diz que não tem a informação e transfere com o pedido no handoff |
-| Verificador de pertinência | Resolver | Assunto que ninguém perguntou, pedido sem resposta, repetição |
+| Posição, pergunta aberta e schema do estado | Carregar Contexto (antes do extrator) | O agente não saber onde está; o extrator receber um formato aberto |
+| Caminho determinístico | Interpretar, antes do extrator | LLM para o previsível: sim/não a uma pergunta aberta, opção numerada, CPF, data, botão viram evento em código |
+| Tabela de transições | Decisão | Pular etapa ou mudar de assunto sozinho: evento fora da tabela é recusado e a posição não muda |
+| Tabela de respostas por intenção | Decisão | Resposta por aproximação: sem entrada na tabela, o agente diz que não sabe e transfere com o assunto no handoff |
+| Verificador de fatos | Resolver | Fato que não veio da entrada da tabela, repetição da mesma resposta, ação narrada sem confirmação |
 | Turno obsoleto e um escritor só | Saída | Responder a mensagem antiga, ou escrever depois que um atendente assumiu |
 
-Detalhe: [`docs/partes/03-entrada.md`](docs/partes/03-entrada.md) a [`docs/partes/08-transferir-e-fechar.md`](docs/partes/08-transferir-e-fechar.md), [`docs/partes/09-controle-do-turno-e-conduta.md`](docs/partes/09-controle-do-turno-e-conduta.md) e [`docs/partes/13-camada-de-controle.md`](docs/partes/13-camada-de-controle.md).
+Detalhe: [`docs/partes/03-entrada.md`](docs/partes/03-entrada.md) a [`docs/partes/08-transferir-e-fechar.md`](docs/partes/08-transferir-e-fechar.md), [`docs/partes/09-maquina-de-estados-e-conduta.md`](docs/partes/09-maquina-de-estados-e-conduta.md) e [`docs/partes/13-camada-de-controle.md`](docs/partes/13-camada-de-controle.md).
 
 ## 4. Como um agente é construído: da Etapa 0 à produção
 
@@ -125,7 +125,7 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
 | 0.7b Fluxo | Desenhar o fluxo em blocos, cada bloco com post-it e README; decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `docs/conversation/canal.yaml` |
 | 0.8 Registro | Um ADR por escolha material, políticas e plano por fases | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
-| 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos de segurança e os oito de controle do turno escritos | `docs/quality/`, `tests/error_suite/` |
+| 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos de segurança e os oito de controle do turno (TUR) escritos | `docs/quality/`, `tests/error_suite/` |
 | 0.10 Gate | Revisão do dono e revisão de segurança, em sessões separadas | `docs/plans/gate-0.md` assinado |
 
 A Etapa 0 entrega **nove artefatos obrigatórios**, cada um com quem o valida: entendimento do cliente, problema e objetivos, regras do agente, arquitetura, fluxo conversacional, arquitetura do extrator, dados e estados, plano de implementação e plano de testes. Antes do gate, o desenho passa por um **teste de mesa** com no mínimo cinco conversas reais, percorridas no papel bloco a bloco.
@@ -191,7 +191,7 @@ Valem para todo agente, sem configuração para desligar. Cada um tem uma prova 
 | A13 | Segredo fora de chat, prompt e log; `.env` cifrado com dotenvx e chaves no Bitwarden | Segurança | SEC-009 |
 | A14 | Prazo de guarda e eliminação por tipo de dado | LGPD | gate |
 | A15 | Todo erro vira caso da suíte, corrigido na causa | Qualidade | suíte |
-| A16 | Responde ao que foi perguntado, e só a isso: um item por pedido, não sei com transferência quando não há fato, nada fora do plano, nada depois de mensagem nova ou de humano assumir | Controle do turno | TUR-001 a TUR-008 |
+| A16 | A posição na conversa é do código: evento fora da tabela de transições é recusado; resposta só com fatos da entrada da tabela; sem entrada, não sei com transferência; nada depois de mensagem nova ou de humano assumir | Máquina de estados da conversa | TUR-001 a TUR-008 |
 
 ## 8. Classe de risco
 
@@ -215,7 +215,7 @@ Primeira decisão do desenho. Mede o estrago que um erro pode causar e define on
 
 - **Registro do turno.** Cada turno guarda a entrada, o envelope de contexto, a saída bruta do modelo, a validação e a conduta, para que qualquer erro possa ser reproduzido em replay.
 - **Diagnóstico por camada.** Antes de corrigir, seis perguntas em ordem, parando no primeiro "não": a mensagem chegou inteira? o envelope tinha a pendência e o estado? o extrator acerta no replay? a validação aceitou e rejeitou o que devia? a conduta foi a certa? o texto saiu certo? A resposta diz a camada: entrada, contexto, extrator, validação, decisão ou redator.
-- **Controle do turno.** Oito casos obrigatórios (TUR-001 a TUR-008) e métricas próprias: turnos pertinentes, pedidos esquecidos (alvo zero), não sei correto (inventar quando devia não saber é falha crítica) e mensagens depois de um humano assumir (alvo zero).
+- **Máquina de estados.** Oito casos obrigatórios (TUR-001 a TUR-008) e métricas próprias: posição alterada sem evento aceito (alvo zero), resposta sem entrada na tabela (falha crítica), turnos resolvidos sem extrator, não sei desnecessário e mensagens depois de um humano assumir (alvo zero).
 - **Suíte de erros.** Cada erro, em produção, em eval ou com o cliente, vira um YAML com a menor conversa que o reproduz, a camada e a conduta esperada. O caso é escrito antes da correção e tem de falhar na versão atual. A suíte inteira roda antes de toda publicação, e casos nunca são apagados.
 - **Causa antes de correção.** A correção muda o contrato, o dado, a regra ou o exemplo da camada onde o erro nasceu. Frase de exceção no prompt, IF solto no fluxo e regra duplicada são proibidos. Se a causa é de desenho, o canvas e o contrato da etapa mudam antes do código.
 - **Gold set.** Peças e modelos concorrem no mesmo conjunto rotulado. O que ganha entra; o que perde fica registrado em ADR.
@@ -264,7 +264,7 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 | 3 Resolver | [06](docs/partes/06-resolver.md) |
 | 4 Esclarecer | [07](docs/partes/07-esclarecer.md) |
 | 5 Transferir e fechar | [08](docs/partes/08-transferir-e-fechar.md) |
-| Controle do turno, conduta e persona | [09](docs/partes/09-controle-do-turno-e-conduta.md) |
+| Máquina de estados, conduta e persona | [09](docs/partes/09-maquina-de-estados-e-conduta.md) |
 | Construção conversacional | [10](docs/partes/10-construcao-conversacional.md) |
 | Construção de agentes e stack | [11](docs/partes/11-construcao-e-stack.md) |
 | Onde roda e deploy | [12](docs/partes/12-onde-roda-e-deploy.md) |
@@ -306,7 +306,7 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 [`referencia/`](referencia/) é uma implementação pequena, em Python, de quatro ideias do framework:
 
 - **A Decisão como função pura** (`decide()`): recebe a interpretação, o estado e a conversa e devolve uma conduta. Sem LLM, sem I/O.
-- **O controle do turno** (`turn_control.py`): plano de resposta por pedido, política do não sei, verificador de pertinência e turno obsoleto.
+- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, verificador de fatos e turno obsoleto.
 - **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
 - **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
 
@@ -319,7 +319,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 23 testes passando (10 casos da suíte de erros e de segurança, 8 do controle do turno e 5 das regras de canal).
+Saída esperada: 26 testes passando (suíte de erros e de segurança, os 8 casos TUR da máquina de estados e as regras de canal).
 
 ## 14. O que tem aqui
 
@@ -340,8 +340,8 @@ scripts/
   dividir_framework.py            gera docs/partes/ a partir do FRAMEWORK.md
   diagramas/                      gera os dois quadros (.excalidraw.json) e as prévias
 referencia/                       implementação de referência em Python
-  src/mp_agent/                   contratos, decisão, controle do turno e regras de canal
-  tests/                          suíte de erros em YAML e testes do controle do turno e das regras de canal
+  src/mp_agent/                   contratos, decisão, máquina de estados e regras de canal
+  tests/                          suíte de erros em YAML e testes da máquina de estados e das regras de canal
 ```
 
 ## 15. Vocabulário
