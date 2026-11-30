@@ -64,7 +64,7 @@ Regras:
 
 - A posição só muda por evento aceito. Nenhum texto do modelo muda a posição diretamente.
 - Mudança de assunto não apaga a pendência: a pergunta é respondida e a pergunta aberta continua aberta, como na regra do turno como par.
-- A tabela de transições é desenhada no passo 0.7b, junto com o fluxo, e testada sem modelo.
+- A tabela de transições é desenhada no passo 0.7b, junto com o fluxo, e testada sem modelo (ver Desenho da máquina de estados, na Etapa 0).
 
 ## 2. O estado restringe o extrator
 

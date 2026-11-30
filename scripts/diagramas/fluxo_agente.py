@@ -157,7 +157,7 @@ ny = note(nx, ny, W, ("#495057", "#f8f9fa"),
           "4. Serviço próprio: src/ espelha os blocos. n8n: flows/, prompts/ e src/ com os nós de código, "
           "para a suíte rodar fora do n8n.") + 14
 note(nx, ny, W, ("#6741d9", "#f3f0ff"),
-     "MÁQUINA DE ESTADOS: O CÓDIGO É DONO DA POSIÇÃO\nCarregar Contexto → caminho determinístico → extrator (só traduz) → evento aceito pela tabela de transições → tabela de respostas (não sei) → verificador → saída.\nLOOP: Esclarecer grava a pergunta aberta; a próxima mensagem é lida contra ela. Transferir pode vir de qualquer bloco.")
+     "MÁQUINA DE ESTADOS: O CÓDIGO É DONO DA POSIÇÃO\nCarregar Contexto → caminho determinístico → extrator (só traduz) → evento aceito pela tabela de transições → tabela de respostas (não sei) → verificador → saída.\nDESENHO (passo 0.7b): posições e transições em dados-estados.md; schema por posição e regras sem LLM em extrator.md; tabela de respostas em respostas.yaml.\nLOOP: Esclarecer grava a pergunta aberta; a próxima mensagem é lida contra ela. Transferir pode vir de qualquer bloco.")
 
 for i in range(2):
     x1 = COLS[i] + W

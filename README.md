@@ -123,12 +123,12 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, e o `CLAUDE.md` com a regra de commits no nome do autor | Árvore de pastas; inventário de segredos sem valores; `CLAUDE.md` |
 | 0.6 Dados | Mapa de dados e leitura de 50 a 100 conversas reais | `docs/sources/`; intenções e atos; primeiros casos do gold set |
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
-| 0.7b Fluxo | Desenhar o fluxo em blocos, cada bloco com post-it e README; decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `docs/conversation/canal.yaml` |
+| 0.7b Fluxo e máquina de estados | Desenhar o fluxo em blocos, cada bloco com post-it e README; desenhar a máquina de estados (posições, transições, schema por posição, regras sem LLM, tabela de respostas); decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `dados-estados.md`, `extrator.md`, `respostas.yaml`; `canal.yaml` |
 | 0.8 Registro | Um ADR por escolha material, políticas e plano por fases | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos de segurança e os oito de controle do turno (TUR) escritos | `docs/quality/`, `tests/error_suite/` |
 | 0.10 Gate | Revisão do dono e revisão de segurança, em sessões separadas | `docs/plans/gate-0.md` assinado |
 
-A Etapa 0 entrega **nove artefatos obrigatórios**, cada um com quem o valida: entendimento do cliente, problema e objetivos, regras do agente, arquitetura, fluxo conversacional, arquitetura do extrator, dados e estados, plano de implementação e plano de testes. Antes do gate, o desenho passa por um **teste de mesa** com no mínimo cinco conversas reais, percorridas no papel bloco a bloco.
+A Etapa 0 entrega **nove artefatos obrigatórios**, cada um com quem o valida: entendimento do cliente, problema e objetivos, regras do agente, arquitetura, fluxo conversacional, arquitetura do extrator, dados e estados, plano de implementação e plano de testes. Antes do gate, o desenho passa por um **teste de mesa** com no mínimo seis conversas reais, percorridas no papel bloco a bloco, anotando em cada turno a posição antes e depois e se o evento foi aceito. A máquina de estados é o coração do fluxo: o que não está na tabela de transições não acontece, e o que não está na tabela de respostas o agente não sabe.
 
 Detalhe: [`docs/partes/02-etapa-0.md`](docs/partes/02-etapa-0.md).
 

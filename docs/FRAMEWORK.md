@@ -135,7 +135,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | Parte | Seções | Para que serve |
 | --- | --- | --- |
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
-| B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
+| B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
 | D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
@@ -473,9 +473,9 @@ Os passos 1 a 4 são a Etapa 0. Nada do passo 5 começa antes do gate.
 | 2 | Problema e objetivos | `PRODUCT.md` (ficha do caso de uso) | Problema, objetivo mensurável, linha de base, o que fica fora do escopo | Cliente |
 | 3 | Regras do agente | `docs/policies/` | Regras de negócio, operacionais e de comportamento; para cada regra, quem decide: código ou LLM | Cliente e Matheus |
 | 4 | Arquitetura do agente | `docs/architecture/diagrams/canvas-agente.excalidraw.json` e ADRs | Componentes, responsabilidades, integrações, dependências, porte | Matheus |
-| 5 | Fluxo conversacional | `docs/conversation/fluxo.md` e `docs/conversation/canal.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
-| 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por estado, validações do código, registro do turno | Matheus |
-| 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; eventos e transições | Matheus |
+| 5 | Fluxo conversacional | `docs/conversation/fluxo.md`, `docs/conversation/canal.yaml` e `docs/conversation/respostas.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
+| 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por posição, regras do caminho determinístico, validações do código, registro do turno | Matheus |
+| 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; posições da conversa e tabela de transições | Matheus |
 | 8 | Plano de implementação | `docs/plans/plano.md` e `docs/stages/` | Ordem das etapas, dependências, contrato de cada etapa | Matheus |
 | 9 | Plano de testes | `docs/quality/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
 
@@ -483,15 +483,16 @@ Apoio: a descoberta usa `/grill-me` ou `/grill-with-docs` das skills do Matt Poc
 
 ## Validação do desenho — teste de mesa
 
-Antes do gate, o desenho é executado no papel. Escolha no mínimo cinco conversas, reais ou escritas com o cliente:
+Antes do gate, o desenho é executado no papel. Escolha no mínimo seis conversas, reais ou escritas com o cliente:
 
 1. Caminho feliz do processo principal.
 2. Resposta curta que depende da pergunta anterior ("sim", "amanhã", "pode ser").
 3. Correção de um dado já informado.
 4. Pedido fora do horário, com transferência.
 5. Assunto fora do escopo.
+6. Pergunta que a tabela de respostas não cobre, com não sei e transferência.
 
-Para cada turno de cada conversa, escreva: o que o Carregar Contexto entrega, o que o extrator deve devolver, o que o código valida e decide, qual movimento sai e qual é a fala. Toda vez que faltar um dado, uma regra ou uma ligação entre componentes, o desenho volta para correção. O teste de mesa vira os primeiros casos do gold set.
+Para cada turno de cada conversa, escreva: a posição antes do turno, o que o Carregar Contexto entrega, se o caminho determinístico resolve sem LLM, o que o extrator deve devolver, o evento proposto e se a tabela de transições o aceita, a posição depois, a entrada da tabela de respostas usada, qual movimento sai e qual é a fala. Toda vez que faltar um dado, uma regra ou uma ligação entre componentes, o desenho volta para correção. O teste de mesa vira os primeiros casos do gold set.
 
 O desenho só está validado quando estas perguntas têm resposta escrita, sem ambiguidade:
 
@@ -501,6 +502,8 @@ O desenho só está validado quando estas perguntas têm resposta escrita, sem a
 - [ ] Que informações extrai, por estado da conversa?
 - [ ] Que decisões são do código?
 - [ ] Como o estado é controlado e registrado?
+- [ ] Como o agente sabe onde está na conversa: posições, transições e pergunta aberta?
+- [ ] O que o agente sabe responder, de que fonte, e o que faz quando não sabe?
 - [ ] Que regras de negócio se aplicam, e onde cada uma mora?
 - [ ] Como cada componente se liga ao outro?
 - [ ] Como o funcionamento é validado?
@@ -562,7 +565,7 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` as regras de segredos e de identidade dos commits (todo commit no nome do Matheus, sem co-autoria de ferramenta) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
-| 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a tabela de transições por posição e a tabela de respostas por intenção; definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
+| 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: posições, transições, schema por posição, regras sem LLM e tabela de respostas (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
 | 0.8 Registro | Um ADR por escolha material; políticas; plano por fases | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos SEC (SEC-001 a SEC-020) e os oito casos de controle do turno (TUR-001 a TUR-008) escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
 | 0.10 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
@@ -671,6 +674,37 @@ Por que nessa ordem: o escopo vem antes das skills porque decide qual quadro e q
 
 Alinhamento com o setup do Matt: o `/setup-matt-pocock-skills` pergunta o issue tracker, os rótulos de triagem e o layout dos documentos de domínio. Responda com arquivos locais (ou o tracker do projeto) e com `CONTEXT.md` como documento de vocabulário. O `CONTEXT.md` é o arquivo de linguagem de domínio do setup do Matt e passa a ser o único glossário do projeto; onde algum trecho antigo citar o glossário, o arquivo é o `CONTEXT.md`.
 
+### Desenho da máquina de estados — passo 0.7b
+
+O fluxo diz por onde a mensagem passa; a máquina de estados diz onde a conversa está. Ela é o coração do fluxo: sem ela, quem decide a posição é o extrator, e um erro de leitura leva a conversa para o lugar errado. É desenhada no mesmo passo do fluxo, depois da descoberta e antes de qualquer prompt, em cinco passos e nesta ordem. O funcionamento está em Máquina de estados da conversa; aqui fica como desenhar.
+
+1. **Posições.** A partir do processo de atendimento (descoberta C) e das conversas reais lidas no passo 0.4, liste as posições em que uma conversa pode estar: um enum fechado, com nomes do processo do cliente (`inicio`, `coletando_horario`, `aguardando_confirmacao`, `agendamento_confirmado`, `transferida`, `encerrada`). Cada posição diz o que é esperado do cliente nela. Vai para `docs/architecture/dados-estados.md`.
+2. **Transições.** Para cada posição, os eventos aceitos e para onde cada um leva. O que não está na tabela é recusado e a posição não muda. Inclua as transições válidas a partir de qualquer posição: pediu humano, estado expirou, humano assumiu. Mesmo arquivo, no formato da tabela de Máquina de estados da conversa.
+3. **Schema por posição.** Para cada posição, os atos e campos que o extrator pode devolver nela. Aguardando confirmação: confirmar, negar, corrigir, perguntar, pedir humano; nada de iniciar outro processo. É o bloco 7 do envelope de contexto. Vai para `docs/architecture/extrator.md`.
+4. **Regras sem LLM.** Para cada pergunta fechada que o agente faz: o tipo (sim/não, opções ou campo); as formas de resposta aceitas, tiradas das conversas reais ("pode ser", "fechado", "a segunda"); botão ou lista do WhatsApp quando o canal permite; e o parser de cada campo (CPF, data, hora, telefone, valor) com a sua validação. Vai para `docs/architecture/extrator.md`, seção caminho determinístico.
+5. **Tabela de respostas.** Para cada intenção da lista do passo 0.4: a resposta autorizada, com os fatos e a fonte com autoridade (descoberta D); ou sem entrada, com o destino da transferência; ou fora do escopo. Vai para `docs/conversation/respostas.yaml`, aprovada pelo cliente. O que não está nela, o agente não sabe.
+
+```yaml
+# docs/conversation/respostas.yaml
+preco_limpeza:
+  conduta: responder
+  fatos:
+    - id: f12
+      texto: "A limpeza custa R$ 180."
+      fonte: tabela de preços
+implante:
+  conduta: responder
+  fatos:
+    - id: f20
+      texto: "A clínica não faz implante."
+      fonte: lista de serviços
+convenio:
+  conduta: nao_sei
+  transferir_para: recepção
+```
+
+Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-008 são escritos sobre essas tabelas no passo 0.9. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+
 ### Detalhe de cada passo: entradas e saídas
 
 A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, mantida para referência. Correspondência: 0.1 antigo = 0.1, 0.3 e 0.5 novos; 0.2 = 0.5; 0.3 = 0.2 e 0.4; 0.4 = 0.6; 0.5 = 0.7; 0.6 = 0.8; 0.7 = 0.9; 0.8 = 0.10.
@@ -765,6 +799,7 @@ A descoberta deve produzir respostas verificáveis em sete dimensões. Ausência
 - Há informações dinâmicas, com validade temporal?
 - Como tratar divergência entre documentos e sistemas?
 - Quem aprova, atualiza e mantém cada fonte?
+- Para cada pergunta que os clientes fazem: qual é a resposta autorizada e de qual fonte? O que o agente não deve responder, e para quem transfere? As respostas viram a tabela de respostas (`docs/conversation/respostas.yaml`).
 - Que informações são públicas, internas, sensíveis ou restritas por usuário ou tenant?
 
 ### E. Risco, operação e restrições
@@ -1163,7 +1198,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] Classe de risco do agente (baixo, moderado ou alto) e dificuldades previstas registradas no canvas
 - [ ] Ficha de gatilhos preenchida (reativos e proativos)
 - [ ] Os nove entregáveis obrigatórios da Etapa 0 existem e foram validados por quem a tabela indica
-- [ ] Teste de mesa feito com no mínimo cinco conversas, e as perguntas de validação do desenho respondidas
+- [ ] Teste de mesa feito com no mínimo seis conversas, e as perguntas de validação do desenho respondidas
 - [ ] Contrato preenchido em `docs/stages/` para cada etapa do plano
 - [ ] Guia de voz v0, calendário operacional e diálogos de amostra aprovados pelo cliente
 - [ ] `canvas-agente.excalidraw.json` e `fluxo-agente.excalidraw.json` no GitHub, em `docs/architecture/diagrams/`
@@ -1174,7 +1209,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
-- [ ] Casos de controle do turno (TUR-001 a TUR-008) escritos; tabela de transições por posição e tabela de respostas por intenção desenhadas no passo 0.7b
+- [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-008 escritos sobre essas tabelas
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra só o nome do Matheus e nenhuma linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
 
@@ -2172,7 +2207,7 @@ Regras:
 
 - A posição só muda por evento aceito. Nenhum texto do modelo muda a posição diretamente.
 - Mudança de assunto não apaga a pendência: a pergunta é respondida e a pergunta aberta continua aberta, como na regra do turno como par.
-- A tabela de transições é desenhada no passo 0.7b, junto com o fluxo, e testada sem modelo.
+- A tabela de transições é desenhada no passo 0.7b, junto com o fluxo, e testada sem modelo (ver Desenho da máquina de estados, na Etapa 0).
 
 ## 2. O estado restringe o extrator
 
