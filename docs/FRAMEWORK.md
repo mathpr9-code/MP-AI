@@ -558,7 +558,7 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
 | 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `CLAUDE.md`/`AGENTS.md`; `docs/agents/` |
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
-| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado") | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
+| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` as regras de segredos e de identidade dos commits (todo commit no nome do Matheus, sem co-autoria de ferramenta) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
@@ -1173,6 +1173,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
+- [ ] `CLAUDE.md` com a regra de commits: `git log` mostra só o nome do Matheus e nenhuma linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
 
 # Entrada — do webhook ao Interpretar
@@ -4380,6 +4381,33 @@ O agente:
 ```
 
 No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `{"permissions": {"deny": ["Read(./.env.keys)", "Read(./**/.env.keys)"]}}`, conferindo com `/permissions`.
+
+### Identidade dos commits — regra obrigatória no CLAUDE.md
+
+Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem como "Claude" e com linha de co-autoria por padrão; por isso a regra entra no `CLAUDE.md` (ou `AGENTS.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
+
+Na máquina do Matheus, uma vez:
+
+```bash
+git config --global user.name "Matheus Pereira Ribeiro"
+git config --global user.email "247633548+mathpr9-code@users.noreply.github.com"
+```
+
+Bloco do `CLAUDE.md`:
+
+```markdown
+## Commits — regra obrigatória
+
+Todo commit deste repositório sai com a identidade do Matheus:
+- autor e committer: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>
+- antes do primeiro commit da sessão, conferir com git config user.name e git config user.email;
+  se estiver diferente, configurar no repositório com git config user.name e git config user.email
+- sem linha de co-autoria (Co-Authored-By), sem link de sessão e sem assinatura de ferramenta
+  na mensagem de commit nem na descrição de PR;
+- mensagem de commit em português, dizendo o que mudou e por quê.
+```
+
+Conferência: `git log -5 --format='%an <%ae> | %s'` mostra só o nome do Matheus, e nenhuma mensagem tem `Co-Authored-By`.
 
 ## Limites de confiança
 

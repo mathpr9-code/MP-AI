@@ -109,7 +109,7 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | 0.2 Escopo | Dizer o que é o projeto e preencher a faixa do cliente | `PRODUCT.md` v0: objetivo e o que fica fora |
 | 0.3 Skills | Instalar as skills do agente de código e o setup do repositório | `CLAUDE.md` com o bloco de skills |
 | 0.4 Questionamentos | Descoberta com o cliente em sete dimensões: negócio, público, processo, fontes, risco, qualidade, canal e regras externas | `docs/discovery/` com cada resposta classificada (observada, informada, hipótese, pendente); `CONTEXT.md` |
-| 0.5 Pastas e segredos | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden | Árvore de pastas; inventário de segredos sem valores |
+| 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, e o `CLAUDE.md` com a regra de commits no nome do autor | Árvore de pastas; inventário de segredos sem valores; `CLAUDE.md` |
 | 0.6 Dados | Mapa de dados e leitura de 50 a 100 conversas reais | `docs/sources/`; intenções e atos; primeiros casos do gold set |
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
 | 0.7b Fluxo | Desenhar o fluxo em blocos, cada bloco com post-it e README; decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `docs/conversation/canal.yaml` |
@@ -266,9 +266,10 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 
 1. Crie o repositório do agente e copie [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md) para `docs/FRAMEWORK.md` dele.
 2. Copie os quadros [`canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) e [`fluxo-agente.excalidraw.json`](docs/architecture/diagrams/fluxo-agente.excalidraw.json) para `docs/architecture/diagrams/` do projeto, com os mesmos nomes, e os READMEs de [`docs/blocks/`](docs/blocks/README.md) para `docs/blocks/`.
-3. Abra um agente de código (Claude Code, por exemplo) e cole o **prompt de partida** da seção "Como usar este documento" ([parte 00](docs/partes/00-como-usar-e-como-funciona.md)), preenchendo cliente, canal, objetivo, material e onde roda.
-4. O agente conduz a Etapa 0 um passo por vez e para em cada saída para aprovação. Nada de prompt ou código antes do gate.
-5. Depois do gate, uma etapa do turno por vez, com o contrato em `docs/stages/` lido antes e a suíte rodada depois.
+3. Crie o `CLAUDE.md` do projeto com as regras de segredos e de commits (todo commit no nome do autor, sem co-autoria de ferramenta), como este repositório faz em [`CLAUDE.md`](CLAUDE.md).
+4. Abra um agente de código (Claude Code, por exemplo) e cole o **prompt de partida** da seção "Como usar este documento" ([parte 00](docs/partes/00-como-usar-e-como-funciona.md)), preenchendo cliente, canal, objetivo, material e onde roda.
+5. O agente conduz a Etapa 0 um passo por vez e para em cada saída para aprovação. Nada de prompt ou código antes do gate.
+6. Depois do gate, uma etapa do turno por vez, com o contrato em `docs/stages/` lido antes e a suíte rodada depois.
 
 **Para atualizar este repositório.** O texto nasce no Notion e é exportado para `docs/FRAMEWORK.md`. Depois de exportar, gere as partes:
 
@@ -310,6 +311,7 @@ Saída esperada: 15 testes passando (10 casos da suíte de erros e de segurança
 
 ```txt
 README.md                         este arquivo
+CLAUDE.md                         regras para agentes de código: commits no nome do autor, como editar o framework
 LICENSE                           CC BY 4.0 (texto oficial), vale para todo o repositório
 docs/
   FRAMEWORK.md                    o framework completo, documento único (fonte de verdade)
