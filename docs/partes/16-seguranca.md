@@ -104,7 +104,7 @@ No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `
 
 ### Identidade dos commits — regra obrigatória no CLAUDE.md
 
-Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem como "Claude" e com linha de co-autoria por padrão; por isso a regra entra no `CLAUDE.md` (ou `AGENTS.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
+Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem com o Claude como autor por padrão; por isso a regra entra no `CLAUDE.md` (ou `AGENTS.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
 
 Na máquina do Matheus, uma vez:
 
@@ -122,12 +122,12 @@ Todo commit deste repositório sai com a identidade do Matheus:
 - autor e committer: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>
 - antes do primeiro commit da sessão, conferir com git config user.name e git config user.email;
   se estiver diferente, configurar no repositório com git config user.name e git config user.email
-- sem linha de co-autoria (Co-Authored-By), sem link de sessão e sem assinatura de ferramenta
-  na mensagem de commit nem na descrição de PR;
+- a linha de co-autoria do agente (Co-Authored-By) se mantém; sem link de sessão e sem
+  assinatura de ferramenta na mensagem de commit nem na descrição de PR;
 - mensagem de commit em português, dizendo o que mudou e por quê.
 ```
 
-Conferência: `git log -5 --format='%an <%ae> | %s'` mostra só o nome do Matheus, e nenhuma mensagem tem `Co-Authored-By`.
+Conferência: `git log -5 --format='%an <%ae> | %s'` mostra o Matheus como autor de todos os commits. A co-autoria do agente aparece só na linha `Co-Authored-By`.
 
 ## Limites de confiança
 
