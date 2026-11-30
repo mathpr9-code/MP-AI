@@ -2,7 +2,7 @@
 
 **Um método para levar o problema de um cliente até um agente de IA no WhatsApp desenhado, testado e publicado, em que o modelo lê e redige e o código decide e executa.**
 
-> **In English.** MP-AI is a framework for building production conversational AI agents on WhatsApp (DeskRio helpdesk, n8n or a Python service, models through OpenRouter). It answers two questions in order. First, *how does the agent work?* Every message runs through the same six stages with fixed contracts (Entry, Interpret, Investigate, Resolve, Clarify, Transfer): LLMs read messages into structured, quote-backed JSON and write replies, while deterministic code validates, decides and executes. Second, *how is an agent built?* Every project starts with a mandatory discovery and design stage (Etapa 0) that ends in a signed gate before any prompt or code: client discovery, data map, two Excalidraw boards (architecture and flow), channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Then the agent is built one stage at a time, released through shadow and canary, and improved through an error suite where every bug becomes a test case. The repository holds the complete framework as a single document, the board templates, block READMEs and a small runnable Python reference.
+> **In English.** MP-AI is a framework for building production conversational AI agents on WhatsApp (DeskRio helpdesk, n8n or a Python service, models through OpenRouter). It answers two questions in order. First, *how does the agent work?* Every message runs through the same six stages with fixed contracts (Entry, Interpret, Investigate, Resolve, Clarify, Transfer): LLMs read messages into structured, quote-backed JSON and write replies, while deterministic code validates, decides and executes. Second, *how is an agent built?* Every project starts with a mandatory discovery and design stage (Etapa 0) that ends in a signed gate before any prompt or code: client discovery, data map, two Excalidraw boards (architecture and flow), channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Then the agent is built one stage at a time, released through shadow and canary, and improved through an error cycle: every error is reproduced from the turn log, traced to the layer where it was born (entry, context, extractor, validation, decision or writer), written as a failing test case before the fix, and fixed at the cause, never patched in the prompt. The repository holds the complete framework as a single document, the board templates, block READMEs and a small runnable Python reference.
 
 **Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 30/11/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
 
@@ -31,25 +31,23 @@
 
 ## 1. O problema
 
-Agentes de atendimento no WhatsApp quebram sempre nos mesmos lugares:
+Um agente de atendimento no WhatsApp falha de jeitos previsíveis: o "sim" lido fora da pergunta que ele responde, a correção do cliente ("não, é dia 12") que não substitui o dado antigo, a transferência que não acontece ou acontece sem motivo, o fato inventado na resposta, a equipe que não consegue responder porque a janela de 24 horas do WhatsApp fechou no fim de semana.
 
-- o "sim" lido fora da pergunta que ele responde, e a conversa vai para o lado errado;
-- a correção do cliente ("não, é dia 12") que não substitui o dado antigo;
-- a transferência que não acontece, ou acontece quando não devia;
-- a equipe que não consegue responder na segunda porque a janela de 24 horas do WhatsApp fechou no sábado;
-- o mesmo bug voltando depois de corrigido, porque a correção foi feita no prompt e não na causa.
+Esses erros quase nunca nascem de falta de inteligência do modelo. Nascem de três faltas de método:
 
-A maior parte desses erros não é falta de inteligência do modelo. É falta de arquitetura: o modelo é deixado decidir o que o código deveria decidir, e o projeto começa pelo prompt em vez de começar pelo entendimento do cliente.
+1. **Falta de desenho.** O projeto começa pelo prompt, sem entender o cliente, sem mapa de dados e sem arquitetura. Cada parte é construída isolada e, no fim, as partes precisam de remendo para se falar.
+2. **Falta de fronteira entre ler e decidir.** O modelo recebe a autoridade que deveria ser do código: decide transferir, executar ou encerrar a partir de uma leitura que ninguém consegue testar.
+3. **Falta de tratamento de erro.** Sem registro do turno, a falha não pode ser reproduzida. Sem diagnóstico por camada, não se sabe onde ela nasceu: na entrada, no contexto, no extrator, na validação, na decisão ou na redação. Sem suíte de erros, nada impede que ela volte. A correção vira uma frase de exceção no prompt ou um IF solto no fluxo, na camada errada, e o mesmo erro reaparece na próxima mudança.
 
 ## 2. A ideia central
 
 > **O LLM lê e redige. O código valida, decide e executa.**
 
-Três escolhas sustentam o framework:
+O framework responde a cada uma das três faltas:
 
-1. **Contrato fixo por etapa.** O que cada etapa recebe e entrega não muda de cliente para cliente. As peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) mudam, e cada troca é medida no mesmo conjunto de testes.
-2. **Decisão em código.** O extrator tem inteligência máxima para ler e autoridade zero para decidir. Transferir, perguntar, executar e gravar são decisões de uma função determinística e testável.
-3. **Projeto antes de prompt.** Nenhum prompt ou código é escrito antes da Etapa 0 fechar no gate.
+1. **Projeto antes de prompt.** A Etapa 0 entende o cliente, mapeia os dados, desenha a arquitetura e o fluxo, e fecha num gate assinado. Nenhum prompt ou código é escrito antes disso.
+2. **Decisão em código, com contrato fixo por etapa.** O extrator tem inteligência máxima para ler e autoridade zero para decidir. Transferir, perguntar, executar e gravar são decisões de uma função determinística e testável. O que cada etapa recebe e entrega não muda de cliente para cliente; as peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) mudam, e cada troca é medida no mesmo gold set.
+3. **Todo erro vira caso, corrigido na causa.** Cada erro segue o mesmo ciclo: capturar pelo registro do turno, atribuir a camada com o diagnóstico de seis perguntas, escrever o caso que reproduz o erro antes de corrigir, corrigir na camada onde ele nasceu, rodar a suíte inteira e só então publicar. Remendo é proibido; bug sem caso na suíte não está corrigido.
 
 ## 3. Como o agente funciona: as seis etapas do turno
 
@@ -203,7 +201,10 @@ Primeira decisão do desenho. Mede o estrago que um erro pode causar e define on
 
 ## 9. Qualidade: todo erro vira caso
 
-- **Suíte de erros.** Cada bug, em produção, em eval ou com o cliente, vira um YAML com a menor conversa que o reproduz e a conduta esperada. A suíte inteira roda antes de toda publicação.
+- **Registro do turno.** Cada turno guarda a entrada, o envelope de contexto, a saída bruta do modelo, a validação e a conduta, para que qualquer erro possa ser reproduzido em replay.
+- **Diagnóstico por camada.** Antes de corrigir, seis perguntas em ordem, parando no primeiro "não": a mensagem chegou inteira? o envelope tinha a pendência e o estado? o extrator acerta no replay? a validação aceitou e rejeitou o que devia? a conduta foi a certa? o texto saiu certo? A resposta diz a camada: entrada, contexto, extrator, validação, decisão ou redator.
+- **Suíte de erros.** Cada erro, em produção, em eval ou com o cliente, vira um YAML com a menor conversa que o reproduz, a camada e a conduta esperada. O caso é escrito antes da correção e tem de falhar na versão atual. A suíte inteira roda antes de toda publicação, e casos nunca são apagados.
+- **Causa antes de correção.** A correção muda o contrato, o dado, a regra ou o exemplo da camada onde o erro nasceu. Frase de exceção no prompt, IF solto no fluxo e regra duplicada são proibidos. Se a causa é de desenho, o canvas e o contrato da etapa mudam antes do código.
 - **Gold set.** Peças e modelos concorrem no mesmo conjunto rotulado. O que ganha entra; o que perde fica registrado em ADR.
 - **Capacidade e regressão têm alvos opostos.** Capacidade mede o que ainda não funciona; regressão fica perto de 100%.
 - **Portão de promoção.** Versão nova só entra se passar na suíte, não piorar o gold set e respeitar o teto de custo e latência. Trocar de modelo passa pelo mesmo portão.
