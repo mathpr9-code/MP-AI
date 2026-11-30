@@ -127,7 +127,7 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
 | 0.8 Registro | Um ADR por escolha material; políticas; plano por fases | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
-| 0.9 Testes antes do código | Gold set v0 rotulado e os vinte casos SEC (SEC-001 a SEC-020) escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
+| 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos SEC (SEC-001 a SEC-020) e os oito casos de controle do turno (TUR-001 a TUR-008) escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
 | 0.10 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
 
 ### Desenho do fluxo — passo 0.7b
@@ -495,7 +495,7 @@ Das conversas reais saem três coisas: a lista de intenções e atos que de fato
 
 Primeiro passo do desenho, antes de escolher qualquer peça. A classe de risco define o tamanho de tudo que vem depois: onde o agente roda, quanto de observabilidade, quanto de eval, que guardrails e que rollout. Ela mede o estrago que um erro do agente pode causar, não o tamanho do cliente. A classe fica registrada no canvas, numa faixa própria, junto com as dificuldades previstas.
 
-O canvas é feito no Excalidraw (padrão, arquivo no repositório) ou no Figma ou FigJam, quando o desenho for apresentado ao cliente. A ferramenta muda; o conteúdo do quadro é o mesmo.
+O canvas é sempre feito no Excalidraw e salvo como `.excalidraw.json` no repositório. Para apresentar ao cliente, exporta-se uma imagem do mesmo arquivo; não existe uma segunda versão do quadro em outra ferramenta.
 
 ### Critérios
 
@@ -537,9 +537,9 @@ Toda dificuldade vira caixa na faixa de classe de risco, com dono e mitigação.
 
 ## Canvas
 
-O canvas é um quadro com uma coluna de entrada, cinco colunas de etapa, uma faixa do cliente em cima e, embaixo, as faixas de controle, de modelos por papel e de onde o agente roda. As peças são caixas soltas e cada coluna tem um espaço "peça escolhida" no topo. Desenhar antes de construir é o que mostra o comportamento do fluxo: por onde a mensagem entra, como o estado volta para o Interpretar e onde cada decisão é tomada.
+O canvas é um quadro com uma coluna de entrada e cinco colunas de etapa; em cima, a faixa do cliente e do canal e a Decisão em código; embaixo, as faixas de core e persona, canal e regras, classe de risco, segredos e dados, controle, modelos por papel, onde roda e gate. As peças são caixas soltas e cada coluna tem um espaço "peça escolhida" no topo. Desenhar antes de construir é o que mostra o comportamento do fluxo: por onde a mensagem entra, como o estado volta para o Interpretar e onde cada decisão é tomada.
 
-Cada caixa escolhida carrega cinco campos:
+Cada caixa escolhida carrega seis campos:
 
 | Campo | Pergunta |
 | --- | --- |
@@ -737,5 +737,6 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
+- [ ] Casos de controle do turno (TUR-001 a TUR-008) escritos, e o plano de resposta, a política do não sei e o verificador de pertinência desenhados no fluxo
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra só o nome do Matheus e nenhuma linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data

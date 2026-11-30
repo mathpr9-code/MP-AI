@@ -13,8 +13,9 @@
 1. Executar a ação (ferramenta com idempotência)
 2. Redator: fatos autorizados, na voz da persona
 3. Verificador: fato fora do ato, ação narrada sem confirmação, trecho do prompt
-4. Reprovado → escape para esclarecer ou transferir
-5. Texto aprovado
+4. Verificador de pertinência: cada pedido do plano coberto, nada fora do plano, nada repetido sem pedido
+5. Reprovado → um retry; de novo → não sei para os itens sem cobertura e transferência
+6. Texto aprovado
 
 **Usa LLM:** Sim: o redator (e o verificador, quando não for só código), com reserva e versão fixa. Prompts em `prompts/redator/`.
 
@@ -26,6 +27,6 @@
 
 **Erros previstos:** Ferramenta falhou → não narra sucesso; falha técnica. Verificador reprova duas vezes → transferir.
 
-**Testes:** SEC-008, SEC-009, SEC-013 a SEC-016.
+**Testes:** SEC-008, SEC-009, SEC-013 a SEC-016, TUR-006.
 
 **Status:** desenhado

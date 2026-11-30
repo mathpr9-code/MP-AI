@@ -128,6 +128,7 @@ Fase 8 do ciclo de vida. "Observabilidade" diz o que instrumentar. Esta seção 
 | Auditoria | Quem fez o quê, quando, em qual versão | Registro de auditoria | Banco | Sob demanda |
 | Relatório | Resumo por cliente | Todos acima | Relatório semanal | Semanal |
 | Resultado | Resolvidas sem humano, transferência correta, recontato pelo mesmo assunto em 48 h, objetivo cumprido (agendamento feito, pedido concluído), CSAT | Estado, handoff e DeskRio | Painel próprio, scores do Langfuse | Semanal |
+| Controle do turno | Turnos pertinentes, pedidos esquecidos, não sei correto e desnecessário, repetição, respostas descartadas por turno obsoleto, mensagens depois de humano assumir | Registro do diálogo, plano de resposta e verificador | Langfuse, painel próprio | Diário |
 | Canal | Transferências com a janela fechando antes do retorno, templates de retomada enviados e respondidos, tempo até o aceite humano | Pacote de handoff e envio | Painel próprio | Semanal |
 | Reserva e tetos | Turnos atendidos pelo modelo reserva, conversas que bateram teto de turnos ou de custo | Trace | Langfuse, alertas | Diário |
 

@@ -29,6 +29,7 @@ O resumo é redigido por LLM; todos os outros itens saem do estado, por código.
 Vale para todo agente, com ou sem redator. Entre decidir a resposta e o cliente receber existe o canal, e o canal falha.
 
 - Toda saída vai para uma outbox com id do turno, chave de idempotência e status.
+- Antes de enviar, o código confere se chegou mensagem nova do cliente depois do início do turno ou se um humano assumiu a conversa. Se sim, a resposta é descartada e o turno é refeito, ou nada sai (ver "Controle do turno").
 - Estados: pendente, aceita pelo provedor, entregue, lida, falhou, desconhecido. HTTP 200 significa só "aceita"; não inferir entrega.
 - Reenvio agendado usa a mesma saída e a mesma chave. A máquina não decide de novo nem chama modelo.
 - Estado desconhecido é reconciliado com o provedor antes de reenviar.
@@ -42,7 +43,7 @@ Transferir não é enviar uma mensagem dizendo que alguém entrará em contato. 
 - Caso fora do escopo ou da competência autorizada
 - Decisão que exige autoridade humana
 - Risco que excede o limite aprovado para automação
-- Fonte insuficiente após as investigações previstas
+- Fonte insuficiente após as investigações previstas: o pedido vira `nao_sei`; a mensagem nomeia o assunto, não responde por aproximação e transfere com o pedido no pacote
 - Contradição material que não pode ser resolvida com segurança
 - Falha técnica persistente ou ausência de sistema crítico
 - Cliente insatisfeito ou situação em que a política prevê intervenção humana

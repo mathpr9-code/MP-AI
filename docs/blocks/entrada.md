@@ -22,6 +22,7 @@
 10. Trava por ticket (TTL 30 s)
 11. Consolidar Mensagens → Mensagem
 12. Carregar Contexto: estado vence histórico, expiração do estado, janela de 24 h e horário humano
+13. Registro do diálogo no envelope: pedidos do cliente em aberto e fatos que o agente já afirmou
 
 **Usa LLM:** Só para converter mídia em texto: transcrição de áudio e leitura de imagem. Prompts em `prompts/entrada/`. Não decide nada.
 
@@ -33,6 +34,6 @@
 
 **Erros previstos:** Mídia sem URL ou download falho → pede reenvio. Tipo não suportado → resposta padrão. Reenvio do mesmo id → uma execução só. Rajada de mensagens → teto do buffer.
 
-**Testes:** SEC-010, SEC-012, SEC-018, SEC-020.
+**Testes:** SEC-010, SEC-012, SEC-018, SEC-020, TUR-008.
 
 **Status:** desenhado

@@ -14,7 +14,8 @@
 2. Regras que vêm antes: pedido de humano, teto de turnos e de custo, chave geral
 3. Ordem de autoridade: evidência → estado → interpretação citada → na dúvida, esclarecer
 4. Ação com efeito só com confirmação explícita
-5. Conduta e próximo bloco
+5. Plano de resposta: uma conduta por pedido (responder, esclarecer, não sei, fora do escopo, transferir); sem fato autorizado, não sei
+6. Conduta e próximo bloco
 
 **Usa LLM:** Não. Função pura, testada pela suíte de erros (`referencia/src/mp_agent/decision.py` é a referência).
 
@@ -26,6 +27,6 @@
 
 **Erros previstos:** Estado inconsistente → esclarecer ou transferir com o motivo registrado.
 
-**Testes:** SEC-011, SEC-017, SEC-018, ERR-0044, ERR-0045.
+**Testes:** SEC-011, SEC-017, SEC-018, ERR-0044, ERR-0045, TUR-002, TUR-003, TUR-007, TUR-008.
 
 **Status:** desenhado

@@ -77,6 +77,7 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
   "evidencias": [{"id": "ev1", "turno": "t18", "trecho": "na verdade somos 5"}],
   "atos": ["correcao"],
   "intencao": "alterar_reserva",
+  "pedidos": [{"id": "q1", "tipo": "pedido", "sobre": "alterar_reserva", "evidencia": "ev1", "retoma": null}],
   "campos": [{"nome": "qtd_pessoas", "valor": 5, "origem": "explicito", "evidencia": "ev1"}],
   "correcoes": [{"campo": "qtd_pessoas", "de": 4, "para": 5, "evidencia": "ev1"}],
   "ambiguidades": [],
@@ -84,7 +85,7 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
 }
 ```
 
-`intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
+`intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". `pedidos` lista cada pergunta ou pedido da mensagem, com evidência, para que a Decisão monte o plano de resposta item a item (ver "Controle do turno"). No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
 
 ## O que o código faz com a saída
 

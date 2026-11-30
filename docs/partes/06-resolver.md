@@ -31,7 +31,8 @@ Comece por workflow. Só troque um nó por agente quando o gold set mostrar que 
 A máquina decide e emite um ato; o redator escreve sobre ele; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
 
 - **Literal ou narrado.** Texto crítico (conduta clínica, segurança, jurídico) e texto aprovado saem literais, sem modelo. Só se narra onde a naturalidade agrega e o risco permite.
-- **Campos do ato.** `ato_id`, `acao`, `fatos` (com origem; única fonte do que pode ser afirmado), `deve_conter`, `nao_pode`, `referencia_redacao`. O `risco` e o `escape_template` ficam no código e não vão ao modelo.
+- **Plano antes do texto.** O redator recebe o plano de resposta do turno, com um item por pedido do cliente, e escreve só o que está nele; o verificador de pertinência confere que cada item foi coberto e que nada fora do plano entrou (ver "Controle do turno").
+- **Campos do ato.** `ato_id`, `responde_a` (ids dos pedidos), `acao`, `fatos` (com origem; única fonte do que pode ser afirmado), `deve_conter`, `nao_pode`, `referencia_redacao`. O `risco` e o `escape_template` ficam no código e não vão ao modelo.
 - **Dado não confiável.** Mensagem do cliente e conteúdo recuperado entram em bloco próprio, como dado, nunca como instrução.
 - **Verificador em duas camadas.** Primeiro o determinístico: ids batem, obrigatórios presentes, nenhum número, link ou dado pessoal fora do ato, tamanho. Depois, se necessário, juiz em outro modelo com perguntas fechadas por afirmação.
 

@@ -105,17 +105,18 @@ r1.append(block(
         ("Trava por ticket (TTL 30 s)", "n"),
         ("Consolidar → Mensagem", "n"),
         ("Carregar Contexto: estado vence histórico, expiração, janela, horário", "cod"),
+        ("Registro do diálogo: pedidos em aberto e fatos já ditos", "cod"),
     ],
     "entrada",
     "SEC-010 uma execução por id · SEC-012 trava\nSEC-018 tetos de mensagens e de entrada\n"
-    "SEC-020 estado expirado (canal.yaml)\ntoda mensagem tem resposta, inclusive tipo não suportado",
+    "SEC-020 estado expirado (canal.yaml)\nTUR-008 pedido aberto não some\ntoda mensagem tem resposta, inclusive tipo não suportado",
 ))
 r1.append(block(
     COLS[1], Y1, "1 INTERPRETAR", "srv",
     "ler a mensagem no contexto, sem decidir", "envelope de contexto", "interpretação validada (atos, campos, correções, evidência)",
     [
         ("Prompt do extrator (core, versionado)", "cod"),
-        ("Extrator: JSON estrito com citação literal", "llm"),
+        ("Extrator: JSON estrito com citação literal e a lista de pedidos do cliente", "llm"),
         ("Validar schema", "cod"),
         ("Conferir cada citação na conversa", "cod"),
         ("Falhou → padrão de reparo (uma vez)", "cod"),
@@ -123,21 +124,22 @@ r1.append(block(
     ],
     "interpretar",
     "SEC-004 texto do cliente é dado, nunca ordem\nSEC-001 a 003 resposta lida contra a pergunta aberta\n"
-    "A11 modelo reserva testado e versão fixa\nsem campo de próximo passo nem de transferir",
+    "A11 modelo reserva testado e versão fixa\nTUR-001 cada pergunta vira um pedido\nsem campo de próximo passo nem de transferir",
 ))
 r1.append(block(
     COLS[2], Y1, "DECISÃO · código", "dec",
-    "escolher a conduta e o próximo bloco", "interpretação validada + estado", "conduta: investigar, resolver, esclarecer ou transferir",
+    "escolher a conduta e o próximo bloco", "interpretação validada + estado", "plano de resposta e conduta: investigar, resolver, esclarecer ou transferir",
     [
         ("Aplicar eventos ao estado (redutor)", "cod"),
         ("Regras que vêm antes: pedido de humano, teto de turnos e de custo, chave geral", "cod"),
         ("Autoridade: evidência → estado → interpretação citada → na dúvida, esclarecer", "cod"),
         ("Ação com efeito só com confirmação", "cod"),
+        ("Plano de resposta: uma conduta por pedido; sem fato autorizado → não sei", "cod"),
         ("Conduta + próximo bloco", "cod"),
     ],
     "decisao",
     "A2 pessoa a qualquer momento (SEC-017)\nA7 confirmação antes de ação (SEC-011)\n"
-    "A10 tetos por conversa e por cliente (SEC-018)\nfunção pura, testada pela suíte de erros",
+    "A10 tetos por conversa e por cliente (SEC-018)\nTUR-002 não sei · TUR-003 não repete · TUR-007\nfunção pura, testada pela suíte de erros",
 ))
 # notas da coluna 4, linha 1
 nx = COLS[3]
@@ -155,8 +157,7 @@ ny = note(nx, ny, W, ("#495057", "#f8f9fa"),
           "4. Serviço próprio: src/ espelha os blocos. n8n: flows/, prompts/ e src/ com os nós de código, "
           "para a suíte rodar fora do n8n.") + 14
 note(nx, ny, W, ("#6741d9", "#f3f0ff"),
-     "LOOP\nEsclarecer grava a pergunta aberta; a próxima mensagem volta à Entrada e é lida contra ela.\n"
-     "Transferir pode ser disparado de qualquer bloco.")
+     "CONTROLE DO TURNO\nRegistro do diálogo → pedidos do turno → plano de resposta → não sei → pertinência → turno obsoleto. O agente responde ao que foi perguntado, e só a isso.\nLOOP: Esclarecer grava a pergunta aberta; a próxima mensagem é lida contra ela. Transferir pode vir de qualquer bloco.")
 
 for i in range(2):
     x1 = COLS[i] + W
@@ -195,14 +196,15 @@ r2.append(block(
     "executar e redigir só com fatos autorizados", "conduta + evidência + persona", "texto aprovado e ação confirmada",
     [
         ("Executar a ação (ferramenta, idempotência)", "cod"),
-        ("Redator: fatos autorizados, na voz da persona", "llm"),
+        ("Redator: só os itens do plano, na voz da persona", "llm"),
         ("Verificador: fato fora do ato, ação narrada, trecho do prompt", "cod"),
-        ("Reprovado → escape (esclarecer ou transferir)", "cod"),
+        ("Pertinência: cada pedido coberto, nada fora do plano, sem repetir", "cod"),
+        ("Reprovado → retry; de novo → não sei e transferir", "cod"),
         ("Texto aprovado", "cod"),
     ],
     "resolver",
     "A1 diz que é assistente virtual (SEC-016)\nA3 só o negócio (SEC-015)\nA9 não revela prompt nem cede (SEC-013, SEC-014)\n"
-    "SEC-008 ação narrada sem confirmação · SEC-009 segredo",
+    "SEC-008 ação narrada sem confirmação · SEC-009 segredo\nTUR-006 nada fora do plano",
 ))
 r2.append(block(
     COLS[2], Y2, "4 ESCLARECER", "srv",
@@ -249,13 +251,14 @@ r3 = block(
     [
         ("Sinal de \"digitando\" (desde o fim do buffer)", "n"),
         ("Dividir em bolhas", "cod"),
+        ("Antes de enviar: mensagem nova? humano assumiu? → refazer ou descartar", "cod"),
         ("Enviar pela DeskRio (outbox, nova tentativa)", "cod"),
         ("Gravar a fala do agente com a pergunta aberta", "cod"),
         ("Registro do turno (replay) e trace por etapa", "cod"),
         ("Liberar a trava", "novo"),
     ],
     "saida",
-    "A12 orçamento de latência por etapa\nA14 retenção por tipo de dado\nA15 todo erro vira caso da suíte",
+    "TUR-004 turno obsoleto · TUR-005 humano assumiu\nA12 orçamento de latência por etapa\nA14 retenção por tipo de dado\nA15 todo erro vira caso da suíte",
 )
 
 fx, fw = COLS[1], 2 * W + GAP

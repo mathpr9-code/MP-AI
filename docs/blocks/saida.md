@@ -12,10 +12,11 @@
 
 1. Sinal de "digitando" desde o fim do buffer
 2. Dividir em bolhas
-3. Enviar pela DeskRio (outbox, nova tentativa)
-4. Gravar a fala do agente com a pergunta aberta
-5. Registro do turno (replay) e trace por etapa
-6. Liberar a trava (hoje só pelo TTL; falta no Fluxo padrão)
+3. Antes de enviar: chegou mensagem nova do cliente ou um humano assumiu? Se sim, refazer o turno ou descartar
+4. Enviar pela DeskRio (outbox, nova tentativa)
+5. Gravar a fala do agente com a pergunta aberta
+6. Registro do turno (replay) e trace por etapa
+7. Liberar a trava (hoje só pelo TTL; falta no Fluxo padrão)
 
 **Usa LLM:** Não.
 
@@ -27,6 +28,6 @@
 
 **Erros previstos:** Envio falhou → outbox tenta de novo; depois, falha técnica.
 
-**Testes:** Orçamento de latência no trace; suíte de erros.
+**Testes:** TUR-004, TUR-005; orçamento de latência no trace; suíte de erros.
 
 **Status:** desenhado
