@@ -273,7 +273,7 @@ Saída esperada: 15 testes passando (10 casos da suíte de erros e de segurança
 
 ```txt
 README.md                         este arquivo
-LICENSE.md                        CC BY 4.0 para o texto; MIT para o código em referencia/ e scripts/
+LICENSE                           CC BY 4.0 (texto oficial), vale para todo o repositório
 docs/
   FRAMEWORK.md                    o framework completo, documento único (fonte de verdade)
   partes/                         o mesmo texto dividido por tema, gerado do FRAMEWORK.md
@@ -305,4 +305,4 @@ O chatbot é escolhido por um teste de 8 perguntas; um "sim" em qualquer uma man
 
 **Autor:** Matheus Pereira Ribeiro · AI Automation Engineer · [LinkedIn](https://www.linkedin.com/in/matheuspereiraribeiro) · [GitHub](https://github.com/mathpr9-code)
 
-Licença: texto em [CC BY 4.0](LICENSE.md), código em MIT. Pode usar e adaptar, inclusive comercialmente, com crédito. Exemplos e casos usam dados fictícios; nenhum dado de cliente está neste repositório.
+Licença: [CC BY 4.0](LICENSE) para todo o repositório (texto, diagramas e código). Pode copiar, adaptar e usar, inclusive comercialmente, desde que dê o crédito a Matheus Pereira Ribeiro, indique o link deste repositório e diga se fez alterações. Exemplos e casos usam dados fictícios; nenhum dado de cliente está neste repositório.
