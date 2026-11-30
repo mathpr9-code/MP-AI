@@ -63,13 +63,13 @@ FAIXAS = [
     ("Segredos e dados", "#991b1b",
      "Cofre (Bitwarden Secrets Manager) · .env cifrado (dotenvx), chave fora da pasta · pseudonimização antes de chamar o modelo · retenção por tipo de dado e eliminação (LGPD)"),
     ("Controle", "#334155",
-     "Estado por evento · registro do turno com replay · máquina de estados da conversa (tabela de transições, tabela de respostas, não sei, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
+     "Estado por evento · registro do turno com replay · máquina de estados da conversa, desenhada no passo 0.7b (posições e transições em dados-estados.md, schema por posição e regras sem LLM em extrator.md, tabela de respostas em respostas.yaml, não sei, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
     ("Modelos por papel", "#1e40af",
      "Extrator · redator · verificador · transcrição e visão — cada um com reserva testado, versão fixa e teto de preço, comparados no mesmo gold set"),
     ("Onde roda", "#065f46",
      "n8n no droplet (Fluxo padrão) · serviço próprio (FastAPI + worker) na App Platform, Container Apps ou ECS — escolhido pela classe de risco, em ADR"),
     ("Gate", "#0f172a",
-     "Nove entregáveis · teste de mesa com 5 conversas · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
+     "Nove entregáveis · teste de mesa com 6 conversas, com posição antes e depois · máquina de estados desenhada · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
 ]
 
 b = Board(seed=3011)
