@@ -108,7 +108,7 @@ Contratos-base do framework. O projeto copia e completa com o que é do cliente:
 
 ### Arquivo do quadro (template)
 
-Versão anterior do quadro, antes do teto de custo de modelos. Não use: o arquivo atual está no topo desta página, e este bloco pode ser apagado:
+Os arquivos atuais dos dois quadros (canvas e fluxo, versão de 30/11/2026) estão em `docs/architecture/diagrams/`, com os links no topo deste documento. O texto abaixo descreve uma versão antiga e fica só como histórico:
 
 O arquivo é `.excalidraw.json`, o mesmo nome usado no repositório, em `docs/architecture/diagrams/canvas-agente.excalidraw.json`. O conteúdo é o quadro salvo em 12/11/2026, com os campos que o Excalidraw recalcula sozinho retirados para caber no limite de anexo; colunas, peças, legenda, modelos, onde roda, segurança e gate estão todos lá. Para plataforma, o template está no Framework Universal de Construção de Plataformas.
 
@@ -121,13 +121,13 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.1 Pasta e quadro | Criar a pasta do projeto, abrir no VS Code, copiar o template do quadro para `docs/architecture/diagrams/` | Matheus | Pasta versionada no Git com o quadro dentro |
 | 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
 | 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `CLAUDE.md`/`AGENTS.md`; `docs/agents/` |
-| 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as seis dimensões da descoberta, até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
+| 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
 | 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado") | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
 | 0.8 Registro | Um ADR por escolha material; políticas; plano por fases | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
-| 0.9 Testes antes do código | Gold set v0 rotulado e os doze casos SEC escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
+| 0.9 Testes antes do código | Gold set v0 rotulado e os vinte casos SEC (SEC-001 a SEC-020) escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
 | 0.10 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
 
 ### Desenho do fluxo — passo 0.7b
@@ -242,7 +242,7 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 | --- | --- | --- | --- | --- |
 | 0.1 Criar o repositório e instalar | Matheus mais agente de código | Nome do cliente | Repositório com a estrutura de pastas; skills do Matt instaladas; `/setup-matt-pocock-skills` rodado; `CLAUDE.md` com o bloco de skills | Repositório |
 | 0.2 Carregar o framework | Agente de código | Esta página exportada como Markdown | `docs/FRAMEWORK.md` e referência no `CLAUDE.md` | `docs/` |
-| 0.3 Descoberta | Matheus com o cliente, usando `/grill-me` | Reunião, documentos, acessos | Respostas das seis dimensões (A a F), classificadas como observada, informada, hipótese ou pendente; `PRODUCT.md` v0 | `PRODUCT.md`, `docs/discovery/` |
+| 0.3 Descoberta | Matheus com o cliente, usando `/grill-me` | Reunião, documentos, acessos | Respostas das sete dimensões (A a G), classificadas como observada, informada, hipótese ou pendente; `PRODUCT.md` v0 | `PRODUCT.md`, `docs/discovery/` |
 | 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de intenções e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/quality/gold/` |
 | 0.5 Desenhar | Agente desenha, Matheus corrige | Template do quadro (seis colunas mais faixas) e as saídas de 0.3 e 0.4 | Quadro preenchido: uma peça por coluna com hipótese e métrica, modelo por papel, onde roda, segurança por coluna, setas com ponto de autorização | `docs/architecture/diagrams/` (fonte editável) e imagem na página do cliente |
 | 0.6 Registrar | Agente | Quadro aprovado | Um ADR por escolha material; `docs/policies/`; plano por fases com critério de aceite | `docs/architecture/decisions/`, `docs/plans/` |
@@ -255,8 +255,9 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 Desenhe a arquitetura deste agente no quadro do framework.
 
 O quadro tem seis colunas fixas, nesta ordem: 0 Entrada, 1 Interpretar, 2 Investigar,
-3 Resolver, 4 Esclarecer, 5 Transferir. Embaixo, quatro faixas: Controle, Modelos por papel,
-Onde roda, Segurança. Em cima, a faixa do cliente. Não invente colunas.
+3 Resolver, 4 Esclarecer, 5 Transferir. Em cima, a faixa do cliente e do canal e a Decisão
+em código. Embaixo, as faixas: Core e persona, Canal e regras, Classe de risco, Segredos e
+dados, Controle, Modelos por papel, Onde roda, Gate. Não invente colunas.
 
 Use docs/discovery/ e docs/sources/ como fonte. Para cada coluna:
 - escolha UMA peça do catálogo (códigos N, I, INV, RES, ESC, TR) e diga por que ela e não as vizinhas;
@@ -275,12 +276,12 @@ O que Matheus faz com o resultado: abre o quadro, move as caixas, corrige e devo
 
 ### O template do quadro
 
-O template está anexado no início desta seção. Ele é copiado para cada projeto e nunca editado no original: quando o template mudar, a nova versão substitui o anexo e a data é atualizada.
+Os templates (canvas e fluxo) estão em `docs/architecture/diagrams/`, com os links no topo deste documento. São copiados para cada projeto e nunca editados no original: quando mudarem, a nova versão entra no repositório e a data é atualizada.
 
 ## Ordem
 
 1. **Instalar skills e setup.** Repositório criado, skills instaladas, `/setup-matt-pocock-skills` rodado, arquivos de governo no lugar. Passo a passo em "Setup do repositório".
-2. **Descoberta com o cliente.** Seis dimensões: negócio e objetivo; público e conversas; processo de atendimento; conhecimento e fontes; risco e restrições; qualidade e indicadores. Cada informação é classificada como observada, informada e aprovada, hipótese ou pendente.
+2. **Descoberta com o cliente.** Sete dimensões: negócio e objetivo; público e conversas; processo de atendimento; conhecimento e fontes; risco e restrições; qualidade e indicadores; canal, horário e regras externas. Cada informação é classificada como observada, informada e aprovada, hipótese ou pendente.
 3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de intenções, o glossário e os primeiros casos de teste.
 4. **Desenhar a arquitetura.** No quadro: onde o agente roda, a entrada (mídia e buffer), uma peça por etapa, um modelo por papel e a ferramenta de observabilidade. Cada escolha registrada como hipótese, com ADR das escolhas materiais.
 5. **Registrar.** `PRODUCT.md`, `CONTEXT.md`, políticas e plano por fases preenchidos com o que os passos anteriores produziram.
