@@ -1,3 +1,82 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
+# MP AI Platform — Framework de Arquitetura Conversacional (v3 — documento único)
+
+> Exportado do Notion em 30/11/2026. Este arquivo é a fonte de verdade do framework no repositório: o agente de código lê este arquivo inteiro. As partes em `docs/partes/` são geradas dele por `scripts/dividir_framework.py`.
+
+> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
+
+> ⚠️ **Regra de leitura obrigatória.** Este documento é lido inteiro, do início ao fim, antes de qualquer decisão, prompt ou linha de código, por pessoa ou por agente de código. Não vale ler só a seção da etapa ou da fase em que se está trabalhando: as seções se referenciam, e uma decisão em uma fase muda as outras. O agente de código que recebe este arquivo confirma a leitura integral no primeiro relatório da sessão, listando as 9 fases do ciclo de vida e as 6 etapas do turno.
+
+Interpretar, Investigar, Resolver, Esclarecer e Transferir são cinco etapas com contrato fixo e peças intercambiáveis. O contrato não muda de cliente para cliente; as peças mudam, e cada escolha só vale depois de medida.
+
+# Como usar este documento
+
+Este documento é escrito para ser seguido por um agente de código, com o Matheus aprovando cada decisão. Em todo projeto, a página é exportada como `docs/FRAMEWORK.md` no repositório do agente e referenciada no `CLAUDE.md`.
+
+Regras de uso, válidas para qualquer projeto:
+
+1. Leitura integral antes de qualquer passo (regra acima).
+2. A Etapa 0 inteira vem antes de qualquer prompt ou código, e termina no gate.
+3. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set, e toda decisão vira ADR.
+4. Uma etapa por vez, com o contrato da etapa lido antes e a suíte rodada depois.
+5. O que não estiver no material do cliente é pendência, não suposição.
+6. Todo erro vira caso da suíte de erros, corrigido na causa.
+
+Prompt de partida (cole no agente de código, preenchendo os campos):
+
+```txt
+Vamos construir um agente conversacional seguindo docs/FRAMEWORK.md.
+
+Cliente: <nome e negócio>
+Canal: <ex.: WhatsApp via DeskRio>
+Objetivo: <o que o agente resolve>
+Material disponível: <conversas, documentos, APIs, acessos>
+Onde roda: <n8n no droplet | serviço próprio em App Platform, Container Apps ou ECS>
+
+Regras de trabalho:
+0. Leia docs/FRAMEWORK.md inteiro antes de qualquer outro passo. Confirme a leitura
+   listando as 9 fases do ciclo de vida e as 6 etapas do turno.
+1. Execute a Etapa 0 inteira antes de escrever qualquer prompt ou código, na ordem
+   do "Passo a passo literal da Etapa 0": pasta e quadro, escopo, skills, descoberta
+   (use /grill-me), pastas, dados, desenho da arquitetura, desenho do fluxo, registro,
+   testes antes do código, gate.
+2. O quadro é um arquivo .excalidraw.json (JSON no formato do Excalidraw) em
+   docs/architecture/diagrams/, versionado no Git. Nunca gere SVG ou imagem no lugar dele.
+3. Para cada uma das cinco etapas, proponha pelo menos duas peças do catálogo
+   e dois modelos candidatos, com a hipótese e a métrica que decide entre eles.
+4. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
+5. Registre cada decisão como ADR em docs/architecture/decisions/.
+6. Separe core e persona: regra, estado e decisão ficam no core, em código e
+   políticas; a persona só guarda identidade e voz.
+7. Implemente uma etapa por vez, lendo o contrato dela em docs/stages/ antes;
+   rode a suíte da etapa e a regressão antes de seguir.
+8. Instrumente tracing desde a primeira chamada de modelo.
+9. Ao fim de cada sessão, atualize docs/plans/handoff.md.
+10. O que não estiver no material do cliente é pendência, não suposição: pergunte.
+```
+
+O que o agente de código entrega em cada fase:
+
+| Fase | Entrega | Onde |
+| --- | --- | --- |
+| Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, canvas, desenho do fluxo, gold set v0 | Raiz e `docs/` |
+| Entrada | Webhook, tratamento de mídia, buffer, trava por conversa, carga de estado e da última fala do agente | `src/`, `tests/` |
+| Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/quality/` |
+| Decisão | Função pura de decisão e gold set de decisão | `src/`, `tests/` |
+| Investigar | Conectores ou índice, contrato de evidência, suíte de recuperação | `src/`, `tests/` |
+| Resolver | Atos, redator, verificador, execução de ações | `src/`, `tests/` |
+| Esclarecer e Transferir | Regras de lacuna, gatilhos, pacote de handoff, entrega | `src/`, `docs/policies/` |
+| Controle | Estado por evento, tracing, evals em rotina, portão de promoção | `src/`, `docs/quality/` |
+
+> 📐 **Quadro da Etapa 0 — arquivo para abrir no VS Code**
+>
+> Todo projeto de agente começa por este arquivo. Baixe e coloque em `docs/architecture/diagrams/canvas-agente.excalidraw.json` do projeto, com esse nome. No VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`), ele abre como quadro editável. Versão de 12/11/2026, com o teto de custo de modelos.
+
+Versão de 23/11/2026: cada coluna mostra o que é código e o que é LLM (na Entrada, o LLM só transcreve áudio e lê imagem), a Decisão em código acima das etapas, a segurança por coluna com os casos SEC e a classe de risco (baixo, moderado, alto) no lugar de P/M/G.
+
+Arquivo editável do quadro: [`architecture/diagrams/canvas-agente.excalidraw.json`](../architecture/diagrams/canvas-agente.excalidraw.json)
+
 # Como funciona o framework
 
 O framework transforma o problema de um cliente em um agente construído, medido e publicado, sem partir de um fluxo pronto. Ele funciona em sete movimentos:
@@ -44,12 +123,31 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | 1. Fundamentos | Reativo (mensagem) ou proativo (agenda, evento) | O LLM lê; o código decide (N1 é o padrão) | Busca fixa (N1) ou busca autônoma (N2 a N3) | Ação disparada por código ou ferramenta escolhida pelo LLM em lista fechada | Pergunta mínima, nunca planejamento aberto | A autonomia acaba onde começa o risco |
 | 2. Casos de uso | Canal, volume e horário do caso | Intenções e campos do domínio | Fontes de fato do caso | Ações que geram o valor do caso | Lacunas típicas do caso | Casos de tolerância zero |
 | 3. Componentes | Buffer, trava, memória curta | LLM e schema de saída | Ferramentas de leitura, recuperação, memória longa | Ações, guardrails de execução e de saída | Estado de pendência | Humano no circuito, laço de feedback |
-| 4. Stack | Servidor de webhook, fila, Valkey ou Redis | Modelo do extrator, saída estruturada | pgvector ou Pinecone; LlamaIndex se a ingestão for pesada | LangGraph ou Microsoft Agent Framework; Tool Registry | Checkpointer e interrupt | Integração com a plataforma de atendimento, outbox |
+| 4. Stack | Servidor de webhook, fila, Valkey ou Redis | Modelo do extrator, saída estruturada | pgvector ou Pinecone; LlamaIndex se a ingestão for pesada | LangGraph ou Microsoft Agent Framework; Tool Registry | Checkpointer e interrupt | Integração com o DeskRio, outbox |
 | 5. Design | Ficha de gatilhos, janela de buffer | Schema e intenções no canvas | Mapa de dados com autoridade por fonte | Atos, regras e limites | Política de perguntas | Gatilhos TR e pacote de handoff |
 | 6. Build e teste | Casos SEC de duplicata e concorrência | Suíte do extrator | Suíte de recuperação | Verificador do redator, testes de ação | Casos de lacuna | Casos de handoff e de entrega |
 | 7. Deploy | Webhook autenticado, rate limit | Versão do prompt por rótulo | Índice versionado, ingestão agendada | Ação real só depois do shadow | Herda o plano de rollout do agente | Fila humana pronta antes do go-live |
 | 8. Monitorar | Latência de recebimento, mensagem perdida | Schema inválido, abstenção | Ausência de fonte, recall | Erro de ferramenta, custo por turno | Perguntas por conversa | Taxa de transferência, tempo até o humano |
 | 9. Otimizar | Janela de buffer | Modelo menor, cache, exemplos | Chunking, reranking | Roteamento de modelo, prompt do redator | Menos perguntas por resolução | Gatilhos recalibrados |
+
+# Sumário
+
+| Parte | Seções | Para que serve |
+| --- | --- | --- |
+| A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
+| B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
+| C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
+| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar | Catálogo de peças por etapa, com critério de escolha e medida |
+| E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
+| F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
+| G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |
+| H. Controle | Orquestração, contexto por etapa, estado, ferramentas, observabilidade, monitoramento em produção | O que corre por baixo das etapas |
+| I. Evals | Suíte de erros, taxonomia, dados, margem de erro, graders, simulação de cenários, portão; Otimização contínua | Como provar que funciona e que não regrediu |
+| J. Montagem | Matriz, ordem de montagem, encaixes, exemplos, seleção e composição, protocolo de construção | Do contexto do cliente ao desenho e ao plano |
+| K. Segurança | Limites de confiança, segredos, n8n, VPS, MCP, aprovação | O que não pode ser esquecido em nenhum projeto |
+| L. Referência | Perguntas em aberto, fontes, origem do conteúdo | O que falta decidir e de onde veio cada parte |
+
+No repositório, o README lista os arquivos de `docs/partes/`, um por parte.
 
 # Como ler este framework
 
@@ -66,48 +164,6 @@ Três regras valem para todas as etapas:
 3. **Cada etapa é medida sozinha antes do conjunto.** Sem medida por etapa você não sabe onde consertar.
 
 Cada etapa segue a mesma ordem: papel, contrato, peças, quando cada peça encaixa, como medir e modos de falha. As cinco etapas são responsabilidades, não cinco chamadas de LLM em sequência.
-
-# Como usar no Claude Code
-
-O framework é escrito para ser seguido por um agente de código. Exporte esta página como `docs/FRAMEWORK.md` no repositório do agente e aponte para ela no `CLAUDE.md`.
-
-Prompt de partida:
-
-```txt
-Vamos construir um agente conversacional seguindo docs/FRAMEWORK.md.
-
-Cliente: <nome e negócio>
-Canal: <ex.: WhatsApp>
-Objetivo: <o que o agente resolve>
-Material disponível: <conversas, documentos, APIs, acessos>
-
-Regras de trabalho:
-0. Leia docs/FRAMEWORK.md inteiro antes de qualquer outro passo. Confirme a leitura
-   listando as 9 fases do ciclo de vida e as 6 etapas do turno.
-1. Execute a Etapa 0 inteira antes de escrever qualquer prompt ou código:
-   setup e skills, descoberta (use /grill-me), mapa de dados, canvas, gold set v0, gate.
-2. Para cada uma das cinco etapas, proponha pelo menos duas peças do catálogo
-   e dois modelos candidatos, com a hipótese e a métrica que decide entre eles.
-3. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
-4. Registre cada decisão como ADR em docs/architecture/decisions/.
-5. Implemente uma fase por vez; rode a suíte da etapa e a regressão antes de seguir.
-6. Instrumente tracing desde a primeira chamada de modelo.
-7. Ao fim de cada sessão, atualize docs/plans/handoff.md.
-8. O que não estiver no material do cliente é pendência, não suposição: pergunte.
-```
-
-O que o agente de código entrega em cada fase:
-
-| Fase | Entrega | Onde |
-| --- | --- | --- |
-| Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, canvas, gold set v0 | Raiz e `docs/` |
-| Entrada | Webhook, tratamento de mídia, buffer, trava por conversa, carga de estado e da última fala do agente | `src/`, `tests/` |
-| Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/quality/` |
-| Decisão | Função pura de decisão e gold set de decisão | `src/`, `tests/` |
-| Investigar | Conectores ou índice, contrato de evidência, suíte de recuperação | `src/`, `tests/` |
-| Resolver | Atos, redator, verificador, execução de ações | `src/`, `tests/` |
-| Esclarecer e Transferir | Regras de lacuna, gatilhos, pacote de handoff, entrega | `src/`, `docs/policies/` |
-| Controle | Estado por evento, tracing, evals em rotina, portão de promoção | `src/`, `docs/quality/` |
 
 # Mapa da arquitetura
 

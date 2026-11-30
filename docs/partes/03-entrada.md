@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # Entrada — do webhook ao Interpretar
 
 Boa parte dos erros atribuídos ao extrator nasce antes dele: mensagem picada, áudio não transcrito, estado não carregado, última fala do agente ausente. A entrada é orquestrada por código e é igual para qualquer agente. O LLM entra aqui só para converter mídia em texto (transcrever áudio, descrever ou ler imagem) e não decide nada: o texto derivado segue marcado com a origem, como dado; o que muda por cliente são as peças de mídia e de buffer.
@@ -118,3 +120,60 @@ código: fecha a pendência respondida, mantém as outras, decide
 O histórico que o extrator recebe traz sempre autor e ordem. Sem isso ele não distingue o que a IA disse do que o cliente disse.
 
 Casos que toda suíte de erros tem desde o primeiro dia: "sim" depois de pergunta de encerramento; "sim" depois de oferta de transferência; "não" depois de pedido de confirmação; "ok" sem pergunta aberta; "a segunda" depois de opções; mudança de assunto com pendência aberta; resposta a uma pergunta de dois turnos atrás.
+
+## Carregar Contexto — contrato do componente
+
+O passo 6 da entrada é um componente próprio, com contrato e testes. É código, não LLM, e é determinístico: o mesmo estado produz o mesmo envelope. Boa parte dos erros atribuídos ao extrator é erro de contexto: a pendência não estava lá, o termo do cliente não estava lá, a data de referência não estava lá.
+
+O envelope tem blocos fixos, nesta ordem:
+
+| # | Bloco | Conteúdo | De onde vem | Regra |
+| --- | --- | --- | --- | --- |
+| 1 | Pendência aberta e última fala do agente | A pergunta aberta, o tipo de resposta esperada e as opções | Evento gravado com a fala do agente | Sempre presente; quando não há pendência, o bloco diz "nenhuma" |
+| 2 | Estado confirmado | Campos já validados, tópico atual, ponto do processo | Snapshot do estado | Só o que o código validou. Saída bruta anterior do extrator nunca entra |
+| 3 | Histórico recente | Últimos turnos, com autor e ordem, texto original | Histórico bruto | Tamanho da janela calibrado por eval |
+| 4 | Resumo do que saiu da janela | Resumo estruturado, com ids dos turnos de origem | Gerado fora do turno | É índice; não substitui o original |
+| 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados ao schema deste estado |
+| 6 | Contexto operacional | Data e hora local, dia da semana, aberto ou fechado, próximo atendimento humano | Código e calendário operacional | O modelo nunca calcula data nem horário. "Amanhã" é resolvido pelo código a partir da data de referência |
+| 7 | Schema da tarefa | Intenções, atos e campos permitidos neste estado | Código | Lista fechada por estado, com saída para "nenhuma das anteriores" |
+| 8 | Cobertura | O que ficou de fora e por quê | Código | O extrator sabe quando o contexto está incompleto |
+
+```json
+{
+  "pendencia": {"id": "p7", "pergunta": "Confirma sábado às 10h?", "tipo": "sim_nao"},
+  "estado_confirmado": {"processo": "agendamento", "servico": "limpeza", "data": "2026-11-28"},
+  "historico": [{"turno": "t6", "autor": "cliente", "texto": "pode ser sábado de manhã"},
+                {"turno": "t7", "autor": "agente", "texto": "Confirma sábado às 10h?"}],
+  "dominio": {"limpeza": ["profilaxia", "limpar os dentes"]},
+  "operacional": {"agora": "2026-11-26T15:40-03:00", "aberto": true, "proximo_atendimento": null},
+  "schema": {"atos": ["confirmacao", "negacao", "correcao", "pede_humano", "nenhum"], "campos": ["data", "hora"]},
+  "cobertura": {"turnos_omitidos": 0}
+}
+```
+
+Regras do componente:
+
+1. **Contexto justo, não contexto máximo.** A atenção do modelo é um orçamento: quanto mais tokens no contexto, pior ele recupera o que importa. Cada bloco entra porque o eval mostrou que ajuda.
+2. **Estado vence histórico.** Em conversa de vários turnos, os modelos assumem coisas cedo, se apoiam nessas suposições e não se recuperam; o estudo de Laban et al. mediu queda média de 39% do turno único para o multi-turno. Por isso o extrator recebe o estado confirmado pelo código em estrutura, a cada turno, e não a própria memória acumulada.
+3. **O envelope é gravado.** Vai para o registro do turno, para que qualquer erro possa ser reexecutado com o mesmo contexto.
+4. **Tem teste próprio.** Dado um estado, o teste confere se o envelope traz a pendência certa, o estado certo e o contexto operacional certo, sem chamar modelo.
+
+Fontes: [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), Anthropic, 2025; [LLMs Get Lost In Multi-Turn Conversation](https://arxiv.org/abs/2505.06120), Laban et al., ICLR 2026.
+
+## Registro do turno — o controle em paralelo
+
+O controle da conversa não depende de o extrator ter rodado bem. Enquanto o turno acontece, o código escreve um registro por turno, passo a passo, inclusive quando o extrator falha. É o que torna a extração auditável.
+
+| Campo | O que guarda |
+| --- | --- |
+| Identificação | Conversa, turno, versão do agente, do prompt e do schema |
+| Envelope | O contexto usado na interpretação, pseudonimizado |
+| Saída bruta do extrator | Exatamente o que o modelo devolveu |
+| Validação | O que o código aceitou, o que rejeitou e por quê |
+| Novo ou já conhecido | Diferença entre os campos extraídos e o estado anterior |
+| Decisão | Conduta escolhida e a regra que disparou |
+| Eventos aplicados | Mudanças de estado, com versão antes e depois |
+| Fala enviada | Texto, movimento e pergunta aberta gravada |
+| Custo e latência | Por passo |
+
+Regras: o registro só recebe acréscimos, nunca edição; quem escreve é o código, nunca o modelo; ele alimenta o trace do Langfuse e a suíte de erros. Com ele dá para fazer o **replay do turno**: rodar de novo o extrator com o mesmo envelope, quantas vezes for preciso, para saber se o erro é estável ou aleatório.

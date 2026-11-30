@@ -1,4 +1,40 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
+# Perguntas em aberto
+
+- [ ] Qual issue tracker o setup usa por padrão nos projetos de agente: GitHub, Linear ou arquivos locais?
+- [ ] Quais versões exatas entram como candidatas por papel na primeira rodada de comparação, e qual é o id de API do GPT-6 Luna?
+- [ ] Ordem das skills dos novos providers: Grok 4.3, Qwen3.8 Flash, DeepSeek V4.1 Flash ou Kimi K2.6? E para os chineses, API direta ou pesos abertos hospedados nos EUA pelo OpenRouter?
+- [ ] Documentar aqui os nós de tratamento de mídia e de buffer dos fluxos atuais em n8n, como referência das peças M e B.
+- [ ] Subir o primeiro agente em serviço próprio na App Platform e medir custo e latência antes de comparar com Azure Container Apps. (Regra de hospedagem registrada em "Deploy" em 23/11/2026.)
+- [ ] Modelo de cláusula para o contrato com o cliente sobre dado hospedado em Nova York (a DigitalOcean não tem região na América do Sul).
+- [ ] Classificar os últimos 50 erros de produção pela tabela "Diagnóstico por camada", para medir quanto é do extrator e quanto é de entrada e de contexto.
+- [ ] Montar o mapa de cobertura do conhecimento no cliente piloto.
+- [ ] Nos clientes com histórico longo, garimpar as conversas: mapa de intenções, gold set real, banco de falas e índice de exemplos recuperados por situação.
+- [ ] Rodar a construção conversacional completa em um cliente piloto e ajustar as dez etapas com o que aparecer.
+- [ ] Aprovar como ADR a "Stack padrão MP" proposta em "Stack — fichas por família".
+- [ ] Adotar Grafana + OpenLIT junto do Langfuse agora, ou só quando houver mais de um servidor?
+- [ ] Calibrar os limiares de "Alertas iniciais" com duas semanas de dados por cliente.
+- [ ] Qual janela de buffer e qual teto são usados hoje, por cliente?
+- [ ] Onde fica o arquivo-fonte do canvas e como ele aparece no Notion: embed, imagem exportada ou link?
+- [ ] Quais são os casos de tolerância zero e os alvos numéricos de cada portão, por cliente?
+- [ ] A Biblioteca Técnica pode ser apagada, agora que o conteúdo útil foi migrado?
+- [ ] As skills próprias (`agent-project-bootstrap`, `plan-project`, `context-pruning`) já existem em algum repositório, ou precisam ser escritas?
+- [ ] Quais clientes atuais estão em API oficial e quais em espelhamento? A DeskRio expõe o envio de template e o sinal de "digitando" pela API?
+- [ ] Algum cliente atual é regulado pelo Executivo federal ou oferece serviço financeiro (plano de saúde, financeira, telefonia)? Se sim, revisar o desenho contra o Decreto 13.135/2026.
+- [ ] Prazos de retenção padrão e cláusula de eliminação para o contrato, revisados por advogado.
+- [ ] Qual reserva por papel entra primeiro, e qual teto de custo diário por cliente?
+
 # Fontes
+
+Abertas na revisão de 26/11/2026 (contexto e extrator, construção conversacional, Etapa 0):
+
+- [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), Anthropic, 2025 — publicação técnica de fornecedor
+- [LLMs Get Lost In Multi-Turn Conversation](https://arxiv.org/abs/2505.06120), Laban et al., ICLR 2026 — artigo revisado por pares; tarefas de geração, não de atendimento
+- [Rasa — Conversation patterns](https://rasa.com/docs/learn/concepts/conversation-patterns/) — documentação de fornecedor
+- [Google — Conversation design](https://developers.google.com/assistant/conversation-design/learn-about-conversation) — guia de fornecedor, escrito para assistentes de voz
+- [SynTOD](https://arxiv.org/abs/2404.14772), Samarinas et al., 2024, e [Simulating User Diversity](https://arxiv.org/abs/2502.12813), Ahmad et al., 2025 — preprints
+- [τ-bench](https://arxiv.org/abs/2406.12045), Yao et al., ICLR 2025 — benchmark com usuário simulado
 
 Abertas na revisão de 23/11/2026 (ciclo de vida, stack, deploy, monitoramento e otimização):
 
@@ -101,6 +137,17 @@ Segurança, herdadas da Biblioteca Técnica
 - [MCP Security Best Practices](https://modelcontextprotocol.io/specification/draft/basic/security_best_practices)
 - [n8n — Securing n8n](https://docs.n8n.io/hosting/securing/overview/)
 
+Abertas na revisão de 30/11/2026 (canal, regras externas, confiabilidade, segurança e retenção)
+
+- [WhatsApp Business Platform — envio de mensagens e janela de atendimento](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages) — Meta
+- [Mudança de preço de 1/10/2026 para mensagens de serviço](https://www.courier.com/blog/whatsapp-pricing-changes-october-2026) — Courier, com o mesmo conteúdo em [Wati](https://support.wati.io/en/articles/16954666-whatsapp-business-platform-api-pricing-changes-service-messages-and-click-to-message-ads)
+- [WhatsApp proíbe chatbots de uso geral a partir de 15/01/2026](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform) — TechCrunch
+- [Decreto nº 13.135, de 9 de outubro de 2026](https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2026/decreto/d13135.htm) — Planalto; leitura de apoio em [Teletime](https://teletime.com.br/13/10/2026/decreto-atendimento/)
+- [Safer and more transparent AI (AI Act, art. 50, desde 2/8/2026)](https://commission.europa.eu/news-and-media/news/safer-and-more-transparent-ai-2026-08-02_en) — Comissão Europeia
+- [OWASP LLM07 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm07-system-prompt-leakage/) e a lista Top 10 for LLM Applications 2025
+- [OpenRouter — Model Fallbacks](https://openrouter.ai/docs/guides/routing/model-fallbacks) e [Reliability & Automatic Failover](https://openrouter.ai/blog/insights/reliability-failover/)
+- [LGPD — Lei nº 13.709/2018](https://www2.camara.leg.br/legin/fed/lei/2018/lei-13709-14-agosto-2018-787077-normaatualizada-pl.html), art. 15 e 16
+
 Setup do repositório, herdadas da v2.1
 
 - [Steering Claude Code](https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more) e [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) — Anthropic
@@ -108,3 +155,27 @@ Setup do repositório, herdadas da v2.1
 Como ler: artigo em anais revisados é fonte primária do método e dos resultados relatados; preprint é evidência ainda não revisada; documentação oficial confirma como a ferramenta funciona, não que ela supera outra.
 
 Nenhum número de benchmark é promessa para um cliente. Cada um veio dos dados, modelos e métricas dos próprios autores.
+
+# Origem do conteúdo
+
+| Parte deste documento | Veio de |
+| --- | --- |
+| Estrutura por cinco etapas, catálogos I, INV, RES, ESC, TR, descoberta, arquivos do repositório | Framework v2.1 |
+| Procedimento do canvas e gate da Etapa 0 | Canvas — Template Mestre, com o quadro de peças móveis no lugar do [draw.io](http://draw.io) estático |
+| Níveis N1 a N3, teste de fronteira, alavancas, escada de Investigar, contexto por etapa, ciclo e estatística de evals, matriz e encaixes | Revisão de 11/11/2026 |
+| Protocolo do redator, protocolo de entrega, contrato de ação, eventos de estado, envelope de contexto, taxonomia de falhas | Biblioteca Técnica v1.9, seções 5.3, 5.4, 8, 13.1, 26 e 27, condensadas |
+| Conduta conversacional, política de menus, persona, exemplos de comportamento, ficha de versões | Biblioteca Técnica v1.9, seções 3, 4 e 16 |
+| Segurança e limites de confiança | Biblioteca Técnica v1.9, seção 29, quase integral |
+| Setup de skills e mapa de dados da Etapa 0 | Revisão de 11/11/2026, com a documentação do mattpocock/skills |
+
+Ficou de fora, de propósito:
+
+| Conteúdo da Biblioteca | Motivo |
+| --- | --- |
+| Seções 5.2, 33, 34 e 35 | Duplicam o que a v2.1 já reescreveu (extrator, catálogo de padrões, ciclo e descoberta) |
+| Seções 1.3 e 24 | São o mesmo texto repetido dentro da própria Biblioteca |
+| Seções 11 e 19 (status de produtos OpenAI, janela OpenAI) | Datadas; pertencem a uma nota operacional, não ao framework |
+| Seções 17, 18, 21 e 22 (flywheel, roadmap, definition of done, arquitetura de referência v1.6) | Planejamento da plataforma e versão antiga da arquitetura |
+| Seções 9, 10 e 12 (dados de treino, fine-tuning, multi-provider) | Resumidas em uma linha cada (I9, alavanca 6); detalhe só quando houver projeto de treino |
+| Seções 6, 7 e 30 (observabilidade, evals, evaluation engine) | Reescritas nas seções de controle e evals deste documento |
+| Seções 13.3, 14, 15, 20, 23, 28, 31 e 32 (estrutura de dados, repositório, migração, perguntas, fontes de provedor, governança de fatos, implementação de referência, ADR) | Já cobertas pela Etapa 0, pelo contrato de evidência e pelos contratos de controle, ou específicas de uma implementação anterior |

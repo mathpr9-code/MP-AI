@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # 1. Interpretar — o extrator
 
 O extrator deve ter o máximo de inteligência para ler e zero autoridade para decidir. O dilema "node burro ou node inteligente" mistura dois eixos.
@@ -170,18 +172,18 @@ Não substituir o histórico original por um resumo irreversível. A ordem e o c
 
 | Grupo | O que registra | Exemplo |
 | --- | --- | --- |
-| communicative\\_acts | Atos realizados no turno | question, request, correction, denial |
-| expressed\\_intents | Objetivos comunicados | consultar status, alterar cadastro |
+| communicative\_acts | Atos realizados no turno | question, request, correction, denial |
+| expressed\_intents | Objetivos comunicados | consultar status, alterar cadastro |
 | mentions | Expressões citadas | "pedido", "sexta-feira", "plano premium" |
 | references | Expressões que apontam para turnos ou objetos anteriores | "a segunda", "esse valor" |
 | relations | Relações entre menções, eventos e turnos | cliente corrige quantidade anterior |
 | constraints | Condições, limites e preferências | "depois das 18h", "somente se houver vaga" |
-| polarity\\_modality | Negação, possibilidade, certeza, intenção ou hipótese | "não paguei", "talvez eu reserve" |
+| polarity\_modality | Negação, possibilidade, certeza, intenção ou hipótese | "não paguei", "talvez eu reserve" |
 | corrections | Valor anterior, novo valor e evidência da substituição | 4 pessoas → 5 pessoas |
-| evidence | Trecho, turno, autor e localização | citação literal e turn\\_id |
+| evidence | Trecho, turno, autor e localização | citação literal e turn\_id |
 | ambiguities | Leituras concorrentes | referência sem âncora única |
 | unknowns | Informação necessária não informada | número do pedido ausente |
-| context\\_status | Suficiência do contexto | sufficient, partial, insufficient |
+| context\_status | Suficiência do contexto | sufficient, partial, insufficient |
 
 ```json
 {
@@ -276,3 +278,42 @@ Uma média alta não pode esconder falha crítica em negação, correção, auto
 - **RFT/RL:** só quando há objetivo, recompensa e ambiente de avaliação adequados; não como primeira resposta a um extrator ruim.
 
 Otimização automática não substitui a qualidade do gold set: um algoritmo pode otimizar a métrica errada, superajustar o conjunto e mascarar erros de anotação.
+
+## Padrões de reparo
+
+Conversa real sai do caminho feliz o tempo todo. Em vez de prever cada desvio dentro de cada processo, o framework trata os desvios como padrões fixos: o extrator só reconhece o ato, e o código tem um tratamento único para cada um. É a mesma ideia dos conversation patterns do CALM, da Rasa.
+
+| Padrão | Exemplo | Ato que o extrator devolve | O que o código faz |
+| --- | --- | --- | --- |
+| Correção | "na verdade é sábado" | `correcao`, com campo, valor antigo e novo | Atualiza por evento; reconfirma se o dado já foi usado em ação |
+| Digressão | Pergunta outra coisa no meio do processo | Nova intenção, sem responder à pendência | Responde, mantém a pendência aberta e retoma com ponte |
+| Cancelamento | "deixa pra lá" | `cancelamento` | Fecha o processo e a pendência; não executa ação |
+| Recusa de informar | "não sei", "depois eu vejo" | `recusa_informar` | Segue sem o campo se for opcional; se for obrigatório, explica por que precisa, uma vez |
+| Pedido de esclarecimento | "como assim?" | `pede_esclarecimento` | Reexplica a última fala com outras palavras; não repete igual |
+| Conversa social | "bom dia, tudo bem?" | `social` | Responde curto e retoma o ponto |
+| Informação a mais | Responde a pergunta e já dá outro dado | Vários campos na mesma saída | Aceita todos; não pergunta de novo o que já veio |
+| Pedido de humano | "quero falar com atendente" | `pede_humano`, com trecho literal | Vai para Transferir |
+
+Todo padrão tem caso na suíte de erros desde o primeiro dia, em cada estado do processo em que pode acontecer.
+
+Fonte: [Rasa — Conversation patterns](https://rasa.com/docs/learn/concepts/conversation-patterns/), documentação de fornecedor.
+
+## Diagnóstico por camada
+
+Antes de mexer no prompt do extrator, descubra em que camada o erro nasceu. Com o registro do turno aberto, responda na ordem e pare no primeiro "não":
+
+| # | Pergunta | Se a resposta for não, o erro é de | Onde corrigir |
+| --- | --- | --- | --- |
+| 1 | A mensagem chegou inteira e legível? | Entrada | Buffer, mídia, deduplicação |
+| 2 | O envelope tinha a pendência, o estado, o termo do cliente e a data de referência? | Carregar Contexto | Montador do envelope |
+| 3 | Com o envelope certo, o extrator acerta no replay, três vezes seguidas? | Extrator | Schema, exemplos, modelo |
+| 4 | A validação aceitou o que devia e rejeitou o que devia? | Código de validação | Regras de validação |
+| 5 | Com os dados certos, a conduta foi a certa? | Decisão | Regra de negócio |
+| 6 | Com a conduta certa, o texto saiu certo? | Redator | Guia de voz, exemplos, verificador |
+
+Regras:
+
+- A camada do erro é registrada no caso da suíte de erros.
+- A estimativa de que 80% dos erros são do extrator é hipótese até ser medida. Primeiro passo: classificar os últimos 50 erros de produção por esta tabela. O resultado diz onde investir; a experiência dos fluxos atuais sugere que parte grande cai nas perguntas 1 e 2.
+- Erro corrigido na camada errada volta. Prompt de extrator não conserta contexto ausente.
+- **Causa antes de correção.** Nenhuma correção entra sem a camada e a causa registradas. Remendo é proibido: frase de exceção no prompt para um caso específico, IF solto no fluxo, regra duplicada. A correção válida muda o contrato, o dado, a regra ou o exemplo da camada onde o erro nasceu, e vem com o caso na suíte de erros. Se a causa mostra falha de desenho, o canvas e o contrato da etapa são atualizados antes do código.
