@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # 2. Investigar — código mais recuperação
 
 Investigar é mais amplo que RAG. A escolha começa pela pergunta "onde mora o fato?" e só chega em RAG quando o fato mora em texto grande demais para caber no contexto.

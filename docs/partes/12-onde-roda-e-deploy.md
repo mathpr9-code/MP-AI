@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # Onde o agente roda
 
 A decisão de onde o agente roda vem antes das peças, porque condiciona como buffer, estado, fila, testes e publicação são construídos. Ela entra no quadro na Etapa 0. Esta seção cobre o que afeta a escolha das peças; o detalhamento de infraestrutura (dimensionamento, droplet, rede) fica no documento de arquitetura de software.
@@ -105,15 +107,15 @@ A direção é construir os agentes novos em serviço próprio, mas o n8n não �
 ## Convivência com o n8n
 
 ```txt
-Plataforma de atendimento (webhook) ──► serviço do agente novo (FastAPI + worker)
+DeskRio (webhook) ──► serviço do agente novo (FastAPI + worker)
                         │
                         ├──► Postgres / Valkey
                         └──► n8n via HTTP, só para automação auxiliar existente
 
-Plataforma de atendimento (webhook) ──► n8n ──► agentes antigos, até migrarem
+DeskRio (webhook) ──► n8n ──► agentes antigos, até migrarem
 ```
 
-- Cada número ou fila da plataforma de atendimento aponta para um único destino. Nunca dois sistemas respondendo à mesma conversa.
+- Cada número ou fila do DeskRio aponta para um único destino. Nunca dois sistemas respondendo à mesma conversa.
 - O n8n pode chamar o serviço novo (por exemplo, o extrator como API) durante a migração de um agente antigo. O serviço novo não depende do n8n para responder.
 - Os dois lados gravam no mesmo padrão de tracing, para que o monitoramento compare antes e depois.
 
@@ -339,7 +341,7 @@ O Supabase não é só um banco: é um Postgres com autenticação, storage, rea
 
 Os dois são Postgres. Trocar é `pg_dump` e `pg_restore`; o que exige trabalho são as políticas de RLS que usam `auth.uid()`, as tabelas do schema `auth` e os arquivos do storage. O código do agente acessa o banco por SQL padrão (driver Postgres ou ORM), nunca pela biblioteca do Supabase, para que a troca não mexa no agente.
 
-O Postgres gerenciado também tem limites: na DigitalOcean, só as extensões da lista podem ser ativadas, e o número de pools de conexão depende do plano. Confira as extensões que o agente usa (pgvector, pg\\_trgm, uuid) antes do ADR.
+O Postgres gerenciado também tem limites: na DigitalOcean, só as extensões da lista podem ser ativadas, e o número de pools de conexão depende do plano. Confira as extensões que o agente usa (pgvector, pg\_trgm, uuid) antes do ADR.
 
 ### MySQL
 
@@ -364,7 +366,7 @@ Na AWS, ECS Express Mode e Bedrock AgentCore Runtime têm o mesmo papel que Cont
 
 ## Autenticação e segurança da API
 
-- Webhook só aceita requisição com o token ou a assinatura do provedor (plataforma de atendimento), validados antes de gravar.
+- Webhook só aceita requisição com o token ou a assinatura do provedor (DeskRio), validados antes de gravar.
 - Endpoints internos com chave por cliente e escopo mínimo.
 - Rate limit por contato e por cliente.
 - HTTPS obrigatório; banco acessível só pela rede privada ou por fontes confiáveis.
@@ -383,7 +385,7 @@ Todo gatilho agendado grava uma chave de idempotência por conversa e janela, pa
 
 ## Estratégia de rollout
 
-Ambientes: desenvolvimento → staging → produção. Staging usa a mesma imagem, o mesmo tamanho de máquina e um número de teste da plataforma de atendimento.
+Ambientes: desenvolvimento → staging → produção. Staging usa a mesma imagem, o mesmo tamanho de máquina e um número de teste do DeskRio.
 
 | Passo | O que acontece | Para avançar |
 | --- | --- | --- |
@@ -401,7 +403,7 @@ Ambientes: desenvolvimento → staging → produção. Staging usa a mesma image
 - [ ] Suíte de erros e suíte de segurança verdes na versão que vai subir
 - [ ] Shadow concluído e diferenças revisadas
 - [ ] Dashboards e alertas do monitoramento ativos antes da primeira conversa
-- [ ] Fila humana na plataforma de atendimento pronta e atendentes avisados
+- [ ] Fila humana no DeskRio pronta e atendentes avisados
 - [ ] Mensagens fixas de falha (fora do ar, transferência) revisadas com o cliente
 - [ ] Plano de volta testado em staging
 - [ ] Segredos do cliente no cofre, com rotação registrada

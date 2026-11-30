@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # Segurança e limites de confiança
 
 Resumo, que vale para todo agente:
@@ -9,6 +11,8 @@ Resumo, que vale para todo agente:
 - Conteúdo de conversa minimizado, anonimizado antes de virar dado de avaliação, com retenção definida
 
 Segurança é transversal: uma interpretação, um documento recuperado ou um resultado externo nunca vira autorização por si só.
+
+O checklist completo é a [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md), no repositório framework-plataformas: seções A a R, prioridade P0 a P3, com referência à OWASP e à LGPD. Esta seção diz o que vale para agente; a Matriz diz como conferir. O gate da Etapa 0 exige a revisão assinada.
 
 ## OWASP Top 10 para aplicações agênticas (2026)
 
@@ -52,7 +56,7 @@ Por ser beta, nomes e detalhes podem mudar; reconferir a página a cada revisão
 
 ## Segredos: cofre e .env cifrado
 
-Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, plataforma de atendimento), a do banco, a de cada ferramenta. O framework trata essas chaves do mesmo jeito que o Framework de Construção de Plataformas (seção 8.1), que tem o detalhe de cada peça e o que foi conferido de cada produto. Aqui fica o que vale para todo projeto de agente.
+Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, DeskRio), a do banco, a de cada ferramenta. O framework trata essas chaves do mesmo jeito que o Framework de Construção de Plataformas (seção 8.1), que tem o detalhe de cada peça e o que foi conferido de cada produto. Aqui fica o que vale para todo projeto de agente.
 
 ### Onde cada coisa fica
 
@@ -78,9 +82,9 @@ Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, plataform
 
 Igual à do Framework de Plataformas (seção 8.1) e detalhada no Guia de senhas e segredos — Bitwarden da MP Studio. Em resumo: uma vez por computador, instalar o `bws` e ter a conta de máquina `dev-local` com token guardado no Password Manager; uma vez por projeto, criar o projeto no Secrets Manager, dar "Pode ler" para `dev-local`, cifrar o `.env`, copiar as linhas do `.env.keys` para segredos de mesmo nome, registrar o id do projeto no `CLAUDE.md` e no script `dev:seguro`, e tirar o `.env.keys` da pasta; toda vez que for rodar, definir `BWS_ACCESS_TOKEN` só no terminal que roda o projeto.
 
-### Regra obrigatória no [CLAUDE.md](http://CLAUDE.md)
+### Regra obrigatória no CLAUDE.md
 
-Todo projeto de agente leva este bloco no `CLAUDE.md` (ou `AGENTS.md`) desde o passo 0.5 da Etapa 0. A instrução não basta sozinha: a barreira técnica é o `.env.keys` fora da pasta e o token só no terminal do responsável.
+Todo projeto de agente leva este bloco no `CLAUDE.md` (ou `AGENTS.md`) desde o passo 0.5 da Etapa 0. A instrução não basta sozinha: a barreira técnica é o `.env.keys` fora da pasta e o token só no terminal de Matheus.
 
 ```markdown
 ## Segredos — regra obrigatória
@@ -91,9 +95,9 @@ O agente:
 - pode ler e versionar o .env e o .env.production cifrados (valores "encrypted:");
 - nunca abre, lê, imprime, copia ou resume .env.keys, nem qualquer arquivo com chave privada, token ou senha;
 - nunca roda comandos que exibem segredos: dotenvx decrypt, dotenvx get, bws secret get, bws secret list, printenv, env, Get-ChildItem Env:, echo de variáveis de ambiente;
-- nunca roda bws run nem npm run dev:seguro; quem roda a aplicação com segredos é o responsável, no terminal dele;
-- quando precisar de uma variável secreta nova, informa o nome e pede para o responsável rodar: npx dotenvx set NOME_DA_VARIAVEL
-- se encontrar um segredo em texto (código, log, documento, commit), para, avisa o responsável e não repete o valor.
+- nunca roda bws run nem npm run dev:seguro; quem roda a aplicação com segredos é Matheus, no terminal dele;
+- quando precisar de uma variável secreta nova, informa o nome e pede para Matheus rodar: npx dotenvx set NOME_DA_VARIAVEL
+- se encontrar um segredo em texto (código, log, documento, commit), para, avisa Matheus e não repete o valor.
 ```
 
 No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `{"permissions": {"deny": ["Read(./.env.keys)", "Read(./**/.env.keys)"]}}`, conferindo com `/permissions`.
@@ -122,6 +126,43 @@ No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `
 ## Prompt injection
 
 Conteúdo de cliente, documentos, páginas e resultados de ferramenta é delimitado como dado, nunca misturado às instruções. Instrução encontrada nesses dados não altera política, permissão, contrato nem escopo de ferramenta. A autorização é determinística na camada de execução: mesmo que o modelo peça uma ação indevida, o gateway de ferramentas rejeita.
+
+## Vazamento do prompt e consumo sem limite (OWASP LLM07 e LLM10)
+
+Vazamento do prompt (LLM07):
+
+- O prompt não guarda segredo nem regra de acesso. Se vazar, nada quebra: autorização fica no código.
+- O redator nunca repete o próprio prompt, o prompt do cliente, a política interna nem o contexto bruto. O verificador de saída reprova resposta com trecho do prompt (marcador canário no prompt e comparação de trechos).
+- Manipulação é dado, não ordem: quem se diz gerente, pede desconto, tenta mudar preço ou quer que o agente fale mal de alguém recebe a resposta que a fonte permite. Casos SEC-013 e SEC-014.
+
+Consumo sem limite (LLM10), com tetos aplicados pelo código:
+
+| Teto | Ponto de partida | O que acontece ao bater |
+| --- | --- | --- |
+| Turnos por conversa | 40 | Transfere com o motivo "teto de turnos" |
+| Mensagens por minuto por número | 10 | O excedente entra no buffer; acima de três vezes, é ignorado e registrado |
+| Tamanho de entrada | Áudio até 5 min, texto até 4.000 caracteres | Pede para resumir ou dividir |
+| Custo por cliente por dia | Definido no contrato | Alerta em 80%; em 100%, o agente passa tudo para humano até o dia seguinte |
+| Preço por chamada | `max_price` na OpenRouter | A chamada falha em vez de custar mais |
+
+Os números são ponto de partida e ficam em config por cliente.
+
+## Retenção e eliminação (LGPD)
+
+Terminado o tratamento, o dado é eliminado (LGPD, art. 15 e 16). Guardar é exceção que precisa de motivo: obrigação legal, exercício de direito ou uso anonimizado.
+
+| Dado | Prazo de partida | Ao vencer |
+| --- | --- | --- |
+| Histórico bruto da conversa | Combinado com o cliente (exemplo: 12 meses) | Eliminado, ou anonimizado se virar dado de avaliação |
+| Conteúdo de conversa no trace | 30 dias | Eliminado; a telemetria sem conteúdo fica |
+| Estado conversacional e de execução | 90 dias depois do encerramento | Eliminado |
+| Áudio e imagem recebidos | O tempo de transcrever e conferir | Eliminado; fica a transcrição |
+| Gold set e casos de erro | Enquanto o agente existir | Só anonimizados |
+
+- Um job diário aplica os prazos e registra quantos itens eliminou, sem o conteúdo.
+- Pedido do titular para apagar tem fluxo definido e testado, com prazo de resposta.
+- Backup segue o mesmo prazo, ou é cifrado e expira.
+- Provedor de modelo: a política de retenção de cada um fica registrada no mapa de dados; quando houver opção de não reter, ela é usada.
 
 ## Privacidade por desenho
 

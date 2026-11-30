@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # Matriz de montagem
 
 | Sinal na descoberta | Interpretar | Investigar | Resolver | Esclarecer | Transferir |

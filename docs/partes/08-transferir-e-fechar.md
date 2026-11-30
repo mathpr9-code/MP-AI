@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # 5. Transferir e fechar — a máquina de decisão
 
 Toda conversa termina em um de três estados, decididos por código: resolvida e fechada, transferida para humano, ou abandonada por tempo.
@@ -36,7 +38,7 @@ Vale para todo agente, com ou sem redator. Entre decidir a resposta e o cliente 
 
 Transferir não é enviar uma mensagem dizendo que alguém entrará em contato. É um protocolo de handoff com decisão, roteamento, pacote, confirmação, estado e retomada.
 
-- Pedido explícito de atendimento humano, conforme a política do cliente
+- Pedido explícito de atendimento humano, em qualquer ponto e sem condição (para cliente regulado, na hora, pelo Decreto 13.135/2026)
 - Caso fora do escopo ou da competência autorizada
 - Decisão que exige autoridade humana
 - Risco que excede o limite aprovado para automação
@@ -62,7 +64,7 @@ Não confundir: falta de informação que o cliente pode fornecer pede Esclarece
 - Instruções para continuidade
 - Estado e versão necessários para retomada
 
-Estados explícitos, conforme o sistema de atendimento: requested, queued, accepted, assigned, in\\_progress, completed, failed ou cancelled.
+Estados explícitos, conforme o sistema de atendimento: requested, queued, accepted, assigned, in\_progress, completed, failed ou cancelled.
 
 ## Continuidade e garantia de entrega do handoff
 
@@ -74,6 +76,7 @@ Estados explícitos, conforme o sistema de atendimento: requested, queued, accep
 - Definir se o agente fica pausado, encerrado ou apto a retomar.
 - Evitar que agente e humano respondam ao mesmo tempo sem coordenação.
 - Registrar quando o caso volta para a automação e qual estado foi atualizado.
+- Gravar `janela_expira_em` e `proximo_atendimento_humano` no pacote; se a janela fecha antes do retorno da equipe, agendar o template de retomada (tabela em "Canal e regras externas", na Etapa 0).
 
 ## Métricas de Transferir
 

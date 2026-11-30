@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # Camada de controle — orquestração, contexto, estado e observabilidade
 
 ## Orquestração: escolha pela necessidade
@@ -40,9 +42,26 @@ Quatro coisas diferentes, que não devem ser tratadas como "memória":
 
 O estado muda por eventos explícitos (mensagem recebida, correção recebida, pendência criada, pendência resolvida, ação iniciada, ação concluída, transferência solicitada, entrega confirmada, conversa encerrada). Um redutor determinístico transforma estado anterior mais evento em estado novo. Cada evento leva id, turno de origem, tipo, autor, versão esperada do estado e chave de idempotência, para que duplicata e evento atrasado não corrompam o estado. O extrator gera candidatos a evento; nunca grava direto.
 
+Expiração: o estado conversacional tem prazo, definido em `docs/conversation/canal.yaml`. Quando o cliente volta depois do prazo, o evento "conversa expirada" é aplicado antes da mensagem nova; a pendência antiga é oferecida, não assumida, e dado confirmado antigo é reconfirmado antes de qualquer ação. A tabela está em "Canal e regras externas", na Etapa 0.
+
 ## Ferramentas
 
 Cada ferramenta registrada documenta: finalidade, schema de entrada e saída, escopo e autorização, pré-condições, efeito externo e reversibilidade, timeout, retry, idempotência e compensação. Function calling é o modelo pedindo uma função; a aplicação valida, aplica a política e executa.
+
+## Confiabilidade do modelo — reserva, prazo e versão fixa
+
+Provedor cai, devolve 429 ou demora. O agente não pode depender da sorte do provedor naquele minuto.
+
+| Peça | Regra | Onde fica |
+| --- | --- | --- |
+| Modelo reserva por papel | Extrator, redator, transcrição e visão têm cada um um principal e um reserva, de preferência de outro provedor. Na OpenRouter, o array `models` tenta em ordem em caso de 429, indisponibilidade, moderação ou contexto estourado | `config/modelos.yaml` |
+| Reserva testado | O reserva passa pelo mesmo gold set e pela suíte de segurança antes de entrar. Reserva não testado não é reserva | Portão de promoção |
+| Nova tentativa | 429 e 5xx: uma nova tentativa com espera curta, depois o reserva. Schema inválido não é erro de provedor: segue os padrões de reparo | Código do cliente do modelo |
+| Orçamento de latência | Contado a partir do fechamento do buffer. Ponto de partida: interpretar 2 s, investigar 2 s, redigir 3 s, envio 1 s; p95 do turno até 8 s. Calibrar com duas semanas de dados | Trace, por span |
+| Sinal de "digitando" | Enviado ao fechar o buffer, quando o canal ou a DeskRio permitir. Se o turno passar de duas vezes o orçamento, o agente manda uma vez "Só um instante, estou conferindo"; acima de 30 s, é falha técnica e a conduta é transferir | Código de envio |
+| Versão fixa | O modelo é identificado pelo id com versão ou data, nunca por apelido que muda sozinho. Trocar o modelo é mudar o agente: nova linha na ficha de versões, gold set e suíte de segurança antes de publicar | `config/modelos.yaml` e ficha de versões |
+| Teto de preço | `max_price` na OpenRouter, para que o reserva não custe mais do que o aceito | `config/modelos.yaml` |
+| Chave geral | Uma flag por cliente desliga o agente e manda toda conversa para humano, sem deploy | Banco ou config remota |
 
 ## Observabilidade
 
@@ -103,11 +122,14 @@ Fase 8 do ciclo de vida. "Observabilidade" diz o que instrumentar. Esta seção 
 | Performance | Latência p50 e p95 do turno e de cada etapa | Trace | Langfuse; Grafana para infraestrutura | Diário |
 | Uso | Conversas, turnos, conversas por cliente e por canal | Banco e trace | Langfuse, painel próprio | Diário |
 | Erros | Erro de ferramenta, schema inválido, timeout, falha de entrega | Trace e outbox | Langfuse, alertas | Contínuo |
-| Feedback do usuário | Sinais implícitos e explícitos (abaixo) | Conversa e plataforma de atendimento | Scores do Langfuse | Semanal |
+| Feedback do usuário | Sinais implícitos e explícitos (abaixo) | Conversa e DeskRio | Scores do Langfuse | Semanal |
 | Custo | Custo por turno, por conversa, por cliente e por modelo | Trace (tokens × preço) | Langfuse; painel de custo do provedor | Diário |
 | Alertas | Limiares da tabela abaixo | Todos acima | Langfuse, Grafana | Contínuo |
 | Auditoria | Quem fez o quê, quando, em qual versão | Registro de auditoria | Banco | Sob demanda |
 | Relatório | Resumo por cliente | Todos acima | Relatório semanal | Semanal |
+| Resultado | Resolvidas sem humano, transferência correta, recontato pelo mesmo assunto em 48 h, objetivo cumprido (agendamento feito, pedido concluído), CSAT | Estado, handoff e DeskRio | Painel próprio, scores do Langfuse | Semanal |
+| Canal | Transferências com a janela fechando antes do retorno, templates de retomada enviados e respondidos, tempo até o aceite humano | Pacote de handoff e envio | Painel próprio | Semanal |
+| Reserva e tetos | Turnos atendidos pelo modelo reserva, conversas que bateram teto de turnos ou de custo | Trace | Langfuse, alertas | Diário |
 
 ### Ferramentas e divisão de papéis
 
@@ -161,7 +183,7 @@ Pontos de partida. Calibrar com duas semanas de dados reais de cada cliente.
 | --- | --- | --- |
 | Implícito | Cliente repete a pergunta, diz que não entendeu, pede humano, abandona no meio do processo | Regra em código grava score negativo no trace |
 | Explícito | Pesquisa curta no fim da conversa | Score no trace e na sessão |
-| Humano | Atendente marca na plataforma de atendimento que a IA errou | Score com motivo; vai para a fila de anotação |
+| Humano | Atendente marca no DeskRio que a IA errou | Score com motivo; vai para a fila de anotação |
 
 Todo score negativo com motivo vira candidato a caso da suíte de erros, pelo ciclo de "Suíte de erros".
 

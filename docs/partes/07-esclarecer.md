@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # 4. Esclarecer — a pergunta mínima
 
 Quem decide que falta algo é o código; o LLM só formula a pergunta.

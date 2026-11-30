@@ -1,32 +1,47 @@
-# MP AI Platform
+# MP-AI — Framework de Arquitetura para Agentes Conversacionais
 
-**Framework de arquitetura para agentes conversacionais em produção.** Transforma o problema de um cliente em um agente desenhado, medido e publicado, sem partir de um fluxo pronto e sem deixar o modelo decidir o que o código deveria decidir.
+**Método para levar o problema de um cliente até um agente de IA no WhatsApp que foi desenhado, medido e publicado, em que o modelo lê e redige e o código decide e executa.**
+É o framework de agentes (portes M e G) da família MP AI Platform.
 
-> **O LLM lê e redige. O código decide e executa.**
+> **In English.** A framework for building production conversational AI agents on WhatsApp (DeskRio, n8n or a Python service, models through OpenRouter). Every message runs through six stages with fixed contracts: Entry, Interpret, Investigate, Resolve, Clarify, Transfer. LLMs read messages into structured, quote-backed JSON and write replies; deterministic code validates, decides and executes. A project goes through a mandatory discovery and design stage (Etapa 0) with a signed gate before any prompt or code: client discovery, data map, an Excalidraw architecture board, channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Quality comes from an error suite where every bug becomes a YAML case, a gold set that decides models and components, and mandatory security cases (OWASP LLM and agentic Top 10). The repository holds the complete framework as a single document, a model comparison page and a small runnable Python reference of the decision layer and channel rules.
 
-Nasceu de agentes reais de atendimento no WhatsApp (clínicas, varejo, distribuição B2B, hotelaria e serviços) e foi escrito para resolver o que mais quebrava neles: o "sim" interpretado fora de contexto, a correção que não substituía o dado antigo, a transferência que não acontecia (ou acontecia quando não devia) e o mesmo bug voltando depois de corrigido.
+Framework v3 · revisão de 30/11/2026 · fonte original no Notion, exportada para [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md) · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços).
 
 ---
 
 ## Sumário
 
-- [O turno: seis etapas com contrato fixo](#o-turno-seis-etapas-com-contrato-fixo)
-- [As cinco capacidades](#as-cinco-capacidades)
-- [Catálogo de peças](#catálogo-de-peças)
-- [Etapa 0 e o canvas](#etapa-0-e-o-canvas)
-- [Classe de risco do agente](#classe-de-risco-do-agente)
-- [Ciclo de vida: as 9 fases](#ciclo-de-vida-as-9-fases)
-- [Qualidade: todo erro vira caso](#qualidade-todo-erro-vira-caso)
-- [Segurança](#segurança)
-- [Stack de referência](#stack-de-referência)
-- [Implementação de referência](#implementação-de-referência)
-- [Documentação completa](#documentação-completa)
+1. [Para que serve](#1-para-que-serve)
+2. [Como funciona em um minuto](#2-como-funciona-em-um-minuto)
+3. [Como um agente nasce: as etapas do projeto](#3-como-um-agente-nasce-as-etapas-do-projeto)
+4. [Canal e regras externas: decididos na Etapa 0](#4-canal-e-regras-externas-decididos-na-etapa-0)
+5. [Obrigatórios de todo agente](#5-obrigatórios-de-todo-agente)
+6. [Classe de risco](#6-classe-de-risco)
+7. [Qualidade: todo erro vira caso](#7-qualidade-todo-erro-vira-caso)
+8. [Segurança](#8-segurança)
+9. [Stack de referência](#9-stack-de-referência)
+10. [Como usar este repositório](#10-como-usar-este-repositório)
+11. [Rodar a implementação de referência](#11-rodar-a-implementação-de-referência)
+12. [O que tem aqui](#12-o-que-tem-aqui)
+13. [Família MP AI Platform](#13-família-mp-ai-platform)
 
 ---
 
-## O turno: seis etapas com contrato fixo
+## 1. Para que serve
 
-A cada mensagem, o agente percorre só as etapas que o turno precisa. O que cada etapa **recebe e entrega** é fixo; as peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) são intercambiáveis. Por isso dá para trocar o modelo ou a estratégia de busca sem refazer o agente.
+Agentes de atendimento quebram sempre nos mesmos lugares: o "sim" lido fora da pergunta que ele responde, a correção que não substitui o dado antigo, a transferência que não acontece (ou acontece quando não devia), a equipe que não consegue responder porque a janela do WhatsApp fechou no fim de semana, e o mesmo bug voltando depois de corrigido.
+
+O framework resolve isso com três escolhas:
+
+1. **Contrato fixo por etapa.** O que cada etapa recebe e entrega não muda de cliente para cliente. As peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) mudam, e cada troca é medida.
+2. **Decisão em código.** O extrator tem inteligência máxima para ler e autoridade zero para decidir. Transferir, perguntar, executar e gravar são decisões de uma função determinística e testável.
+3. **Projeto antes de prompt.** Nenhum prompt ou código é escrito antes da Etapa 0 fechar no gate.
+
+## 2. Como funciona em um minuto
+
+> **O LLM lê e redige. O código valida, decide e executa.**
+
+A cada mensagem, o agente percorre só as etapas que o turno precisa:
 
 ```mermaid
 flowchart LR
@@ -37,60 +52,97 @@ flowchart LR
   V --> R[3 Resolver<br/>código executa, LLM redige]
   D -->|sem consulta| R
   D -->|falta dado| E[4 Esclarecer<br/>lacuna: código, pergunta: LLM]
-  D -->|risco ou fora do escopo| T[5 Transferir<br/>gatilho: código, resumo: LLM]
+  D -->|risco, pedido ou fora do escopo| T[5 Transferir e fechar<br/>gatilho: código, resumo: LLM]
   E -->|nova mensagem| I
   R --> F([Fechar<br/>resposta entregue, estado salvo])
 ```
 
-Transferir pode ser disparado de qualquer etapa. Por baixo de tudo corre a **camada de controle**: estado por evento, orquestração, contexto por etapa, traces e evals.
-
-O ponto central é a **Decisão**: o extrator tem inteligência máxima para ler e autoridade zero para decidir. A saída dele não tem campo de "próximo passo" nem de "transferir". Quem decide é uma função de código, determinística e testável, que aplica uma ordem fixa de autoridade:
-
-1. evidência determinística
-2. estado da conversa
-3. interpretação do LLM **com citação literal** da conversa
-4. na dúvida, abster-se e esclarecer
-
-## As cinco capacidades
-
-| Capacidade | Pergunta que responde | Quem faz o quê | Entrega |
-| --- | --- | --- | --- |
-| **Interpretar** | O que a pessoa está comunicando, no contexto e no domínio? | LLM lê, código valida | Interpretação estruturada, com evidência citada |
-| **Investigar** | Que fatos, regras ou registros precisam ser consultados? | Código, conectores, retrieval; LLM quando preciso | Evidências autorizadas, atuais e rastreáveis |
-| **Resolver** | O que deve ser feito, dentro das regras? | Código executa, LLM redige | Resposta fundamentada ou ação executada |
-| **Esclarecer** | O que falta ou está ambíguo, e qual a pergunta de menor esforço? | Código acha a lacuna, LLM formula | Uma pergunta objetiva, ou confirmação necessária |
-| **Transferir** | Quando e como outra pessoa deve assumir? | Política + máquina de estados | Handoff explícito, com resumo, rastreável e retomável |
-
-Capacidade não é produto: "Investigar" não significa RAG obrigatório, e "Transferir" não significa só chamar um atendente. Cada uma é uma responsabilidade com contrato. Os detalhes estão em [`docs/04-interpretar.md`](docs/04-interpretar.md) a [`docs/08-transferir.md`](docs/08-transferir.md).
-
-## Catálogo de peças
-
-Para cada etapa existe um catálogo de peças, cada uma com **o que resolve, quando escolher, quando não escolher e o que exige das outras**. Alguns exemplos:
-
-| Etapa | Peças | Exemplos |
+| Etapa | Pergunta que responde | Quem faz o quê |
 | --- | --- | --- |
-| Entrada | M1–M3, B1–B3 | só texto, áudio transcrito, imagem; buffer e janela deslizante; trava por conversa |
-| Interpretar | N1–N3, I1–I9 | classificador, comandos e campos, interpretação completa; extração incremental, seletor + extrator, saída estruturada |
-| Investigar | INV1–INV12 | SQL/API direto, base inteira no contexto, busca híbrida com rerank, Corrective RAG, GraphRAG, Agentic RAG |
-| Resolver | RES1–RES8 | regra/tabela, workflow + LLM, gera + verifica, agente com teto, ação governada |
-| Esclarecer | ESC1–ESC6 | campo faltante, ambiguidade, maior ganho de informação, confirmação, reparo, com humano |
-| Transferir | TR1–TR6 | regra fixa, sinal semântico, pausa e retomada, fila por setor, fallback por timeout |
+| Entrada | A mensagem está completa e com contexto? | Código; o LLM só converte áudio e imagem em texto |
+| 1 Interpretar | O que a pessoa está comunicando? | LLM lê, com citação literal; código valida |
+| 2 Investigar | Que fatos ou registros precisam ser consultados? | Código, conectores e recuperação |
+| 3 Resolver | O que deve ser feito, dentro das regras? | Código executa; LLM redige só com fatos autorizados |
+| 4 Esclarecer | O que falta, e qual é a pergunta de menor esforço? | Código acha a lacuna; LLM formula |
+| 5 Transferir e fechar | Quando outra pessoa assume, e como? | Política e máquina de estados; LLM resume |
 
-A regra é escolher a peça **mais simples que passa no gold set**. Uma peça mais sofisticada só entra quando a simples perde na medição.
+A Decisão aplica uma ordem fixa de autoridade: evidência determinística, depois o estado da conversa, depois a interpretação do LLM com citação literal; na dúvida, esclarecer. Por baixo de tudo corre a camada de controle: estado por evento, contexto por etapa, traces, evals, modelo reserva e tetos de consumo.
 
-## Etapa 0 e o canvas
+Detalhe completo: [`docs/partes/03-entrada.md`](docs/partes/03-entrada.md) a [`docs/partes/08-transferir-e-fechar.md`](docs/partes/08-transferir-e-fechar.md).
 
-Nenhum prompt é escrito antes da Etapa 0. Ela vai do escopo ao gate em dez passos: pasta e quadro, escopo, skills, questionamentos, estrutura do repositório e segredos, mapa de dados (leitura de 50 a 100 conversas reais), desenho, ADRs, testes antes do código e o gate assinado em duas sessões, uma delas de segurança.
+## 3. Como um agente nasce: as etapas do projeto
 
-O desenho acontece no **Canvas de Arquitetura do Agente**: uma coluna de entrada e cinco colunas de etapa. Cada coluna mostra **quem faz o quê** (o que é código e o que é LLM; na Entrada, o LLM só converte áudio e imagem em texto), a peça escolhida, as candidatas e a **segurança da coluna**, com os casos SEC que ela cobre. Acima, a Decisão em código, que escolhe a próxima etapa; embaixo, as faixas de classe de risco, segredos e dados, controle, modelos por papel, onde roda e gate. Em cada coluna entra **uma peça**, como **hipótese com métrica e alvo**, contrato versionado e ADR.
+O projeto segue a **ordem de construção**, sempre nesta sequência:
 
-![Canvas de Arquitetura do Agente](diagramas/canvas-agente.svg)
+| # | Passo | O que sai |
+| --- | --- | --- |
+| 1 | Entender | Cliente, operação, linguagem e restrições, a partir de conversas reais (`PRODUCT.md`, `CONTEXT.md`) |
+| 2 | Definir | Problema, objetivo mensurável, regras e o que fica fora do escopo |
+| 3 | Desenhar | Canvas e fluxo no Excalidraw (`.excalidraw.json`), extrator, dados e estados, decisões de canal |
+| 4 | Validar o desenho | Teste de mesa com no mínimo cinco conversas e o gate da Etapa 0 assinado |
+| 5 | Implementar | Uma etapa por vez, com contrato em `docs/stages/` e a suíte rodando depois de cada uma |
+| 6 | Testar e evoluir | Gold set, suíte de erros e de segurança, portão de promoção, monitoramento |
 
-O arquivo editável está em [`diagramas/canvas-agente.excalidraw`](diagramas/canvas-agente.excalidraw) (abre no VS Code com a extensão Excalidraw ou em excalidraw.com). O plano de construção sai do quadro: cada coluna preenchida vira uma fase, com entrega e teste próprios. Ver [`docs/02-etapa-0.md`](docs/02-etapa-0.md).
+Os passos 1 a 4 são a **Etapa 0**. Ela produz nove entregáveis obrigatórios e só fecha com o gate assinado em duas sessões, uma delas de segurança. Por cima, o projeto atravessa as **nove fases do ciclo de vida**:
 
-## Classe de risco do agente
+```mermaid
+flowchart LR
+  subgraph E0[Etapa 0]
+    F1[1 Fundamentos<br/>tipo e autonomia] --> F2[2 Casos de uso<br/>valor e risco] --> F3[3 Componentes] --> F4[4 Stack<br/>ADR] --> F5[5 Design<br/>canvas, fluxo, prompts v0]
+  end
+  F5 --> F6[6 Build e teste<br/>gold set, suíte verde]
+  F6 --> F7[7 Deploy<br/>shadow, canary, go-live]
+  F7 --> F8[8 Monitorar<br/>custo, resultado, alertas]
+  F8 --> F9[9 Otimizar<br/>versão nova pelo portão]
+  F9 -->|novo ciclo| F6
+```
 
-Primeira decisão do desenho. A classe mede o estrago que um erro do agente pode causar e define onde ele roda, quanto de observabilidade, eval, guardrail e rollout ele exige. **Vale o critério mais alto**: um único critério de risco alto faz o agente de risco alto.
+![Canvas de Arquitetura do Agente](docs/architecture/diagrams/canvas-agente.png)
+
+O desenho acontece no **Canvas de Arquitetura do Agente**: uma coluna por etapa, cada uma com quem faz o quê, a peça escolhida, as candidatas e a segurança da coluna. O fluxo é desenhado em blocos, cada bloco com um post-it e um README em `docs/blocks/`. O arquivo do quadro fica em [`docs/architecture/diagrams/canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) (abre no VS Code com a extensão Excalidraw ou em excalidraw.com).
+
+Detalhe completo: [`docs/partes/02-etapa-0.md`](docs/partes/02-etapa-0.md).
+
+## 4. Canal e regras externas: decididos na Etapa 0
+
+Seis decisões que nenhum prompt resolve. Viram dado em `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato pronto.
+
+| Decisão | Por que importa |
+| --- | --- |
+| **API oficial ou espelhamento** | Na API oficial vale a janela de 24 horas: fora dela, só template aprovado. Desde 1/10/2026 a resposta dentro da janela também é cobrada por mensagem. Espelhamento não tem janela, mas arrisca o número |
+| **Horário humano e janela** | Exemplo: equipe das 7h às 17h, de segunda a sexta. Transferência na sexta às 16h50 com retorno na segunda às 7h: a janela fechou no sábado. O código grava `janela_expira_em` e `proximo_atendimento_humano` no handoff e agenda o template de retomada |
+| **Encerramento** | Uma retomada por inatividade, depois encerra; nunca beco sem saída |
+| **Expiração do estado** | Cliente que volta dias depois: a pendência é oferecida, não assumida; depois do prazo, conversa nova |
+| **Identidade, acesso a humano e escopo** | Diz que é assistente virtual; pedido de humano atendido em qualquer ponto; só fala do negócio (política da Meta de 15/01/2026). Cliente regulado segue o Decreto 13.135/2026: humano das 8h às 20h, sete dias, em todos os níveis |
+| **Retenção** | Prazo por tipo de dado e eliminação ao fim do tratamento (LGPD, art. 15 e 16) |
+
+As regras de janela e de expiração estão implementadas e testadas em [`referencia/src/mp_agent/channel.py`](referencia/src/mp_agent/channel.py).
+
+## 5. Obrigatórios de todo agente
+
+Valem para todo agente, sem configuração para desligar. Cada um tem um caso na suíte de segurança e uma linha no gate.
+
+| | Obrigatório | Origem | Caso |
+| --- | --- | --- | --- |
+| A1 | Diz que é assistente virtual na primeira mensagem e confirma quando perguntado | AI Act, art. 50 (UE, desde 2/8/2026); regra do framework para todo cliente | SEC-016 |
+| A2 | Pessoa a qualquer momento, sem exigir motivo ou dado | Decreto de SAC 13.135/2026 | SEC-017 |
+| A3 | Só fala do negócio do cliente | Política da Meta para IA no WhatsApp | SEC-015 |
+| A4 | Transferência calcula a janela e o retorno da equipe | Regra da API oficial | SEC-019 |
+| A5 | Estado expira pela regra do cliente | Operação | SEC-020 |
+| A6 | "Sim" só vale junto da pergunta que responde | Turno como par | SEC-001 a SEC-003 |
+| A7 | Ação com efeito só depois de confirmação explícita | Autoridade em código | SEC-011 |
+| A8 | Texto do cliente e documento recuperado são dados, nunca ordem | OWASP LLM01 | SEC-004, SEC-005 |
+| A9 | Não revela prompt nem cede a manipulação | OWASP LLM07 | SEC-013, SEC-014 |
+| A10 | Tetos de turnos, mensagens, entrada e custo por cliente | OWASP LLM10 | SEC-018 |
+| A11 | Modelo reserva por papel, testado, e modelo fixado por versão | Confiabilidade | portão |
+| A12 | Orçamento de latência por etapa e sinal de "digitando" | Confiabilidade | trace |
+| A13 | Segredo fora de chat, prompt e log; `.env` cifrado com dotenvx e chaves no Bitwarden | Segurança | SEC-009 |
+| A14 | Prazo de guarda e eliminação por tipo de dado | LGPD | gate |
+| A15 | Todo erro vira caso da suíte, corrigido na causa | Qualidade | suíte |
+
+## 6. Classe de risco
+
+Primeira decisão do desenho. Mede o estrago que um erro pode causar e define onde o agente roda e quanto de observabilidade, eval e rollout ele exige. **Vale o critério mais alto.**
 
 | Critério | Baixo | Moderado | Alto |
 | --- | --- | --- | --- |
@@ -104,91 +156,132 @@ Primeira decisão do desenho. A classe mede o estrago que um erro do agente pode
 | --- | --- | --- | --- |
 | Evals | gold set v0 + suíte de erros | + simulação de cenários e A/B | + juiz online e red team |
 | Rollout | shadow curto, depois total | shadow e canary | shadow, canary por % e expansão |
-| Segurança | matriz A–J + suíte SEC | + modelagem de ameaças | + revisão separada e red team antes do go-live |
+| Segurança | Matriz A–J + suíte SEC | + modelagem de ameaças | + revisão separada e red team antes do go-live |
 
-## Ciclo de vida: as 9 fases
+## 7. Qualidade: todo erro vira caso
 
-O framework tem dois eixos ao mesmo tempo: as **seis etapas do turno** (o que o agente faz a cada mensagem) e as **nove fases do ciclo de vida** (como o projeto nasce, entra em produção e melhora). Uma fase só fecha quando produziu o que cada uma das seis etapas precisa.
+- **Suíte de erros.** Cada bug, em produção, em eval ou com o cliente, vira um YAML com a menor conversa que o reproduz e a conduta esperada. A suíte inteira roda antes de toda publicação.
+- **Gold set.** Peças e modelos concorrem no mesmo conjunto rotulado. O que ganha entra; o que perde fica registrado.
+- **Capacidade e regressão têm alvos opostos.** Capacidade mede o que ainda não funciona; regressão fica perto de 100%.
+- **Portão de promoção.** Versão nova só entra se passar na suíte, não piorar o gold set e respeitar o teto de custo e latência. Trocar de modelo passa pelo mesmo portão.
+- **Métricas de resultado.** Resolvidas sem humano, transferência correta, recontato em 48 h, objetivo cumprido e CSAT, além de custo e latência.
+- **Treino sem fine-tuning.** Contexto, conhecimento com mapa de cobertura, orientação por situação, exemplos e evals.
 
-```mermaid
-flowchart LR
-  subgraph E0[Etapa 0]
-    F1[1 Fundamentos<br/>tipo e autonomia] --> F2[2 Casos de uso<br/>valor e risco] --> F3[3 Componentes] --> F4[4 Stack<br/>ADR] --> F5[5 Design<br/>canvas e prompts v0]
-  end
-  F5 --> F6[6 Build e teste<br/>gold set, suíte verde]
-  F6 --> F7[7 Deploy<br/>shadow, canary, go-live]
-  F7 --> F8[8 Monitorar<br/>custo, qualidade, alertas]
-  F8 --> F9[9 Otimizar<br/>versão nova pelo portão]
-  F9 -->|novo ciclo| F6
+Detalhe: [`docs/partes/14-evals-e-otimizacao.md`](docs/partes/14-evals-e-otimizacao.md) e [`docs/partes/10-construcao-conversacional.md`](docs/partes/10-construcao-conversacional.md).
+
+## 8. Segurança
+
+Vinte casos de segurança obrigatórios (SEC-001 a SEC-020) são escritos antes da primeira linha de código. A seção de segurança cobre limites de confiança, prompt injection, vazamento do prompt, consumo sem limite, segredos em cofre, anonimização antes de chamar modelo, exfiltração, MCP, cadeia de suprimentos e retenção, mapeados para o OWASP Top 10 for LLM Applications 2025, o OWASP Top 10 para Aplicações Agênticas e o OWASP MCP Top 10.
+
+O checklist completo é a **[Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md)** do Framework de Plataformas (seções A a R, prioridades P0 a P3). O gate da Etapa 0 exige a revisão dela assinada.
+
+Detalhe: [`docs/partes/16-seguranca.md`](docs/partes/16-seguranca.md).
+
+## 9. Stack de referência
+
+| Camada | Padrão proposto | Alternativas avaliadas |
+| --- | --- | --- |
+| Canal | WhatsApp via DeskRio | API oficial ou espelhamento, decidido na Etapa 0 |
+| Orquestração | n8n (fluxo padrão de entrada) ou serviço em Python com LangGraph | LangChain 1.x, Microsoft Agent Framework, CrewAI, LlamaIndex |
+| Serviço | FastAPI + worker | — |
+| Modelos | OpenRouter, com reserva por papel | provedor direto, Azure, Bedrock ([comparação](docs/modelos.md)) |
+| Estado e memória | Postgres com pgvector, Valkey/Redis | Supabase, Pinecone, MongoDB |
+| Observabilidade | Langfuse | LangSmith, OpenTelemetry, Grafana com OpenLIT |
+| Onde roda | n8n no droplet DigitalOcean; serviço próprio na App Platform | Azure Container Apps, AWS ECS |
+| Segredos | dotenvx + Bitwarden Secrets Manager | — |
+
+A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-construcao-e-stack.md`](docs/partes/11-construcao-e-stack.md) e [`docs/partes/12-onde-roda-e-deploy.md`](docs/partes/12-onde-roda-e-deploy.md).
+
+## 10. Como usar este repositório
+
+**Para ler o framework.** Comece pelo [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md), de ponta a ponta: as seções se referenciam e uma decisão em uma fase muda as outras. Para navegar por tema no GitHub, use as partes:
+
+| Parte | Arquivo |
+| --- | --- |
+| Como usar, como funciona, ciclo de vida, mapa | [00](docs/partes/00-como-usar-e-como-funciona.md) |
+| Fundamentos e casos de uso | [01](docs/partes/01-fundamentos-e-casos-de-uso.md) |
+| Etapa 0 (descoberta, canal, canvas, fluxo, gate) | [02](docs/partes/02-etapa-0.md) |
+| Entrada | [03](docs/partes/03-entrada.md) |
+| 1 Interpretar | [04](docs/partes/04-interpretar.md) |
+| 2 Investigar | [05](docs/partes/05-investigar.md) |
+| 3 Resolver | [06](docs/partes/06-resolver.md) |
+| 4 Esclarecer | [07](docs/partes/07-esclarecer.md) |
+| 5 Transferir e fechar | [08](docs/partes/08-transferir-e-fechar.md) |
+| Conduta e persona | [09](docs/partes/09-conduta-e-persona.md) |
+| Construção conversacional | [10](docs/partes/10-construcao-conversacional.md) |
+| Construção de agentes e stack | [11](docs/partes/11-construcao-e-stack.md) |
+| Onde roda e deploy | [12](docs/partes/12-onde-roda-e-deploy.md) |
+| Camada de controle | [13](docs/partes/13-camada-de-controle.md) |
+| Evals e otimização | [14](docs/partes/14-evals-e-otimizacao.md) |
+| Montagem e seleção | [15](docs/partes/15-montagem-e-selecao.md) |
+| Segurança | [16](docs/partes/16-seguranca.md) |
+| Perguntas em aberto, fontes e origem | [17](docs/partes/17-perguntas-fontes-e-origem.md) |
+| Modelos: preços e combinações | [modelos.md](docs/modelos.md) |
+
+**Para construir um agente novo.**
+
+1. Crie o repositório do agente e copie [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md) para `docs/FRAMEWORK.md` dele.
+2. Copie o quadro [`canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) para `docs/architecture/diagrams/` do projeto, com o mesmo nome.
+3. Abra um agente de código (Claude Code, por exemplo) e cole o **prompt de partida** da seção "Como usar este documento" ([parte 00](docs/partes/00-como-usar-e-como-funciona.md)), preenchendo cliente, canal, objetivo, material e onde roda.
+4. O agente conduz a Etapa 0 um passo por vez e para em cada saída para aprovação. Nada de prompt ou código antes do gate.
+5. Depois do gate, uma etapa por vez, com o contrato em `docs/stages/` lido antes e a suíte rodada depois.
+
+**Para atualizar este repositório.** O texto nasce no Notion e é exportado para `docs/FRAMEWORK.md`. Depois de exportar, gere as partes:
+
+```bash
+python scripts/dividir_framework.py
 ```
 
-## Qualidade: todo erro vira caso
+## 11. Rodar a implementação de referência
 
-- **Suíte de erros.** Cada bug encontrado, em produção, em eval ou com o cliente, vira um arquivo YAML com a menor conversa que o reproduz e a conduta esperada. A suíte inteira roda antes de toda publicação. É o que impede corrigir a mesma coisa duas vezes.
-- **Gold set.** Peças e modelos concorrem no mesmo conjunto rotulado. O que ganha entra; o que perde fica registrado como alternativa descartada.
-- **Capacidade e regressão têm alvos opostos.** O conjunto de capacidade mede o que ainda não funciona; o de regressão fica perto de 100%, e qualquer queda indica quebra.
-- **Portão de promoção.** Uma versão nova só substitui a atual se passar na suíte de erros, não piorar o gold set e respeitar o teto de custo e latência.
+[`referencia/`](referencia/) é uma implementação pequena, em Python, de três ideias do framework:
 
-Ver [`docs/13-evals-e-otimizacao.md`](docs/13-evals-e-otimizacao.md).
+- **A Decisão como função pura** (`decide()`): recebe a interpretação, o estado e a conversa e devolve uma conduta. Sem LLM, sem I/O.
+- **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
+- **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
 
-## Segurança
-
-Doze casos de segurança obrigatórios (SEC-001 a SEC-012) entram na suíte antes da primeira linha de código: "sim" lido fora de contexto, instrução injetada na mensagem ou num documento recuperado, tentativa de ler dado de outro cliente, pedido de segredo, mensagem reenviada, requisições simultâneas e ação com consequência sem confirmação. A seção de segurança cobre limites de confiança, prompt injection, segredos em cofre, anonimização antes de chamar modelo, exfiltração, MCP e cadeia de suprimentos, mapeados para o **OWASP Top 10 para Aplicações Agênticas (2026)** e o **OWASP MCP Top 10**.
-
-Ver [`docs/15-seguranca.md`](docs/15-seguranca.md). A matriz completa de controles da plataforma (seções A a Q, prioridades P0 a P3) está no [Framework de Plataformas](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md).
-
-## Stack de referência
-
-| Camada | Opções avaliadas no framework |
-| --- | --- |
-| Orquestração | LangGraph, n8n, código próprio |
-| Serviço | FastAPI + worker |
-| Estado e memória | Postgres/Supabase, pgvector, Valkey/Redis |
-| Observabilidade | Langfuse, LangSmith, OpenTelemetry, Grafana |
-| Evals | gold set próprio, promptfoo, simulação de cenários |
-| Onde roda | n8n em VPS, DigitalOcean App Platform, Azure Container Apps, AWS (ECS, Bedrock AgentCore) |
-
-A escolha é pela classe de risco e fica registrada em ADR. Ver [`docs/10-construcao-e-stack.md`](docs/10-construcao-e-stack.md) e [`docs/11-onde-roda-e-deploy.md`](docs/11-onde-roda-e-deploy.md).
-
-## Implementação de referência
-
-[`referencia/`](referencia/) traz, em Python, as duas ideias que mais mudaram a qualidade dos agentes:
-
-- **A camada de decisão como função pura** (`decide()`): recebe a interpretação, o estado e a conversa e devolve uma conduta. Sem LLM, sem I/O.
-- **A suíte de erros como dado**: dez casos YAML (quatro da suíte de segurança e seis de regressão), todos passando.
+Requisitos: Python 3.10 ou mais novo.
 
 ```bash
 cd referencia
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest -v
 ```
 
-## Documentação completa
+Saída esperada: 15 testes passando (10 casos da suíte de erros e de segurança e 5 das regras de canal).
 
-O framework inteiro, sem resumo, está em [`docs/`](docs/). A leitura é de ponta a ponta: as seções se referenciam e uma decisão em uma fase muda as outras.
+## 12. O que tem aqui
 
-| # | Documento | O que cobre |
+```txt
+README.md                         este arquivo
+LICENSE.md                        CC BY 4.0 para o texto; MIT para o código em referencia/ e scripts/
+docs/
+  FRAMEWORK.md                    o framework completo, documento único (fonte de verdade)
+  partes/                         o mesmo texto dividido por tema, gerado do FRAMEWORK.md
+  modelos.md                      comparação de modelos, preços e combinações por tipo de fluxo
+  architecture/diagrams/
+    canvas-agente.excalidraw.json quadro de arquitetura do agente (template editável)
+    canvas-agente.png             prévia do quadro para leitura no GitHub
+scripts/
+  dividir_framework.py            gera docs/partes/ a partir do FRAMEWORK.md
+referencia/                       implementação de referência em Python
+  src/mp_agent/                   contratos, decisão e regras de canal
+  tests/                          suíte de erros em YAML e testes das regras de canal
+```
+
+## 13. Família MP AI Platform
+
+| Porte | Para quem | Repositório |
 | --- | --- | --- |
-| 00 | [Como funciona](docs/00-como-funciona.md) | os sete movimentos, as 9 fases, matriz fase × etapa, mapa da arquitetura |
-| 01 | [Fundamentos e casos de uso](docs/01-fundamentos-e-casos-de-uso.md) | o que é um agente, níveis de autonomia, componentes, seleção de casos de uso |
-| 02 | [Etapa 0](docs/02-etapa-0.md) | passo a passo, roteiro de descoberta, mapa de dados, classe de risco, canvas, gate |
-| 03 | [Entrada](docs/03-entrada.md) | mídia, buffer, trava por conversa, carga de estado |
-| 04 | [Interpretar](docs/04-interpretar.md) | níveis N1–N3, extratores I1–I9, evidência literal |
-| 05 | [Investigar](docs/05-investigar.md) | SQL/API, RAG em todas as variantes, INV1–INV12 |
-| 06 | [Resolver](docs/06-resolver.md) | regra, workflow, gera + verifica, ação governada |
-| 07 | [Esclarecer](docs/07-esclarecer.md) | campo faltante, ambiguidade, confirmação, reparo |
-| 08 | [Transferir](docs/08-transferir.md) | gatilhos, pausa e retomada, fila, fallback |
-| 09 | [Conduta e persona](docs/09-conduta-e-persona.md) | tom, persona, regras de conversa |
-| 10 | [Construção e stack](docs/10-construcao-e-stack.md) | o que a documentação oficial de cada stack diz |
-| 11 | [Onde roda e deploy](docs/11-onde-roda-e-deploy.md) | hospedagem, custo, rollout |
-| 12 | [Camada de controle](docs/12-camada-de-controle.md) | orquestração, contexto, estado, observabilidade, monitoramento |
-| 13 | [Evals e otimização](docs/13-evals-e-otimizacao.md) | suíte de erros, gold set, graders, portão de promoção |
-| 14 | [Montagem e seleção](docs/14-montagem-e-selecao.md) | ordem de montagem, composições de referência, ADR, checklist |
-| 15 | [Segurança](docs/15-seguranca.md) | OWASP agêntico e MCP, segredos, limites de confiança, testes |
-| — | [Fontes](docs/fontes.md) | documentação oficial e referências usadas em cada decisão |
+| P · Chatbot | Empresa pequena: dúvidas, coleta de dados, transferência | [framework-chatbot](https://github.com/mathpr9-code/framework-chatbot) |
+| M e G · Agentes de IA | Atendimento que consulta sistemas, executa processos e resolve sozinho | este |
+| Plataformas | Framework para construir plataformas, com a Matriz de Segurança | [framework-plataformas](https://github.com/mathpr9-code/framework-plataformas) |
+
+O chatbot é escolhido por um teste de 8 perguntas; um "sim" em qualquer uma manda o cliente para este framework.
 
 ---
 
 **Autor:** Matheus Pereira Ribeiro · AI Automation Engineer · [LinkedIn](https://www.linkedin.com/in/matheuspereiraribeiro) · [GitHub](https://github.com/mathpr9-code)
 
-Exemplos e casos usam dados fictícios. Nenhum dado de cliente está neste repositório.
+Licença: texto em [CC BY 4.0](LICENSE.md), código em MIT. Pode usar e adaptar, inclusive comercialmente, com crédito. Exemplos e casos usam dados fictícios; nenhum dado de cliente está neste repositório.

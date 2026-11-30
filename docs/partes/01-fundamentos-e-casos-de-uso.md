@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # Fundamentos — o que é um agente
 
 Fase 1 do ciclo de vida. Antes de escolher peça, é preciso saber que tipo de sistema está sendo construído e quanta decisão fica com o modelo.
@@ -122,10 +124,10 @@ Fase 2 do ciclo de vida. Antes da Etapa 0, o caso precisa provar que vale um age
 
 O catálogo público de casos do Google Cloud organiza os exemplos em seis tipos de agente. A tabela usa essa divisão e diz que etapa pesa mais em cada tipo.
 
-| Tipo | O que faz | Etapas que pesam mais | Autonomia típica | Exemplo em produção |
+| Tipo | O que faz | Etapas que pesam mais | Autonomia típica | Exemplo na MP e na DeskRio |
 | --- | --- | --- | --- | --- |
-| Atendimento ao cliente | Responde, resolve e transfere em canal de cliente | Interpretar, Resolver, Transferir | N1 | Pré-atendimento de clínica, atualização cadastral de rede credenciada, triagem entre unidades de negócio |
-| Funcionário | Automatiza tarefa interna repetitiva | Investigar, Resolver | N1 a N3 | Plataforma interna de gestão de pessoas |
+| Atendimento ao cliente | Responde, resolve e transfere em canal de cliente | Interpretar, Resolver, Transferir | N1 | Agnes (Clínica Ágape), CredencIA (OdontoGroup), bot da Prime |
+| Funcionário | Automatiza tarefa interna repetitiva | Investigar, Resolver | N1 a N3 | Central de Gestão DeskRio |
 | Criação | Gera conteúdo, mídia e campanha | Resolver | N3, sempre com revisão | Post e campanha para cliente |
 | Código | Escreve, revisa e publica código | Resolver | N3 a N4 em sandbox | Claude Code nos repositórios |
 | Dados | Consulta, analisa e relata dados | Investigar | N2 a N3 | Relatório de custo por cliente |
@@ -146,7 +148,7 @@ O catálogo público de casos do Google Cloud organiza os exemplos em seis tipos
 | Assistente pessoal | Funcionário | Agenda, lembrete, e-mail, nota | Ação em nome da pessoa | Confirmação antes de enviar |
 | Setores específicos | Qualquer | Clínica, odontologia, seguros, varejo | Regulação do setor | Política do setor em `docs/policies/` |
 
-A IA de follow-up e a secretária virtual entram como atendimento proativo: o gatilho é agenda ou evento, não mensagem do cliente.
+A IA de follow-up (JhennIA) e a Secretária v3 entram como atendimento proativo: o gatilho é agenda ou evento, não mensagem do cliente.
 
 ## Como encontrar um caso de alto valor
 
@@ -176,7 +178,7 @@ Caso:                <nome curto>
 Tipo:                <atendimento | funcionário | criação | código | dados | segurança>
 Objetivo mensurável: <ex.: 60% dos agendamentos sem humano em 90 dias>
 Quem usa:            <público e volume>
-Canal e gatilho:     <WhatsApp via plataforma de atendimento; mensagem | agenda | evento>
+Canal e gatilho:     <WhatsApp via DeskRio; mensagem | agenda | evento>
 Ações:               <lista, com classe de ação>
 Fontes de fato:      <sistemas e documentos, com dono>
 Risco principal:     <o que não pode dar errado>

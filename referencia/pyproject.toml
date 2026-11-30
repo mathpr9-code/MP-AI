@@ -1,7 +1,8 @@
 [project]
 name = "mp-agent-reference"
+license = { text = "MIT" }
 version = "0.1.0"
-description = "Implementação de referência da camada de decisão e da suíte de erros da MP AI Platform"
+description = "Implementação de referência da camada de decisão, das regras de canal e da suíte de erros do framework MP-AI"
 requires-python = ">=3.10"
 dependencies = ["pyyaml>=6.0"]
 

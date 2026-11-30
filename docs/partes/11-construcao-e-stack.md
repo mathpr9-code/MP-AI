@@ -1,3 +1,5 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
 # Construção de agentes — o que a documentação oficial diz
 
 Esta seção amarra o framework aos guias oficiais de Anthropic, OpenAI e LangChain/LangGraph. Cada bloco diz a fonte e onde ele entra nas cinco etapas.
@@ -61,7 +63,7 @@ Regras: comparar sempre no mesmo gold set e por diferença pareada; fixar a vers
 
 O framework trabalha com três providers e deixa espaço para testar outros. Cada provider tem faixas, e a comparação é entre faixas, não entre marcas.
 
-Preços em US\\$ por milhão de tokens (entrada / saída), conferidos em 12/11/2026.
+Preços em US\$ por milhão de tokens (entrada / saída), conferidos em 12/11/2026.
 
 | Provider | Barata | Intermediária | Teto: só com ganho medido ou fora do turno | Fora do orçamento de atendimento | Situação no framework |
 | --- | --- | --- | --- | --- | --- |
@@ -98,11 +100,11 @@ Leitura para o framework:
 
 Antes de qualquer comparação: escrever a Skill Grok 4.7 no padrão das outras, a partir das páginas de reasoning, structured outputs, function calling, prompt caching e best practices da própria xAI. Sem a skill, ele não entra no canvas.
 
-**Correção de 12/11/2026 sobre o Grok:** a tabela de preços da página oficial de modelos da xAI lista, além do 4.7, o `grok-4.3` e as variantes `grok-4.20` (com e sem raciocínio) a US$ 1,25 de entrada, US$ 0,20 de cache e US\\$ 2,50 de saída, com contexto de 1 milhão; acima de 200 mil tokens de prompt o preço dobra. Isso coloca o Grok na faixa intermediária, com saída mais barata que o Terra. A leitura "pouco provável como extrator" acima vale só para o 4.7. Resumos de terceiros citam Batch com 20% de desconto apenas no 4.3 e no 4.20.
+**Correção de 12/11/2026 sobre o Grok:** a tabela de preços da página oficial de modelos da xAI lista, além do 4.7, o `grok-4.3` e as variantes `grok-4.20` (com e sem raciocínio) a US$ 1,25 de entrada, US$ 0,20 de cache e US\$ 2,50 de saída, com contexto de 1 milhão; acima de 200 mil tokens de prompt o preço dobra. Isso coloca o Grok na faixa intermediária, com saída mais barata que o Terra. A leitura "pouco provável como extrator" acima vale só para o 4.7. Resumos de terceiros citam Batch com 20% de desconto apenas no 4.3 e no 4.20.
 
 ### Outros providers: Qwen, Kimi e DeepSeek (levantamento)
 
-O framework não fica preso a três providers. Levantamento de 12/11/2026 em comparativos de terceiros, coerentes entre si; as páginas oficiais ainda não foram abertas. US\\$ por milhão (entrada / cache / saída):
+O framework não fica preso a três providers. Levantamento de 12/11/2026 em comparativos de terceiros, coerentes entre si; as páginas oficiais ainda não foram abertas. US\$ por milhão (entrada / cache / saída):
 
 | Provider | Barata | Intermediária | Topo (fora do orçamento) | Observação |
 | --- | --- | --- | --- | --- |
@@ -144,7 +146,7 @@ Candidatos para a primeira rodada de comparação, com base no que foi verificad
 
 ### Comparação, preços e combinações por tipo de fluxo
 
-> 🧮 O detalhe completo fica no documento de comparação de modelos: preços de todos os modelos, características lidas nas skills (raciocínio, ferramentas, escrita, alucinação, latência, região), custo por papel e combinações para fluxo leve, médio, pesado, conversacional e multimodal. Ela substitui as tabelas de esforço e de combinações que estavam aqui.
+> 🧮 O detalhe completo está na subpágina [Modelos — comparação, preços e combinações por tipo de fluxo](../modelos.md): preços de todos os modelos, características lidas nas skills (raciocínio, ferramentas, escrita, alucinação, latência, região), custo por papel e combinações para fluxo leve, médio, pesado, conversacional e multimodal. Ela substitui as tabelas de esforço e de combinações que estavam aqui.
 
 ### Combinações de referência — versão anterior, substituída pela subpágina acima (apagar após aprovação)
 
@@ -152,11 +154,11 @@ Premissas antigas: extrator 6 mil de entrada e mil de saída; redator 3 mil e 25
 
 | Combinação | Extrator | Redator | Verificador | Por turno | Por 10 mil turnos |
 | --- | --- | --- | --- | --- | --- |
-| A. Econômica | Haiku 5.5 `medium` | GPT 6 Luna | Gemini 3.5 Flash-Lite | \\~US\\$ 0,0015 | \\~US\\$ 15 |
-| B. Econômica com extrator forte | Haiku 5.5 `high` | GPT 6 Luna | Haiku 5.5 `low` | \\~US\\$ 0,002 | \\~US\\$ 20 |
-| C. Extrator intermediário | GPT 6.1 Terra `low` | GPT 6 Luna | Haiku 5.5 `low` | \\~US\\$ 0,0066 | \\~US\\$ 66 |
-| D. Extrator e redator intermediários | GPT 6.1 Terra `low` | GPT 6.1 Terra `none` | Haiku 5.5 `low` | \\~US\\$ 0,0082 | \\~US\\$ 82 |
-| E. Google intermediário (preço de 2027; cache do 3.8 estimado em 10% da entrada) | Gemini 3.8 Flash `low` | GPT 6 Luna | Haiku 5.5 `low` | \\~US\\$ 0,010 | \\~US\\$ 101 |
+| A. Econômica | Haiku 5.5 `medium` | GPT 6 Luna | Gemini 3.5 Flash-Lite | \~US\$ 0,0015 | \~US\$ 15 |
+| B. Econômica com extrator forte | Haiku 5.5 `high` | GPT 6 Luna | Haiku 5.5 `low` | \~US\$ 0,002 | \~US\$ 20 |
+| C. Extrator intermediário | GPT 6.1 Terra `low` | GPT 6 Luna | Haiku 5.5 `low` | \~US\$ 0,0066 | \~US\$ 66 |
+| D. Extrator e redator intermediários | GPT 6.1 Terra `low` | GPT 6.1 Terra `none` | Haiku 5.5 `low` | \~US\$ 0,0082 | \~US\$ 82 |
+| E. Google intermediário (preço de 2027; cache do 3.8 estimado em 10% da entrada) | Gemini 3.8 Flash `low` | GPT 6 Luna | Haiku 5.5 `low` | \~US\$ 0,010 | \~US\$ 101 |
 
 Regra de subida: começa na A ou B; só sobe para C, D ou E se a comparação pareada mostrar ganho no slice que importa, registrado em ADR com o custo por turno medido.
 
@@ -166,13 +168,13 @@ Os três providers têm cache de prompt, com regras diferentes de tamanho mínim
 
 ### Skill por modelo
 
-Um modelo só entra como candidato no canvas depois de ter uma skill no repositório de skills do projeto, no padrão das que já existem.
+Um modelo só entra como candidato no canvas depois de ter uma skill na [página de Skills](https://app.notion.com/p/3ec175aaff5280bcb3bcfe6a1bc2a82a), no padrão das que já existem.
 
 | Skill existente | Cobre | Situação |
 | --- | --- | --- |
 | Skill GPT 4.1 mini | Modelo que sai da API em 14/01/2027 | Manter até a última migração |
 | Skill GPT 5.4 mini | Blocos XML, structured outputs, effort, merge de null | Histórica: duas gerações atrás; as técnicas de prompt continuam a base |
-| Skill GPT 6 Luna | Substituto do 4.1 mini; effort padrão medium, cache cobrado na escrita | Em uso como redator; preço atual US\\$ 0,10/0,50 |
+| Skill GPT 6 Luna | Substituto do 4.1 mini; effort padrão medium, cache cobrado na escrita | Em uso como redator; preço atual US\$ 0,10/0,50 |
 | Skill GPT 6.1 Terra | Faixa intermediária da OpenAI; extrator complexo, redator alternativo, imagem | Nova, 12/11/2026 |
 | Skill GPT 6.1 Sol | Teto da OpenAI; juiz da suíte, fora do turno | Nova, 12/11/2026 |
 | Skill Gemini 2.5 Flash | Formato, anti-alucinação, anti-exemplos | Histórica: regras de parâmetros mudaram na família 3.x |
@@ -181,7 +183,7 @@ Um modelo só entra como candidato no canvas depois de ter uma skill no reposit�
 | Skill Gemini 3.5 Flash-Lite | Faixa barata do Google; classificador, extrator N1, verificador | Nova, 12/11/2026 |
 | Skill Haiku 4.5 | Família Claude 4.5, XML, prefilled descontinuado | Histórica; prompts migram sem mudança para 5.5 |
 | Skill Haiku 5.5 | Effort, JSON com ferramentas, injeção, recusas | Nova, 12/11/2026; candidato a extrator e verificador |
-| Skill Claude Sonnet 5.5 | Juiz com JSON, between\\_tools, recusas | Nova, 12/11/2026; teto: juiz da suíte, fora do turno |
+| Skill Claude Sonnet 5.5 | Juiz com JSON, between\_tools, recusas | Nova, 12/11/2026; teto: juiz da suíte, fora do turno |
 | Skill Qwen3.8 Flash | Região e escopo, raciocínio desligado, structured output, cache | Nova, 12/11/2026 |
 | Skills Grok 4.3, DeepSeek V4.1 Flash, Kimi K2.6 | Raciocínio, JSON, ferramentas, cache e hospedagem de cada provedor | Novas, 12/11/2026 |
 | Skill Prompt Caching | Cache nos três providers | Transversal; precisa de atualização: escrita cobrada na OpenAI, 512 tokens mínimos no Haiku 5.5, Argon só implícito |
@@ -485,7 +487,7 @@ Banco de documentos. Para o framework não acrescenta: o Postgres com JSONB guar
 
 Toda ferramenta é registrada no Tool Registry do projeto (um arquivo de registro em `src/tools/`, lido pelo agente e pelos testes) e declara:
 
-1. Nome no formato verbo\\_objeto (`consultar_agenda`, `cancelar_consulta`).
+1. Nome no formato verbo\_objeto (`consultar_agenda`, `cancelar_consulta`).
 2. Descrição com quando usar e quando não usar, porque é o que o modelo lê.
 3. Schema estrito de entrada e de saída.
 4. Classe de ação e efeito (leitura ou escrita).

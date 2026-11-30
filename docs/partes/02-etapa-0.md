@@ -1,0 +1,735 @@
+> Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
+
+# Etapa 0 — Setup, dados, arquitetura e gate
+
+> 🔒 Etapa obrigatória. Nenhum prompt, modelo ou fluxo é criado antes de quatro trabalhos estarem feitos: instalar as skills e o setup, mapear os dados, desenhar a arquitetura e passar no gate.
+
+| Trabalho | O que entrega | Onde fica registrado |
+| --- | --- | --- |
+| Instalar skills e setup | Repositório pronto para trabalhar com agente de código, com regras e procedimentos carregados | `CLAUDE.md`, `AGENTS.md`, `docs/agents/`, pasta de skills |
+| Mapear os dados | Inventário de fontes e sistemas, mais leitura de conversas reais | `docs/sources/`, `CONTEXT.md`, gold set v0 |
+| Desenhar a arquitetura | Canvas com uma peça por etapa, como hipótese com métrica | `docs/architecture/` e ADRs |
+| Gate | Revisão e aceite antes do primeiro código | `docs/plans/` |
+
+Toda decisão, regra, limite e plano fica em arquivo. Conversa de chat e memória informal não contam como registro.
+
+## Ordem de construção do agente
+
+Revisão de 26/11/2026. A implementação é consequência do desenho, nunca o momento em que se descobre o que construir. Todo agente é construído em seis passos, nesta ordem. Não confundir com as seis etapas do turno (Entrada, Interpretar, Investigar, Resolver, Esclarecer, Transferir): as etapas dizem o que o agente faz a cada mensagem; os passos dizem em que ordem nós o construímos.
+
+| Passo | O que acontece | Saída | Onde está neste documento |
+| --- | --- | --- | --- |
+| 1. Entender | Cliente, negócio, processos, público, problema | Documento de entendimento e definição do problema | Roteiro de descoberta; Casos de uso |
+| 2. Definir | Regras, responsabilidades, limites, comportamento e voz | Documento de regras; guia de voz v0 | Ficha por capacidade; Construção conversacional |
+| 3. Desenhar | Arquitetura completa, com todas as ligações entre componentes | Canvas, fluxo conversacional, arquitetura do extrator, dados e estados | Porte, Canvas, Carregar Contexto |
+| 4. Validar o desenho | Teste de mesa com conversas de exemplo e checklist de perguntas | Desenho aprovado, lacunas fechadas | Validação do desenho |
+| 5. Implementar | Uma etapa por vez, cada uma com o seu contrato | Código e testes por etapa | Contrato por etapa; Partes C e D |
+| 6. Testar e evoluir | Evals, shadow, produção, erro vira caso | Versões promovidas pelo portão | Evals, Deploy, Monitoramento, Otimização |
+
+Os passos 1 a 4 são a Etapa 0. Nada do passo 5 começa antes do gate.
+
+## Entregáveis obrigatórios da Etapa 0
+
+| # | Entregável | Arquivo | Conteúdo mínimo | Quem valida |
+| --- | --- | --- | --- | --- |
+| 1 | Entendimento do cliente | `PRODUCT.md` (seção cliente) e `CONTEXT.md` (glossário) | Negócio, operação, produtos, processos de atendimento, linguagem, sistemas, restrições | Cliente |
+| 2 | Problema e objetivos | `PRODUCT.md` (ficha do caso de uso) | Problema, objetivo mensurável, linha de base, o que fica fora do escopo | Cliente |
+| 3 | Regras do agente | `docs/policies/` | Regras de negócio, operacionais e de comportamento; para cada regra, quem decide: código ou LLM | Cliente e Matheus |
+| 4 | Arquitetura do agente | `docs/architecture/diagrams/canvas-agente.excalidraw.json` e ADRs | Componentes, responsabilidades, integrações, dependências, porte | Matheus |
+| 5 | Fluxo conversacional | `docs/conversation/fluxo.md` e `docs/conversation/canal.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
+| 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por estado, validações do código, registro do turno | Matheus |
+| 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; eventos e transições | Matheus |
+| 8 | Plano de implementação | `docs/plans/plano.md` e `docs/stages/` | Ordem das etapas, dependências, contrato de cada etapa | Matheus |
+| 9 | Plano de testes | `docs/quality/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
+
+Apoio: a descoberta usa `/grill-me` ou `/grill-with-docs` das skills do Matt Pocock, e o glossário do cliente vive no `CONTEXT.md`. Textos, definições de termos e conteúdo da base de conhecimento saem desse processo, não de preenchimento informal.
+
+## Validação do desenho — teste de mesa
+
+Antes do gate, o desenho é executado no papel. Escolha no mínimo cinco conversas, reais ou escritas com o cliente:
+
+1. Caminho feliz do processo principal.
+2. Resposta curta que depende da pergunta anterior ("sim", "amanhã", "pode ser").
+3. Correção de um dado já informado.
+4. Pedido fora do horário, com transferência.
+5. Assunto fora do escopo.
+
+Para cada turno de cada conversa, escreva: o que o Carregar Contexto entrega, o que o extrator deve devolver, o que o código valida e decide, qual movimento sai e qual é a fala. Toda vez que faltar um dado, uma regra ou uma ligação entre componentes, o desenho volta para correção. O teste de mesa vira os primeiros casos do gold set.
+
+O desenho só está validado quando estas perguntas têm resposta escrita, sem ambiguidade:
+
+- [ ] O que o agente precisa fazer, e o que ele não faz?
+- [ ] Como ele conversa (abertura, desenvolvimento, encerramento, voz)?
+- [ ] Como ele interpreta as mensagens, e que contexto carrega?
+- [ ] Que informações extrai, por estado da conversa?
+- [ ] Que decisões são do código?
+- [ ] Como o estado é controlado e registrado?
+- [ ] Que regras de negócio se aplicam, e onde cada uma mora?
+- [ ] Como cada componente se liga ao outro?
+- [ ] Como o funcionamento é validado?
+- [ ] O que precisa estar pronto antes de cada etapa começar?
+
+## Contrato por etapa
+
+Cada etapa tem um contrato de construção, no mesmo espírito do `CLAUDE.md`: o agente de código lê o contrato antes de começar a etapa e não começa etapa sem contrato preenchido. Um arquivo por etapa em `docs/stages/`.
+
+```markdown
+# Etapa: <nome>
+
+Objetivo:
+Entradas necessárias:
+Responsabilidades:
+Componentes a construir:
+Dependências (o que precisa estar pronto antes):
+Regras:
+Não fazer nesta etapa:
+Entregáveis:
+Critérios de conclusão:
+Como verificar antes de avançar:
+```
+
+Contratos-base do framework. O projeto copia e completa com o que é do cliente:
+
+| Etapa | Objetivo | Depende de | Não fazer | Pronta quando |
+| --- | --- | --- | --- | --- |
+| Entrada e Carregar Contexto | Entregar ao extrator a mensagem completa e o envelope de contexto | Dados e estados definidos | Chamar LLM; decidir qualquer coisa | Testes do montador de envelope e casos SEC de duplicata e concorrência passam |
+| Interpretar | Transformar a fala em saída estruturada com evidência | Envelope, schema por estado, glossário | Aplicar regra de negócio; gravar estado; escolher conduta | Suíte do extrator no alvo; padrões de reparo cobertos |
+| Decisão | Validar a extração, aplicar regras e escolher a conduta | Regras do agente, contrato de saída do extrator | Depender de texto livre do modelo | Gold set de decisão passa; toda regra tem teste |
+| Investigar | Trazer o fato da fonte autorizada | Mapa de dados, acessos | Responder ao cliente; inventar fato sem fonte | Suíte de recuperação no alvo; contrato de evidência cumprido |
+| Resolver | Executar a ação e redigir a resposta | Decisão, ferramentas, guia de voz | Decidir se a ação é permitida; afirmar ação não confirmada | Testes de ação e verificador do redator passam |
+| Esclarecer | Fazer a pergunta mínima para fechar a lacuna | Estado de pendência, política de perguntas | Perguntar o que já foi dito; duas perguntas na mesma mensagem | Casos de lacuna passam |
+| Transferir e fechar | Entregar ao humano com pacote completo, ou encerrar | Gatilhos TR, calendário operacional, integração DeskRio | Prometer prazo que o calendário não confirma | Casos de handoff e de entrega passam |
+| Construção conversacional | Definir como o agente fala em cada movimento | Entendimento do cliente | Guardar regra de negócio na persona ou no guia de voz | Diálogos de amostra aprovados pelo cliente; rubrica de naturalidade no alvo |
+| Controle e evals | Estado por evento, registro do turno, tracing, portão | Todas as anteriores | Publicar sem a suíte de erros | Portão de promoção verde |
+
+## Passo a passo literal da Etapa 0
+
+> 📐 A Etapa 0 é a mesma para agente e para plataforma, e começa sempre pelo quadro. O projeto nasce como uma pasta no VS Code com o arquivo do quadro dentro. Depois vem o escopo, as skills, os questionamentos, as pastas e, por último, o desenho da arquitetura no quadro. Nunca se parte de um quadro em branco.
+
+### Arquivo do quadro (template)
+
+Versão anterior do quadro, antes do teto de custo de modelos. Não use: o arquivo atual está no topo desta página, e este bloco pode ser apagado:
+
+O arquivo é `.excalidraw.json`, o mesmo nome usado no repositório, em `docs/architecture/diagrams/canvas-agente.excalidraw.json`. O conteúdo é o quadro salvo em 12/11/2026, com os campos que o Excalidraw recalcula sozinho retirados para caber no limite de anexo; colunas, peças, legenda, modelos, onde roda, segurança e gate estão todos lá. Para plataforma, o template está no Framework Universal de Construção de Plataformas.
+
+Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`), o arquivo `.excalidraw.json` abre direto como quadro editável e continua sendo JSON versionado no Git. Fora do VS Code, abre em [excalidraw.com](http://excalidraw.com) pelo menu Abrir.
+
+### A sequência
+
+| Passo | O que acontece | Quem | Sai daqui |
+| --- | --- | --- | --- |
+| 0.1 Pasta e quadro | Criar a pasta do projeto, abrir no VS Code, copiar o template do quadro para `docs/architecture/diagrams/` | Matheus | Pasta versionada no Git com o quadro dentro |
+| 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
+| 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `CLAUDE.md`/`AGENTS.md`; `docs/agents/` |
+| 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as seis dimensões da descoberta, até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
+| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado") | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
+| 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
+| 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
+| 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
+| 0.8 Registro | Um ADR por escolha material; políticas; plano por fases | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
+| 0.9 Testes antes do código | Gold set v0 rotulado e os doze casos SEC escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
+| 0.10 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
+
+### Desenho do fluxo — passo 0.7b
+
+A arquitetura diz quais peças o agente tem. O fluxo diz como elas viram nós e módulos. Os dois são desenhados na Etapa 0, porque só dá para escrever lógica quando se sabe onde cada bloco começa e termina; sem isso, cada etapa é construída isolada e o resultado precisa de remendo para se falar.
+
+O fluxo só é desenhado depois de três coisas estarem fechadas: quem é o cliente e o que ele precisa; quanto material existe (conversas, documentos, acessos) e quais são as pendências; o nível de complexidade e o porte do agente. Com isso, a arquitetura é definida (entrada, extrator, recuperação, modelos, onde roda) e o fluxo é rabiscado em cima dela.
+
+**Estrutura padrão da entrada nos fluxos em n8n — implementação de referência.** O fluxo "Fluxo padrão" (id `tLCiO0yxbU3NCkss`, 31 nós, lido em 30/11/2026) é a implementação de referência do bloco de Entrada: peças M2 (áudio), M3 (imagem), B3 (buffer deslizante) e a trava por conversa. Todo agente novo em n8n parte dele. O único nó com conteúdo de cliente é o de leitura de imagem (prompt da Rede Santo Antônio); o conceito é o mesmo para todos.
+
+```txt
+Webhook (DeskRio, GET, responde na hora)
+  → É texto?  (mediaType == "chat")
+       sim → Texto1 (pergunta, name, Ticketid) → Filtra webhook
+       não → Audio Permite (mediaType == "audio")
+              sim → Tem Url? → Tem áudio? → Baixando Media → .oga→.ogg → Áudio em base64
+                     → Transcrever áudio (OpenRouter, gpt-4o-transcribe, pt) → Filtra webhook
+                     sem URL → Fallback audio (pede para reenviar) → fim
+              não → Permite Image? (mediaType == "image")
+                     → resolve URL da imagem → Tem imagem? → Baixar Imagem → Imagem em base64
+                     → Transcrever Imagem/Video (OpenRouter, visão, JSON estrito) → Filtra webhook
+                     sem URL → Fallback imagem (pede para reenviar) → fim
+  → Filtra webhook (normaliza: message, Audiomessage, imagem, legenda, Nome, telefone, Ticketid, saudação)
+  → Criando Buffer ticket (Redis RPUSH em ticketId:<id>)
+  → Wait 15 s
+  → Puxar Mensagem Buffer Ticket (Redis GET da lista)
+  → Última mensagem é a última recebida?
+       não → NoOp (outra execução mais nova vai consolidar)
+       sim → Check lock (Redis GET lock:ticket:<id>) → Lock existe?
+              sim → NoOp (turno já em processamento)
+              não → Set Lock (TTL 30 s) → Apaga Buffer Ticket
+                     → Consolidar Mensagens (dedup, junta com \n, anexa [IMAGEM: tipo] + legenda)
+                     → Mensagem (texto único do turno; daí em diante, Carregar Contexto)
+```
+
+Nó a nó, com o que cada um garante:
+
+| Nó | Tipo | O que faz | Peça do framework |
+| --- | --- | --- | --- |
+| Webhook | Webhook | Recebe o evento do DeskRio e responde imediatamente | Entrada, passo 1 (receber) |
+| É texto? / Audio Permite / Permite Image? | IF em cascata sobre `mediaType` | Roteia por tipo: chat, audio, image. Qualquer outro tipo (figurinha, documento, localização) hoje cai fora sem resposta | Passo 3 (normalizar por tipo) |
+| Texto1 | Set | Extrai pergunta, nome e ticket do corpo | Normalização de texto |
+| Tem Url? | Code | Resolve a URL do áudio em quatro fontes, na ordem: lastMediaMessage, lastMessage, mediaUrl, messageJson | M2 |
+| Tem áudio? | IF | Sem URL válida vai para o fallback | M2 |
+| Baixando Media → Code (.oga→.ogg) → Áudio em base64 | HTTP + Code | Baixa o binário, corrige a extensão, detecta o formato real pelos bytes (ogg, wav, flac, m4a, webm, mp3) e converte em base64 | M2 |
+| Transcrever áudio - OpenRouter | HTTP | POST em `/audio/transcriptions`, modelo gpt-4o-transcribe, idioma pt; devolve `text`. Substituiu a Azure em 08/10 | M2; único LLM do áudio |
+| Fallback audio / Fallback imagem | HTTP (DeskRio ia-messages/send) | Responde ao cliente pedindo para reenviar quando a mídia não pôde ser carregada | Regra "resposta para tipo não suportado" |
+| Code in JavaScript1 (resolve imagem) → Tem imagem? → Baixar Imagem → Imagem em base64 | Code + IF + HTTP + Code | Mesmo esquema do áudio; se o download falhar, usa a URL original ou o thumbnail em base64 | M3 |
+| Transcrever Imagem/Video | HTTP (OpenRouter, modelo de visão, JSON strict) | Classifica a imagem (comprovante, documento, carteirinha, print, outro) e descreve o conteúdo útil, sem dado pessoal. **Prompt por cliente** | M3; único LLM da imagem |
+| Filtra webhook | Set | Normaliza tudo em um objeto só: `message`, `Audiomessage`, `imagem` ("\[IMAGEM: tipo\] descrição"), `legenda`, `Nome`, `telefone`, `Ticketid`, `saudacao` por horário | Contrato de saída da mídia |
+| Criando Buffer ticket | Redis push | Empilha a mensagem na lista do ticket | B3 |
+| Wait | Wait 15 s | Janela do buffer | B3 (janela) |
+| Puxar Mensagem Buffer Ticket | Redis get | Lê a lista inteira | B3 |
+| Última mensagem é a última recebida? | IF | Só a execução da última mensagem segue; as outras morrem. É o que faz a janela ser deslizante | B3 (deslizante) |
+| Check lock / Lock existe? / Set Lock | Redis get + IF + set com TTL 30 s | Trava por conversa: uma execução por ticket por vez | Passo 5 (trava) |
+| Apaga Buffer Ticket | Redis delete | Limpa a lista depois de assumir o turno | B3 |
+| Consolidar Mensagens | Code (v5) | Junta as mensagens, remove duplicatas consecutivas, anexa a imagem só se for real ("\[IMAGEM:") e a legenda só se tiver conteúdo; devolve um item | Passo 4 (buffer) |
+| Mensagem | Set | O texto único do turno. Fim do bloco de Entrada | Saída do bloco |
+
+O que é igual em todo cliente: todos os nós e a ordem. O que muda por cliente: o prompt de leitura de imagem e vídeo (categorias e o que descrever dependem do negócio), o prompt ou modelo de transcrição de áudio se o público pedir, os 15 s da janela e os 30 s da trava, a credencial do DeskRio e o fuso da saudação. São os parâmetros do bloco de Entrada e ficam no README dele.
+
+O que o framework pede e o fluxo padrão ainda não tem, para entrar na próxima versão do padrão: deduplicação pelo id da mensagem do provedor (passo 2); resposta para tipo não suportado (figurinha, documento, localização, contato), que hoje cai no vazio; teto máximo de espera do buffer, além da janela de 15 s; marca de origem do texto (digitado, transcrito, lido de imagem) carregada até o extrator; liberação explícita da trava no fim do turno, em vez de depender só do TTL; e o Carregar Contexto como nó próprio depois de "Mensagem".
+
+**Blocos do fluxo.** Depois da entrada, o fluxo é dividido em um bloco por etapa, na ordem do turno:
+
+| Bloco | Contém | Entra | Sai |
+| --- | --- | --- | --- |
+| Entrada | Webhook, erro, tipo de mídia, filtro, buffer, nó de mensagem, Carregar Contexto | Evento do DeskRio | Envelope de contexto |
+| Interpretar | Chamada do extrator, validação de schema, conferência de evidência | Envelope | Saída estruturada validada |
+| Decisão | Função de decisão (um nó de código só) | Saída validada + estado | Conduta e próximo bloco |
+| Investigar | Consultas, RAG, APIs | Conduta que pede fato | Evidência com fonte |
+| Resolver | Execução de ação, redator, verificador | Conduta + evidência + persona | Texto aprovado |
+| Esclarecer | Pergunta mínima, gravação da pendência | Conduta de lacuna | Pergunta aberta registrada |
+| Transferir e fechar | Pacote de handoff, integração DeskRio, encerramento | Gatilho TR ou fim | Conversa entregue ou fechada |
+| Saída | Envio em bolhas, outbox, gravação da fala do agente com a pergunta aberta, registro do turno | Texto aprovado | Mensagem no canal; evento gravado |
+
+**Post-it obrigatório por bloco.** No quadro, cada bloco tem uma nota colada. Embaixo da nota, no repositório, fica o README do bloco, em `docs/blocks/<bloco>.md`. Nenhum bloco é construído sem o README preenchido, e o agente de código lê o README antes de tocar no bloco.
+
+```markdown
+# Bloco: <nome>
+
+Papel: <o que este bloco faz, em uma frase>
+Entra: <o que recebe, com o nome do contrato>
+Sai: <o que entrega, com o nome do contrato>
+Nós ou módulos: <lista, na ordem>
+Usa LLM: <não | sim: qual modelo, qual prompt, onde o prompt está versionado>
+Parâmetros por cliente: <o que muda de cliente para cliente, ex.: prompt de transcrição>
+Depende de: <blocos ou dados que precisam existir antes>
+Regras: <o que este bloco nunca faz>
+Erros previstos: <o que pode falhar e a conduta>
+Testes: <suíte que cobre o bloco>
+Status: <desenhado | em construção | pronto>
+```
+
+O post-it no quadro traz só as três primeiras linhas (papel, entra, sai) e o link para o README.
+
+**Estrutura do projeto.** Definida no mesmo passo, antes do código. Para serviço próprio, a árvore é a de "Setup do repositório", com `src/` espelhando os blocos. Para n8n, o repositório guarda o JSON exportado de cada fluxo em `flows/`, os prompts em `prompts/` e os nós de código em `src/`, para que a suíte de erros rode fora do n8n.
+
+Por que nessa ordem: o escopo vem antes das skills porque decide qual quadro e quais skills de modelo entram; as skills vêm antes dos questionamentos porque o `/grill-me` é uma delas; os questionamentos vêm antes das pastas porque é deles que sai o vocabulário e o que cada pasta vai conter; o desenho vem por último porque só dá para escolher peça quando se sabe onde mora cada dado.
+
+Alinhamento com o setup do Matt: o `/setup-matt-pocock-skills` pergunta o issue tracker, os rótulos de triagem e o layout dos documentos de domínio. Responda com arquivos locais (ou o tracker do projeto) e com `CONTEXT.md` como documento de vocabulário. O `CONTEXT.md` é o arquivo de linguagem de domínio do setup do Matt e passa a ser o único glossário do projeto; onde algum trecho antigo citar o glossário, o arquivo é o `CONTEXT.md`.
+
+### Detalhe de cada passo: entradas e saídas
+
+A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, mantida para referência. Correspondência: 0.1 antigo = 0.1, 0.3 e 0.5 novos; 0.2 = 0.5; 0.3 = 0.2 e 0.4; 0.4 = 0.6; 0.5 = 0.7; 0.6 = 0.8; 0.7 = 0.9; 0.8 = 0.10.
+
+| Passo | Quem faz | Entrada | Saída | Onde fica |
+| --- | --- | --- | --- | --- |
+| 0.1 Criar o repositório e instalar | Matheus mais agente de código | Nome do cliente | Repositório com a estrutura de pastas; skills do Matt instaladas; `/setup-matt-pocock-skills` rodado; `CLAUDE.md` com o bloco de skills | Repositório |
+| 0.2 Carregar o framework | Agente de código | Esta página exportada como Markdown | `docs/FRAMEWORK.md` e referência no `CLAUDE.md` | `docs/` |
+| 0.3 Descoberta | Matheus com o cliente, usando `/grill-me` | Reunião, documentos, acessos | Respostas das seis dimensões (A a F), classificadas como observada, informada, hipótese ou pendente; `PRODUCT.md` v0 | `PRODUCT.md`, `docs/discovery/` |
+| 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de intenções e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/quality/gold/` |
+| 0.5 Desenhar | Agente desenha, Matheus corrige | Template do quadro (seis colunas mais faixas) e as saídas de 0.3 e 0.4 | Quadro preenchido: uma peça por coluna com hipótese e métrica, modelo por papel, onde roda, segurança por coluna, setas com ponto de autorização | `docs/architecture/diagrams/` (fonte editável) e imagem na página do cliente |
+| 0.6 Registrar | Agente | Quadro aprovado | Um ADR por escolha material; `docs/policies/`; plano por fases com critério de aceite | `docs/architecture/decisions/`, `docs/plans/` |
+| 0.7 Gold set v0 e suíte de segurança | Matheus rotula, agente escreve os arquivos | Conversas de 0.4 | 30 a 50 casos rotulados por etapa; os casos obrigatórios da suíte de segurança (seção de evals) | `docs/quality/`, `tests/error_suite/` |
+| 0.8 Gate | Matheus mais revisor de segurança | Tudo acima | Aceite registrado, ou lista do que falta | `docs/plans/gate-0.md` |
+
+### O prompt que pede o desenho (passo 0.7)
+
+```txt
+Desenhe a arquitetura deste agente no quadro do framework.
+
+O quadro tem seis colunas fixas, nesta ordem: 0 Entrada, 1 Interpretar, 2 Investigar,
+3 Resolver, 4 Esclarecer, 5 Transferir. Embaixo, quatro faixas: Controle, Modelos por papel,
+Onde roda, Segurança. Em cima, a faixa do cliente. Não invente colunas.
+
+Use docs/discovery/ e docs/sources/ como fonte. Para cada coluna:
+- escolha UMA peça do catálogo (códigos N, I, INV, RES, ESC, TR) e diga por que ela e não as vizinhas;
+- escreva a hipótese e a métrica com alvo que a confirma;
+- indique o modelo candidato e o concorrente, ou "só código";
+- liste os controles de segurança da coluna (Matriz, seção K) e o risco ASI que ela enfrenta.
+Para cada seta entre colunas, escreva onde a autorização acontece.
+Marque as peças descartadas com o motivo.
+
+Entregue: (1) o arquivo .excalidraw.json em docs/architecture/diagrams/, (2) uma tabela em
+docs/architecture/canvas.md com as mesmas escolhas, (3) a lista de perguntas que você não
+conseguiu responder com o material disponível. Não preencha lacunas com suposição.
+```
+
+O que Matheus faz com o resultado: abre o quadro, move as caixas, corrige e devolve ao agente com as mudanças. Só depois do aceite do quadro começa o passo 0.6.
+
+### O template do quadro
+
+O template está anexado no início desta seção. Ele é copiado para cada projeto e nunca editado no original: quando o template mudar, a nova versão substitui o anexo e a data é atualizada.
+
+## Ordem
+
+1. **Instalar skills e setup.** Repositório criado, skills instaladas, `/setup-matt-pocock-skills` rodado, arquivos de governo no lugar. Passo a passo em "Setup do repositório".
+2. **Descoberta com o cliente.** Seis dimensões: negócio e objetivo; público e conversas; processo de atendimento; conhecimento e fontes; risco e restrições; qualidade e indicadores. Cada informação é classificada como observada, informada e aprovada, hipótese ou pendente.
+3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de intenções, o glossário e os primeiros casos de teste.
+4. **Desenhar a arquitetura.** No quadro: onde o agente roda, a entrada (mídia e buffer), uma peça por etapa, um modelo por papel e a ferramenta de observabilidade. Cada escolha registrada como hipótese, com ADR das escolhas materiais.
+5. **Registrar.** `PRODUCT.md`, `CONTEXT.md`, políticas e plano por fases preenchidos com o que os passos anteriores produziram.
+6. **Gold set v0.** De 30 a 50 conversas rotuladas antes do primeiro prompt.
+7. **Gate.** Revisão do canvas, dos limites de autoridade e do plano de avaliação.
+
+As faixas de 50 a 100 e de 30 a 50 são pontos de partida; ajuste pelo volume e pela variedade do cliente.
+
+## Roteiro de descoberta com o cliente
+
+A descoberta deve produzir respostas verificáveis em sete dimensões. Ausência de informação não é preenchida com suposição: registre a lacuna, quem pode resolvê-la e se ela bloqueia a arquitetura.
+
+### A. Negócio e objetivo
+
+- Que problema o agente deve resolver?
+- Quais resultados o cliente considera sucesso?
+- Que tarefas são informativas, consultivas, transacionais ou de suporte?
+- O agente deve orientar, consultar sistemas, executar operações ou combinar essas funções?
+- O que está explicitamente fora do escopo?
+
+### B. Público e conversas
+
+- Quem conversa com o agente: consumidor, colaborador, parceiro, prestador ou mais de um perfil?
+- Quais são os níveis de familiaridade com o assunto?
+- Que vocabulário, abreviações, erros de digitação e referências aparecem?
+- As pessoas respondem a perguntas anteriores, mudam de assunto, corrigem dados ou enviam várias intenções na mesma mensagem?
+- Existem conversas com mais de um participante?
+- Quais idiomas, canais e formatos são usados?
+
+### C. Processo de atendimento
+
+- Como o atendimento é conduzido hoje?
+- Quais etapas são obrigatórias e quais são exceções?
+- Que dados precisam ser conhecidos para avançar?
+- O que pode ser resolvido pelo próprio agente?
+- Em que momento um humano assume?
+- O que deve acontecer depois da transferência?
+- O caso pode ser retomado pelo agente após a intervenção humana?
+
+### D. Conhecimento e fontes
+
+- Quais são as fontes oficiais: documentos, FAQ, procedimentos, catálogo, banco, CRM, ERP, APIs ou sistemas externos?
+- Qual fonte tem autoridade para cada tipo de fato?
+- Há informações dinâmicas, com validade temporal?
+- Como tratar divergência entre documentos e sistemas?
+- Quem aprova, atualiza e mantém cada fonte?
+- Que informações são públicas, internas, sensíveis ou restritas por usuário ou tenant?
+
+### E. Risco, operação e restrições
+
+- Qual é o impacto de uma interpretação errada?
+- Que ações podem gerar efeitos externos ou irreversíveis?
+- Quais ações exigem aprovação humana?
+- Há requisitos de auditoria, privacidade, retenção e segurança?
+- Quais são os limites de latência, custo, volume e disponibilidade?
+- Quais sistemas precisam ser integrados?
+
+### F. Qualidade e indicadores
+
+- O que significa uma interpretação correta?
+- O que significa uma investigação suficiente?
+- Como será reconhecida uma solução bem-sucedida?
+- Quando uma pergunta de esclarecimento é considerada útil?
+- O que configura uma transferência correta?
+- Quais métricas são impeditivas para a entrada em produção?
+
+### G. Canal, horário e regras externas
+
+- A conexão do WhatsApp é API oficial ou espelhamento?
+- Qual é o horário em que há gente para assumir, por dia da semana, e quais são os feriados?
+- Quanto tempo a equipe leva para responder depois de uma transferência?
+- O cliente é regulado pelo Executivo federal ou oferece serviço financeiro, de pagamento ou de crédito?
+- Por quanto tempo cada tipo de dado da conversa pode ser guardado, e quem pede a eliminação?
+- Quando o cliente volta dias depois, o que ainda vale da conversa anterior?
+
+As respostas viram a seção abaixo, preenchida em `docs/conversation/canal.yaml`.
+
+## Canal e regras externas — decisões obrigatórias da Etapa 0
+
+Seis decisões que nenhum prompt resolve. Cada uma vira dado em `docs/conversation/canal.yaml` e no calendário operacional; o código lê, o modelo recebe o fato pronto pelo Carregar Contexto. Sem elas o gate não fecha.
+
+### 1. Conexão: API oficial ou espelhamento
+
+| Aspecto | API oficial (WhatsApp Business Platform, Cloud API) | Espelhamento (número conectado por QR, como o WhatsApp Web) |
+| --- | --- | --- |
+| Janela de 24 horas | Vale. Abre e reinicia a cada mensagem do cliente; fora dela, só template aprovado | Não existe janela técnica, mas mensagem proativa em volume arrisca o bloqueio do número |
+| Mensagem que a empresa inicia | Só template aprovado (utility ou marketing), cobrado por mensagem | Texto livre, sem garantia de entrega; volume baixo e opção de sair |
+| Custo | Desde 1/10/2026 a resposta livre dentro da janela e o utility dentro da janela também são cobrados por mensagem | Sem tarifa da Meta; o custo é o risco do número |
+| Política de IA da Meta (15/01/2026) | Proíbe assistente de IA de uso geral; bot que serve a uma função do negócio é permitido | O framework aplica a mesma regra: o agente só fala do negócio |
+| Estabilidade | Suportada pela Meta | Pode cair ou ser banido; exige plano de contingência |
+| Quando usar | Padrão: cliente com volume, com mensagens proativas ou de setor regulado | Cliente pequeno, só receptivo, com o risco aceito por escrito |
+
+A escolha vira ADR. Espelhamento só entra com o aceite do risco assinado pelo cliente.
+
+### 2. Horário humano e janela de 24 horas
+
+O caso que quebra o atendimento: equipe de segunda a sexta, das 7h às 17h. O cliente escreve na sexta às 16h50, o agente não resolve e transfere. A equipe volta na segunda às 7h, 62 horas depois. Na API oficial a janela fechou no sábado às 16h50, e na segunda a equipe só consegue escrever por template.
+
+Regra: em toda transferência o código calcula dois fatos e os grava no pacote de handoff:
+
+- `janela_expira_em`: última mensagem do cliente mais 24 horas
+- `proximo_atendimento_humano`: vindo do calendário operacional
+
+Com eles, a transferência segue a tabela:
+
+| Situação na transferência | O agente diz | O sistema faz |
+| --- | --- | --- |
+| Há gente agora | Que está passando para a equipe e que alguém responde em instantes | Fila com prioridade; alerta se o aceite passar do prazo |
+| Fora do horário, e a equipe volta antes de a janela fechar | O dia e a hora do retorno, vindos do calendário | Fila com o pacote de handoff pronto |
+| Fora do horário, e a janela fecha antes do retorno (API oficial) | O dia e a hora do retorno, e que a equipe vai mandar uma mensagem; pede para responder a ela | Agenda o template de retomada para a abertura do expediente; a resposta do cliente reabre a janela e o humano assume |
+| Mesmo caso, em espelhamento | O dia e a hora do retorno | A equipe retoma por texto livre na abertura, sem envio em massa |
+| Cliente regulado (Decreto 13.135/2026) | Que está passando para uma pessoa | Humano em tempo real no canal das 8h às 20h, sete dias; o calendário do cliente não pode cobrir menos que isso |
+
+Template de retomada: um por cliente, aprovado na Etapa 0, categoria utility, sem oferta comercial, com o assunto e um botão de resposta. Exemplo: "Olá, \{nome\}. Aqui é a equipe da \{empresa\}, retomando seu atendimento sobre \{assunto\}. Pode responder esta mensagem para continuarmos?"
+
+### 3. Encerramento
+
+- Quem encerra: o agente depois da confirmação do cliente, o tempo esgotado (uma retomada só, depois encerra) ou o humano.
+- Encerrar nunca é beco sem saída: a última mensagem diz como voltar e que dá para falar com uma pessoa.
+- Ao encerrar, pendência aberta vira registro e o estado conversacional passa para `encerrado`.
+
+### 4. Expiração do estado — quando o cliente volta dias depois
+
+| Tempo desde a última mensagem | O que acontece |
+| --- | --- |
+| Até `retoma_ate_horas` (padrão 24 h) | Retoma do ponto, sem reapresentação |
+| Até `oferece_pendencia_ate_dias` (padrão 7 dias) | Estado expirado; a pendência é oferecida, não assumida: "Da última vez ficou pendente X. Ainda é isso?" |
+| Depois disso | Conversa nova; o histórico fica só para consulta e dado confirmado antigo é reconfirmado antes de qualquer ação |
+
+### 5. Identidade de IA, acesso a humano e escopo — regras fixas do core
+
+- O agente diz que é assistente virtual na primeira mensagem de toda conversa nova e confirma sempre que perguntado. É regra do core; a frase exata é persona. Na União Europeia isso é obrigação do AI Act (art. 50) desde 2/8/2026; no framework vale para todo cliente.
+- Pedido de humano é atendido em qualquer ponto, sem exigir motivo, documento ou repetição da demanda. Fora do horário, vale a tabela do item 2.
+- Cliente regulado pelo Executivo federal, ou que oferece serviço financeiro, de pagamento ou de crédito (Decreto 13.135/2026, em vigor desde 2/11/2026): a IA pode fazer triagem, distribuição e resolução desde que haja opção de pessoa em tempo real; humano no canal eletrônico das 8h às 20h, sete dias; no máximo cinco níveis; opção de humano e de cancelamento em todos os níveis; nenhuma publicidade no atendimento. Para esse cliente, o primeiro pedido de humano transfere na hora, e o desenho é revisado contra o decreto antes do gate.
+- Escopo do negócio (política da Meta de 15/01/2026): o agente responde só sobre o negócio do cliente. Pergunta geral fora do domínio recebe recusa curta e volta ao assunto.
+
+### 6. Retenção e eliminação
+
+Prazo por tipo de dado, combinado com o cliente e registrado no mapa de dados. O detalhe está em "Retenção e eliminação (LGPD)", na seção de segurança.
+
+### O arquivo
+
+```yaml
+# docs/conversation/canal.yaml
+conexao: api_oficial            # api_oficial | espelhamento
+janela_horas: 24
+template_retomada: retomada_atendimento_v1
+setor_regulado: false           # true aplica o Decreto 13.135/2026
+expiracao_estado:
+  retoma_ate_horas: 24
+  oferece_pendencia_ate_dias: 7
+inatividade:
+  retomada_apos_min: 30
+  encerra_apos_min: 120
+retencao_dias:
+  historico_bruto: 365
+  conteudo_no_trace: 30
+  estado: 90
+```
+
+Os números são ponto de partida; o cliente decide, e o valor decidido fica no arquivo.
+
+## Artefatos produzidos na descoberta
+
+1. **Agent Brief:** objetivo, público, tarefas, canais, limites e indicadores.
+2. **Conversation Map:** tipos de conversa, etapas, transições, exceções e handoffs.
+3. **Business Domain Profile:** conceitos, entidades, serviços, regras e vocabulário do negócio.
+4. **Audience & Conversation Profile:** padrões linguísticos observados, de preferência em conversas autorizadas e anonimizadas.
+5. **Knowledge & Source Map:** fontes, autoridade, dono, atualização, acesso e conflitos (o mapa de dados abaixo).
+6. **Risk & Authority Matrix:** riscos, ações, permissões, aprovações e responsabilidade humana.
+7. **Capability Selection Matrix:** alternativas consideradas para cada uma das cinco capacidades.
+8. **Evaluation Plan:** tarefas, casos, métricas, slices, limites e conjuntos de avaliação.
+
+## Ficha por capacidade
+
+Desenhe primeiro as responsabilidades, depois a tecnologia. Para cada capacidade, preencha:
+
+| Campo | Pergunta |
+| --- | --- |
+| Objetivo | Que resultado esta capacidade precisa produzir? |
+| Entrada | Que dados e contexto ela recebe? |
+| Saída | Qual contrato entrega à próxima capacidade? |
+| Autoridade | O que pode propor, decidir ou executar? |
+| Alternativas | Quais padrões técnicos atendem a este problema? |
+| Critérios | Qual precisão, risco, latência, custo e manutenção são aceitáveis? |
+| Dependências | Que fontes, estados, ferramentas e capacidades anteriores utiliza? |
+| Falhas | Como detectamos erro, incerteza, ausência de fonte ou indisponibilidade? |
+| Avaliação | Como medimos esta capacidade isoladamente e na trajetória completa? |
+| Tecnologia | Quais bibliotecas ou providers podem implementar a opção selecionada? |
+| Decisão | Por que esta alternativa foi escolhida e quais foram descartadas? |
+
+## Mapa de dados
+
+Uma linha por fonte. Sem este mapa não dá para escolher a peça de Investigar nem definir o que o extrator precisa reconhecer.
+
+| Campo | Pergunta |
+| --- | --- |
+| Fonte | Qual documento, banco, API, planilha ou sistema? |
+| Tipo de fato | Que perguntas ela responde (preço, agenda, regra, cadastro)? |
+| Autoridade | Ela é a fonte oficial desse fato? Quem vence em caso de divergência? |
+| Dono | Quem aprova e atualiza? |
+| Atualização | Com que frequência muda e tem validade? |
+| Acesso | Como se consulta, com que permissão e por tenant? |
+| Sensibilidade | Público, interno, pessoal ou restrito? |
+| Tamanho e formato | Quantas páginas ou registros; texto, tabela, estruturado? |
+| Status | Observada, informada e aprovada, hipótese ou pendente |
+
+Das conversas reais saem três coisas: a lista de intenções e atos que de fato aparecem, os termos do `CONTEXT.md` e os primeiros casos do gold set.
+
+## Classe de risco do agente
+
+Primeiro passo do desenho, antes de escolher qualquer peça. A classe de risco define o tamanho de tudo que vem depois: onde o agente roda, quanto de observabilidade, quanto de eval, que guardrails e que rollout. Ela mede o estrago que um erro do agente pode causar, não o tamanho do cliente. A classe fica registrada no canvas, numa faixa própria, junto com as dificuldades previstas.
+
+O canvas é feito no Excalidraw (padrão, arquivo no repositório) ou no Figma ou FigJam, quando o desenho for apresentado ao cliente. A ferramenta muda; o conteúdo do quadro é o mesmo.
+
+### Critérios
+
+| Critério | Baixo | Moderado | Alto |
+| --- | --- | --- | --- |
+| Volume | Até cerca de 1.000 conversas por mês | De 1.000 a 20.000 | Acima de 20.000 |
+| Etapas com LLM | 1 ou 2 | 3 ou 4 | 5 ou mais, ou multiagente |
+| Ações | Só leitura e transferência | Escrita reversível | Escrita irreversível ou financeira |
+| Integrações | Nenhuma ou uma | Duas ou três | Quatro ou mais |
+| Dado | Sem dado pessoal relevante | Dado pessoal comum | Dado sensível (saúde, financeiro) |
+| Autonomia | N0 a N1 | N1 a N2 | N2 a N3 |
+
+Regra: a classe é a do critério mais alto. Um único critério de risco alto faz o agente de risco alto.
+
+### O que cada classe exige
+
+| Item | Baixo | Moderado | Alto |
+| --- | --- | --- | --- |
+| Onde roda | n8n no droplet ou o menor tamanho da plataforma gerenciada | Plataforma gerenciada (App Platform, Container Apps ou ECS) | Plataforma gerenciada com mais de uma réplica e staging dedicado |
+| Banco | Supabase ou Postgres do runtime | Postgres gerenciado do runtime | Postgres gerenciado com alta disponibilidade |
+| Observabilidade | Langfuse Cloud Hobby | Langfuse Cloud Core ou self-host | Langfuse self-host + Grafana com OpenLIT |
+| Evals | Gold set v0 e suíte de erros | • simulação de cenários e A/B | • avaliação online com juiz e red team (promptfoo) |
+| Guardrails | Código + filtro de dado pessoal | • verificador de saída por modelo | • classificador gerenciado (Content Safety ou Bedrock Guardrails) e humano no circuito |
+| Rollout | Shadow curto, depois total | Shadow e canary | Shadow, canary por porcentagem e expansão |
+| Segurança | Matriz A a J e suite SEC | • modelagem de ameaças | • revisão em sessão separada e red team antes do go-live |
+
+Ver "Observabilidade por classe de risco e custo" em Monitoramento.
+
+### Dificuldades previstas
+
+Toda dificuldade vira caixa na faixa de classe de risco, com dono e mitigação. As mais comuns:
+
+- Integração do cliente instável, lenta ou sem API.
+- Dado de origem sujo ou desatualizado.
+- Regra de negócio ambígua ou que muda sem aviso.
+- Pico de volume (campanha, segunda-feira de manhã).
+- Áudio, imagem ou documento como entrada principal.
+- Ação sem desfazer no sistema do cliente.
+
+## Canvas
+
+O canvas é um quadro com uma coluna de entrada, cinco colunas de etapa, uma faixa do cliente em cima e, embaixo, as faixas de controle, de modelos por papel e de onde o agente roda. As peças são caixas soltas e cada coluna tem um espaço "peça escolhida" no topo. Desenhar antes de construir é o que mostra o comportamento do fluxo: por onde a mensagem entra, como o estado volta para o Interpretar e onde cada decisão é tomada.
+
+Cada caixa escolhida carrega cinco campos:
+
+| Campo | Pergunta |
+| --- | --- |
+| Peça | Qual padrão foi escolhido (ex.: I8, INV4, RES4)? |
+| Modelo | Qual modelo roda esta peça, e qual foi o candidato comparado? (vazio quando a peça é só código) |
+| Hipótese | Por que achamos que serve para este cliente? |
+| Métrica e alvo | Que número confirma ou derruba a hipótese? |
+| Contrato | O que entra e o que sai, com versão? |
+| ADR | Onde estão a decisão e as alternativas descartadas? |
+
+Como montar:
+
+1. Duplique o quadro e renomeie para o cliente.
+2. Preencha a faixa do cliente com o que a descoberta trouxe.
+3. Em cada coluna, mova uma caixa para "peça escolhida", usando a matriz de montagem como primeira aposta.
+4. Escreva hipótese e métrica embaixo de cada coluna.
+5. Confira os encaixes obrigatórios entre colunas.
+6. Preencha a faixa de segurança: em cada coluna, os controles que a peça escolhida exige e a seção da Matriz que ela ativa; em cada seta, onde a autorização acontece. Seta sem ponto de autorização não entra no plano.
+7. Desenhe as setas reais: retornos, transferências que saem de qualquer etapa, pausas e retomadas.
+8. Marque as caixas descartadas com o motivo; elas viram as alternativas do ADR.
+9. Salve o arquivo-fonte em `docs/architecture/diagrams/canvas-agente.excalidraw.json` e faça o commit. O Git é o lugar oficial do desenho; a página do cliente no Notion recebe só um link para o arquivo no GitHub e, se quiser, uma imagem exportada do Excalidraw.
+
+### Regra do arquivo do quadro
+
+- O quadro é sempre o JSON do Excalidraw, salvo como `.excalidraw.json`, nunca SVG, PNG ou outro formato gerado. SVG não é editável e não é quadro.
+- O agente de código que gera o quadro escreve o JSON no formato do Excalidraw (`type: "excalidraw"`, `version: 2`, lista de `elements` com retângulos, textos, setas e notas) e salva como `.excalidraw.json`. A extensão Excalidraw do VS Code (`pomdtr.excalidraw-editor`) abre esse arquivo como quadro editável, e o mesmo arquivo serve no Notion e em [excalidraw.com](http://excalidraw.com). Um nome só para todo lugar. Fora do VS Code, abre em [excalidraw.com](http://excalidraw.com) pelo menu Abrir.
+- O quadro de todo agente fica obrigatoriamente versionado no GitHub, em `docs/architecture/diagrams/`, desde o primeiro commit. Mudou a arquitetura, mudou o arquivo, no mesmo commit do ADR.
+- O Notion guarda o template e links para os quadros dos clientes no GitHub.
+- Gate da Etapa 0 não fecha sem o arquivo no repositório.
+
+## Legenda do canvas
+
+A letra diz a etapa; o número é só a posição no catálogo.
+
+### Prefixos
+
+| Prefixo | Significa | Etapa |
+| --- | --- | --- |
+| N | Nível do extrator (quanto ele devolve) | Interpretar |
+| I | Padrão de execução do extrator (como ele roda) | Interpretar |
+| INV | Peça de investigação | Investigar |
+| RES | Peça de resolução | Resolver |
+| ESC | Peça de esclarecimento | Esclarecer |
+| TR | Peça de transferência | Transferir |
+
+### Cada caixa do quadro
+
+| Código | O que é |
+| --- | --- |
+| N1 | Classificador: devolve só ato e intenção de uma lista fechada |
+| N2 | Comandos e campos: devolve também os dados coletados e as correções |
+| N3 | Interpretação completa: N2 mais referências, ambiguidades e evidência por item |
+| I8 | Incremental: a cada turno decide, por campo, manter, atualizar ou remover |
+| I3 | Seletor mais extrator: um passo diz o que mudou, outro extrai só isso |
+| INV1 | Consulta direta a banco ou API |
+| Base inteira no contexto | Sem busca: a base de conhecimento toda vai no prompt |
+| INV4 | Busca híbrida (palavra exata mais semântica) com reordenação dos resultados |
+| INV10 | GraphRAG: busca por grafo de entidades e relações |
+| INV7 | Agentic RAG: o modelo decide as buscas em sequência |
+| RES3 | Regra ou tabela em código; o LLM só redige |
+| RES4 | Fluxo fixo com LLM em pontos específicos |
+| RES2 | Gera a resposta e depois verifica |
+| RES5 | Agente com ferramentas, com limite de passos |
+| RES8 | Execução de ação no sistema, com validação e confirmação |
+| ESC1 | Pergunta pelo campo que falta |
+| ESC2 | Pergunta quando a fala é ambígua |
+| ESC3 | Entre várias lacunas, pergunta a que destrava mais |
+| ESC4 | Pede confirmação antes de agir |
+| ESC5 | Reformula quando a resposta não encaixou |
+| TR1 | Transferência por regra fixa |
+| TR2 | Transferência por sinal na fala, com trava em código |
+| TR3 | Pausa para humano e retoma do mesmo ponto |
+| TR4 | Roteamento por fila ou setor |
+| Fechar conversa | Encerra com resposta entregue e estado salvo |
+
+O quadro mostra só as peças mais usadas. O catálogo completo (I1 a I9, INV1 a INV12, RES1 a RES8, ESC1 a ESC6, TR1 a TR6) está dentro de cada etapa deste documento.
+
+## Repositório
+
+| Arquivo | Pergunta que responde | Quando muda |
+| --- | --- | --- |
+| `CLAUDE.md` | Como trabalhar neste projeto: comandos, convenções, limites, índice das fontes de verdade | A cada regra ou limite novo; fica curto e aponta para os outros |
+| `AGENTS.md` | Mesmas regras, neutras, para outros agentes de código | Junto com o `CLAUDE.md` |
+| `PRODUCT.md` | O que o agente faz, para quem, o que está fora do escopo, como se mede sucesso | Quando escopo ou critério de aceite muda |
+| `CONTEXT.md` | O que cada termo do cliente significa, apelidos e distinções | A cada termo novo visto em conversa real |
+| `docs/architecture/decisions/` | Por que cada peça foi escolhida (ADR) | A cada troca de peça |
+| `docs/policies/` | Regras, permissões, limites, privacidade | Quando a regra do negócio muda |
+| `docs/quality/` | Gold set, regressão, holdout, resultados e gates | A cada rodada de avaliação |
+| `docs/plans/handoff.md` | Onde o trabalho parou e o que vem depois | Ao fim de cada sessão |
+| `requirements.txt` | Dependências Python com versão fixa | Só existe se houver Python |
+
+O `CONTEXT.md` é também a fonte do bloco de domínio que entra no contexto do extrator. Glossário pobre vira interpretação pobre.
+
+## Setup do repositório: skills e setup do Matt Pocock
+
+O método de trabalho vem do conjunto "Skills for Real Engineers", do Matt Pocock ([mattpocock/skills](https://github.com/mattpocock/skills)), o mesmo usado no AI Coding Crash Course. O repositório [AI-Skills-for-Real-Engineeres](https://github.com/mathpr9-code/AI-Skills-for-Real-Engineeres) é o fork dos exercícios desse curso; nele a pasta `.agents/skills` aparece vazia no branch principal (consulta em 11/11/2026), então as skills entram pela instalação abaixo.
+
+1. **Criar o repositório do agente** com a estrutura de pastas desta seção.
+2. **Instalar as skills.** Escolha um caminho, não os dois, para não duplicar:
+
+```bash
+# Claude Code, como plugin (atualiza sozinho)
+claude plugins install mattpocock-skills
+
+# Qualquer agente, como arquivos editáveis no repositório
+npx skills@latest add mattpocock/skills
+```
+
+3. **Rodar ****`/setup-matt-pocock-skills`** uma vez por repositório. Ele pergunta o issue tracker (GitHub, Linear ou arquivos locais), os rótulos de triagem e o layout dos documentos de domínio, e grava um bloco "Agent skills" no `AGENTS.md`/`CLAUDE.md` e a pasta `docs/agents/`.
+4. **Usar na descoberta e no plano:** `/grill-me` ou `/grill-with-docs` para testar pressupostos e exceções até fechar cada decisão; `/handoff` ao fim de cada sessão.
+5. **Adicionar as skills próprias do projeto** em `.claude/skills/NOME/SKILL.md`: `agent-project-bootstrap`, `plan-project`, `context-pruning` e `pre-deploy-check` (roda a suíte de erros antes de publicar).
+6. **Se houver Python:** `requirements.txt` com versões fixas.
+
+O `CONTEXT.md` é o arquivo de linguagem de domínio do setup do Matt e o único glossário do projeto. Aponte o layout de documentos de domínio do setup para ele.
+
+Estrutura mínima:
+
+```txt
+projeto/
+├── CLAUDE.md
+├── AGENTS.md
+├── PRODUCT.md
+├── CONTEXT.md
+├── .env.example
+├── requirements.txt        # só se houver Python
+├── docs/
+│   ├── agents/
+│   ├── architecture/       # diagrams/ e decisions/
+│   ├── policies/
+│   ├── plans/
+│   ├── quality/
+│   └── sources/
+├── .claude/skills/
+├── src/
+└── tests/
+    └── error_suite/        # um arquivo por erro já visto; roda antes de toda publicação
+```
+
+## Checklist de design — fase 5
+
+O design do agente é a Etapa 0. A tabela diz onde cada item de design fica registrado, para que nada fique só na cabeça de quem desenhou.
+
+| Item de design | Onde fica | Artefato |
+| --- | --- | --- |
+| Objetivo | `PRODUCT.md` | Ficha do caso de uso |
+| Regras | `docs/policies/` | Políticas por domínio |
+| Restrições | `PRODUCT.md` (limites) e Matriz de Segurança | Lista do que o agente não faz |
+| Ferramentas | Ficha por capacidade e Tool Registry | Contrato de cada ferramenta |
+| Workflow | Canvas | Quadro com uma peça por coluna |
+| Passos de construção | `docs/plans/` | Plano por fases com critério de aceite |
+| Tratamento de erros | Taxonomia de falhas e falha por ferramenta | Conduta para cada erro previsto |
+| Memória | Mapa de dados e tipos de estado | Onde cada estado mora e por quanto tempo |
+| Gatilhos | Ficha de gatilhos (abaixo) | Lista de tudo que dispara o agente |
+| Prompts | `prompts/` versionados e gestão de prompts | Prompt v0 de cada papel de modelo |
+
+### Ficha de gatilhos
+
+Nem todo agente começa com mensagem do cliente. Todo gatilho é declarado aqui, senão ele não é testado nem monitorado.
+
+| Gatilho | Exemplo | Onde roda | Cuidados obrigatórios |
+| --- | --- | --- | --- |
+| Mensagem recebida (webhook) | Cliente escreve no WhatsApp | Servidor de webhook | Validar origem, deduplicar pelo id do provedor, buffer |
+| Agenda (cron) | Follow-up 24 horas depois do orçamento, lembrete de consulta | Agendador do worker ou job da plataforma | Idempotência por conversa e janela, horário permitido, opt-out |
+| Evento de sistema | Pagamento confirmado, consulta cancelada no ERP | Fila | Ordem e duplicata de eventos, versão de estado esperada |
+| Ação humana | Atendente devolve a conversa ao agente | Painel ou integração DeskRio | Pacote de retorno com o que o humano decidiu |
+| Tempo esgotado | Cliente não respondeu à pergunta aberta | Agendador | Uma retomada só, depois encerra ou transfere |
+
+Mensagem proativa no WhatsApp respeita a janela de atendimento do canal e os templates aprovados. O gatilho que não cabe nessa regra não entra em produção.
+
+## Gate da Etapa 0
+
+Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver uma pessoa, o revisor de segurança é o próprio Matheus em uma sessão separada, com a Matriz aberta e sem o agente de código que escreveu o projeto; a revisão registra data, versão do quadro e cada controle P0 conferido. Sem essa assinatura o gate não fecha.
+
+- [ ] Skills instaladas e `/setup-matt-pocock-skills` rodado
+- [ ] Mapa de dados preenchido, com dono e autoridade por fonte
+- [ ] Conversas reais lidas e anotadas
+- [ ] `PRODUCT.md` e `CONTEXT.md` aprovados
+- [ ] Canvas preenchido, com fonte editável salva
+- [ ] ADR das escolhas materiais
+- [ ] Fontes, regras, permissões e limites registrados
+- [ ] Plano por fases com critério de aceite
+- [ ] Gold set v0 e plano de avaliação por etapa
+- [ ] Ficha do caso de uso com nota de seleção e nível de autonomia
+- [ ] Classe de risco do agente (baixo, moderado ou alto) e dificuldades previstas registradas no canvas
+- [ ] Ficha de gatilhos preenchida (reativos e proativos)
+- [ ] Os nove entregáveis obrigatórios da Etapa 0 existem e foram validados por quem a tabela indica
+- [ ] Teste de mesa feito com no mínimo cinco conversas, e as perguntas de validação do desenho respondidas
+- [ ] Contrato preenchido em `docs/stages/` para cada etapa do plano
+- [ ] Guia de voz v0, calendário operacional e diálogos de amostra aprovados pelo cliente
+- [ ] `canvas-agente.excalidraw.json` e `fluxo-agente.excalidraw.json` no GitHub, em `docs/architecture/diagrams/`
+- [ ] Um README por bloco do fluxo em `docs/blocks/`, e a estrutura do projeto definida
+- [ ] Core e persona separados: nenhuma regra na persona, nenhum tom no core
+- [ ] `canal.yaml` preenchido: API oficial ou espelhamento (com ADR), janela, template de retomada aprovado, encerramento, expiração do estado, retenção e se o cliente é regulado
+- [ ] Identidade de IA na primeira mensagem, acesso a humano sem condição e escopo só do negócio testados (SEC-015 a SEC-017)
+- [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
+- [ ] Pendências e hipóteses com responsável
+- [ ] Suíte de segurança com os casos obrigatórios escritos
+- [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
