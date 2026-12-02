@@ -86,8 +86,9 @@ O framework transforma o problema de um cliente em um agente construído, medido
 3. **O quadro.** Uma coluna de entrada e cinco colunas de etapa (Interpretar, Investigar, Resolver, Esclarecer, Transferir); em cima, a faixa do cliente e do canal e a Decisão em código; embaixo, as faixas de core e persona, canal e regras, classe de risco, segredos e dados, controle, modelos, onde roda e gate. Em cada coluna você escolhe uma peça do catálogo. O fluxo em blocos fica no segundo quadro.
 4. **Cada peça tem por quê e para quê.** O catálogo diz o que a peça resolve, quando escolher, quando não escolher e o que ela exige das outras. A escolha vira hipótese com métrica.
 5. **Os contratos não mudam.** O que cada etapa recebe e entrega é fixo. Por isso dá para trocar o modelo, o tipo de RAG ou o orquestrador sem refazer o agente.
-6. **Nada é verdade até ser medido.** Peças e modelos concorrem no mesmo gold set. O que ganha entra; o que perde fica registrado como alternativa descartada.
+6. **Nada é verdade até ser medido.** Peças e modelos concorrem no mesmo gold set, na etapa obrigatória "Medir antes de escolher". O que ganha entra; o que perde fica registrado como alternativa descartada.
 7. **Todo erro vira caso.** A suíte de erros roda antes de toda publicação. É o que impede o retrabalho de corrigir a mesma coisa duas vezes.
+8. **Toda etapa diz o como.** Material sem procedimento não entra: cada seção diz o passo, o arquivo, quem faz e como se decide. O gold set, por exemplo, não é guardado; é usado em cada etapa, do treino dos prompts à escolha do juiz, e a seção diz como.
 
 O plano de construção sai do quadro: cada coluna preenchida vira uma fase, com entrega e teste próprios.
 
@@ -142,7 +143,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
 | G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |
 | H. Controle | Orquestração, contexto por etapa, estado, ferramentas, observabilidade, monitoramento em produção | O que corre por baixo das etapas |
-| I. Evals | Suíte de erros, taxonomia, dados, margem de erro, graders, simulação de cenários, portão; Otimização contínua | Como provar que funciona e que não regrediu |
+| I. Medir e evals | Medir antes de escolher (teste de conversa e medição da busca, etapa obrigatória); suíte de erros, taxonomia, dados, margem de erro, graders, simulação de cenários, portão; Otimização contínua | Como escolher cada peça, provar que funciona e que não regrediu |
 | J. Montagem | Matriz, ordem de montagem, encaixes, exemplos, seleção e composição, protocolo de construção | Do contexto do cliente ao desenho e ao plano |
 | K. Segurança | Limites de confiança, segredos, n8n, VPS, MCP, aprovação | O que não pode ser esquecido em nenhum projeto |
 | L. Referência | Perguntas em aberto, fontes, origem do conteúdo | O que falta decidir e de onde veio cada parte |
@@ -566,9 +567,10 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: posições, transições, schema por posição, regras sem LLM e tabela de respostas (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
-| 0.8 Registro | Um ADR por escolha material; políticas; plano por fases | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
-| 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos SEC (SEC-001 a SEC-020) e os oito casos de controle do turno (TUR-001 a TUR-008) escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
-| 0.10 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
+| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos SEC (SEC-001 a SEC-020) e os oito casos TUR (TUR-001 a TUR-008) escritos sobre as tabelas do passo 0.7b; bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
+| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
+| 0.10 Registro e plano | Um ADR por escolha material, cada um com a rodada que o sustenta; políticas; plano por fases, escrito só agora, com as peças já medidas e o escopo fechado | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
+| 0.11 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
 
 ### Desenho do fluxo — passo 0.7b
 
@@ -639,7 +641,7 @@ O que o framework pede e o fluxo padrão ainda não tem, para entrar na próxima
 | Interpretar | Chamada do extrator, validação de schema, conferência de evidência | Envelope | Saída estruturada validada |
 | Decisão | Função de decisão (um nó de código só) | Saída validada + estado | Conduta e próximo bloco |
 | Investigar | Consultas, RAG, APIs | Conduta que pede fato | Evidência com fonte |
-| Resolver | Execução de ação, redator, verificador | Conduta + evidência + persona | Texto aprovado |
+| Resolver | Execução de ação, redator, verificador | Orientação da Decisão (conteúdo, não frase) + evidência + persona | Texto aprovado |
 | Esclarecer | Pergunta mínima, gravação da pendência | Conduta de lacuna | Pergunta aberta registrada |
 | Transferir e fechar | Pacote de handoff, integração DeskRio, encerramento | Gatilho TR ou fim | Conversa entregue ou fechada |
 | Saída | Envio em bolhas, outbox, gravação da fala do agente com a pergunta aberta, registro do turno | Texto aprovado | Mensagem no canal; evento gravado |
@@ -703,11 +705,48 @@ convenio:
   transferir_para: recepção
 ```
 
-Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-008 são escritos sobre essas tabelas no passo 0.9. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-008 são escritos sobre essas tabelas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+
+### CLAUDE.md — uma regra por etapa do framework
+
+O framework só vale se o agente de código o seguir a cada sessão, e o agente lê o `CLAUDE.md` antes de tudo. Por isso cada etapa do framework vira uma regra curta no `CLAUDE.md` do projeto, com o arquivo que a prova. O bloco entra no passo 0.5 e é conferido no gate; regra nova no framework é regra nova aqui, no mesmo commit.
+
+```markdown
+## Regras do framework — uma por etapa
+
+0. Etapa 0 antes de código: nenhum prompt, fluxo ou módulo começa antes do gate
+   (`docs/plans/gate-0.md` assinado). Toda mudança termina com a releitura de
+   `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
+1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
+   qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
+2. O extrator só traduz: schema da posição atual, citação literal, nenhum campo de
+   posição, resposta ou transferência (`docs/architecture/extrator.md`).
+3. A posição é do código: só muda por evento aceito na tabela de transições; evento
+   fora dela é recusado (`docs/architecture/dados-estados.md`).
+4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
+   (`docs/conversation/respostas.yaml`).
+5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
+   base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
+   antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
+6. Medir antes de escolher: nenhuma peça com modelo (modelo, prompt, embedding,
+   reranker) entra sem rodada registrada em `docs/evals/rodadas/` e ADR. Critério
+   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca.
+7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
+   exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
+   (`docs/quality/gold/`).
+8. Todo erro vira caso em `tests/error_suite/` antes da correção; nada é publicado
+   com a suíte vermelha.
+9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`.
+10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
+    `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
+11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
+12. Commits: autor Matheus Pereira Ribeiro; co-autoria do agente na linha
+    Co-Authored-By; sem link de sessão; mensagem em português dizendo o que e por quê.
+```
 
 ### Detalhe de cada passo: entradas e saídas
 
-A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, mantida para referência. Correspondência: 0.1 antigo = 0.1, 0.3 e 0.5 novos; 0.2 = 0.5; 0.3 = 0.2 e 0.4; 0.4 = 0.6; 0.5 = 0.7; 0.6 = 0.8; 0.7 = 0.9; 0.8 = 0.10.
+A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, mantida para referência. Correspondência: 0.1 antigo = 0.1, 0.3 e 0.5 novos; 0.2 = 0.5; 0.3 = 0.2 e 0.4; 0.4 = 0.6; 0.5 = 0.7 e 0.7b; 0.7 = 0.8; 0.6 = 0.10; 0.8 = 0.11. O passo 0.9 (medir as peças) não tinha equivalente: entrou em 02/12/2026, entre o gold set e o plano, para o plano ser escrito com as peças já medidas.
 
 | Passo | Quem faz | Entrada | Saída | Onde fica |
 | --- | --- | --- | --- | --- |
@@ -1193,7 +1232,9 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR das escolhas materiais
 - [ ] Fontes, regras, permissões e limites registrados
 - [ ] Plano por fases com critério de aceite
-- [ ] Gold set v0 e plano de avaliação por etapa
+- [ ] Gold set v0 com os três rótulos em toda conversa, conjuntos separados por conversa, e plano de avaliação por etapa
+- [ ] Rodada de medição registrada em `docs/evals/rodadas/` para cada peça com modelo, com ADR da escolha; nenhuma peça no ar sem rodada
+- [ ] `CLAUDE.md` com o bloco "Regras do framework — uma por etapa"
 - [ ] Ficha do caso de uso com nota de seleção e nível de autonomia
 - [ ] Classe de risco do agente (baixo, moderado ou alto) e dificuldades previstas registradas no canvas
 - [ ] Ficha de gatilhos preenchida (reativos e proativos)
@@ -1918,23 +1959,42 @@ Comece por workflow. Só troque um nó por agente quando o gold set mostrar que 
 
 ## Protocolo do redator (narrador)
 
-A máquina decide e emite um ato; o redator escreve sobre ele; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
+A máquina decide e emite uma orientação; o redator compõe a resposta a partir dela; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
 
-- **Literal ou narrado.** Texto crítico (conduta clínica, segurança, jurídico) e texto aprovado saem literais, sem modelo. Só se narra onde a naturalidade agrega e o risco permite.
+**Orientação, não frase.** A máquina entrega conteúdo, não texto. Quando a máquina entrega a frase pronta, o agente fica engessado: repete a mesma fórmula, não adapta ao que o cliente disse e soa robô. É por isso que se usa um modelo generativo no redator: para construir a sentença, no tom da persona, a partir do conteúdo decidido. O que é fixo é o conteúdo; a forma é do redator.
+
+- **Campos da orientação.** `movimento` (o que a Decisão escolheu); `aconteceu` (o que a máquina fez neste turno: dado gravado, dado recusado e o motivo, ação executada); `precisa` (o que precisa acontecer agora: o próximo dado e por que ele é necessário, ou a confirmação pendente); `opcoes` (quando há escolha, com o id de cada uma); `resposta_base` (os fatos da entrada da tabela de respostas, com origem: é o conteúdo autorizado e um exemplo de como dizê-lo, nunca a frase a copiar); `pendencia` (a pergunta aberta que continua valendo). O `risco` e o `escape_template` ficam no código e não vão ao modelo.
+- **O prompt do redator ensina a compor campo a campo.** O que fazer com o motivo (dizer por que o dado é necessário, sem se desculpar); como pedir um dado (uma pergunta só, com o formato esperado quando ajuda); como apresentar opções (lista curta, uma por linha, o nome e não o id); como responder quando só há `resposta_base` (dizer o conteúdo com as próprias palavras, mantendo número, valor e prazo exatos); como juntar `aconteceu` e `precisa` numa mensagem só; o que fazer quando `precisa` está vazio (não inventar próximo passo).
+- **Exemplos ensinam o caminho, não a frase.** Os exemplos do prompt são pares orientação → resposta, com conteúdos variados e respostas variadas, para o modelo aprender a transformação. Exemplo que mostra sempre a mesma abertura vira frase decorada: a métrica de cópia de frase (abaixo) é o alarme.
+- **Literal ou narrado.** Texto crítico (conduta clínica, segurança, jurídico) e texto aprovado pelo cliente como literal saem sem modelo. Só se narra onde a naturalidade agrega e o risco permite.
 - **Só os fatos da entrada.** O redator recebe só os fatos da entrada da tabela de respostas para a intenção do turno; o verificador reprova fato de outra entrada (ver "Máquina de estados da conversa").
-- **Campos do ato.** `ato_id`, `acao`, `fatos` (com origem; única fonte do que pode ser afirmado), `deve_conter`, `nao_pode`, `referencia_redacao`. O `risco` e o `escape_template` ficam no código e não vão ao modelo.
 - **Dado não confiável.** Mensagem do cliente e conteúdo recuperado entram em bloco próprio, como dado, nunca como instrução.
-- **Verificador em duas camadas.** Primeiro o determinístico: ids batem, obrigatórios presentes, nenhum número, link ou dado pessoal fora do ato, tamanho. Depois, se necessário, juiz em outro modelo com perguntas fechadas por afirmação.
+- **Verificador em duas camadas.** Primeiro o determinístico: ids batem, obrigatórios presentes, nenhum número, link ou dado pessoal fora da orientação, nada de bastidor ("tarefa", "o cliente", nome de campo), tamanho. Depois, se necessário, juiz em outro modelo com perguntas fechadas por afirmação.
+- **Duas réguas de forma, medidas a cada rodada.** *Tom*: régua automática por fala (gíria, emoji, secura como "CPF inválido", pedido sem cortesia, termo interno). *Cópia de frase*: quantas falas repetem uma frase dos exemplos ou do banco de falas. As duas entram no relatório de `rodar_casos.py` com alvo escrito antes (ver "Medir antes de escolher").
 
 ```json
 {
-  "ato_id": "a1",
-  "acao": "confirmar_alteracao",
-  "fatos": [{"fato_id": "f1", "origem": "maquina:api_reservas", "texto": "reserva alterada para 5 pessoas"}],
-  "deve_conter": ["5 pessoas"],
-  "nao_pode": ["prometer mesa específica"]
+  "movimento": "ask",
+  "aconteceu": {"dado_recusado": "cnpj", "motivo": "faltou um dígito"},
+  "precisa": {"dado": "cnpj", "por_que": "o financeiro consulta o cadastro pelo CNPJ", "formato": "14 dígitos"},
+  "opcoes": [],
+  "resposta_base": null,
+  "pendencia": {"id": "p3", "tipo": "dado", "sobre": "cnpj"}
 }
 ```
+
+```json
+{
+  "movimento": "answer",
+  "aconteceu": {},
+  "precisa": {"dado": "produto", "por_que": "o orçamento depende do modelo"},
+  "opcoes": [],
+  "resposta_base": [{"fato_id": "f12", "origem": "respostas.yaml:prazo_entrega", "texto": "entrega em até 5 dias úteis na capital"}],
+  "pendencia": {"id": "p4", "tipo": "dado", "sobre": "produto"}
+}
+```
+
+O guia de voz e o banco de falas continuam entrando no prompt do redator, como referência de tom: o redator é instruído a soar como elas, não a repeti-las.
 
 ## Execução de ação
 
@@ -2602,16 +2662,33 @@ Antes do go-live, liste as perguntas mais frequentes do público (do histórico,
 
 Regras: dado que muda ou que exige exatidão (preço, convênio, agenda, horário) fica em tabela ou API, não em texto solto para RAG; RAG é para explicação e conteúdo descritivo. Toda pergunta sem fonte tem conduta definida. Pergunta sem fonte que se repete em produção vira item novo da base, não regra nova no prompt.
 
-### Quando existe histórico (por exemplo, um ano de conversas)
+### Gold set: como se constrói e como se usa em cada etapa
 
-Fine-tuning não é o primeiro uso do histórico. Antes dele, as conversas rendem quatro coisas mais baratas e que valem para qualquer modelo:
+Fine-tuning não é o primeiro uso do histórico. O gold set é: um conjunto de conversas reais, curadas e anotadas por etapa, que serve ao mesmo tempo para treinar os prompts (sem treinar o modelo), para medir cada peça e para calibrar o juiz. Não é material guardado; é um ativo que trabalha em toda etapa, e o procedimento abaixo diz como. Ter o material sem o como não muda nada: a decisão vem do uso.
 
-1. **Mapa de intenções e de perguntas**, com frequência: alimenta o schema do extrator e o mapa de cobertura.
-2. **Gold set real**: turnos e conversas anotados, por etapa.
-3. **Banco de falas**: as melhores respostas dos atendentes humanos, por movimento.
-4. **Exemplos recuperados por situação**: um índice de trechos de boas conversas; a cada turno, o redator recebe dois ou três trechos parecidos com a situação atual, como referência de tom. É o que mais aproxima o resultado de um modelo treinado, sem treinar.
+**Como se constrói (Etapa 0, passo 0.6, e a cada mês depois).**
 
-Cuidados: pseudonimizar antes de indexar; curar (só conversa boa vira exemplo); exemplo orienta forma, nunca fato. Fine-tuning continua sendo candidato só pelo gate de "Adaptação do modelo", depois que essas quatro frentes mostrarem o teto.
+1. **Curar.** Pseudonimizar (nome, telefone, documento, endereço viram marcador) antes de qualquer leitura por modelo. Selecionar: só conversa que o cliente aprovaria como exemplo entra; conversa ruim entra só como caso de erro, marcada. Sem histórico: as cinco a sete conversas do teste de mesa, encenadas com o atendente, são o gold set v0.
+2. **Mapear intenções com frequência.** Cada turno do cliente recebe a intenção do enum fechado (ou `fora_da_lista`); a contagem diz o que o extrator precisa ler bem e quais entradas a tabela de respostas precisa ter primeiro. Arquivo: `docs/quality/gold/intencoes.csv`.
+3. **Anotar por etapa.** Cada turno ganha três rótulos, feitos à mão pelo Matheus ou pelo atendente: *leitura* (o evento que o extrator deveria propor, com o trecho literal), *decisão* (posição antes, evento aceito ou recusado, posição depois, movimento) e *fala de referência* (o que o atendente humano respondeu, quando foi boa). Arquivo: `docs/quality/gold/casos/NN_nome.json`, no formato do caso de `rodar_casos.py`, para o mesmo arquivo servir ao teste.
+4. **Extrair o tom das falas humanas, não de adjetivos.** Do conjunto de falas de referência saem: o banco de falas por movimento (as três a cinco melhores de cada movimento, `docs/conversation/falas/`); os pares "assim sim, assim não" do guia de voz, tirados de falas reais (uma boa e uma ruim do mesmo movimento); e a régua de tom (o que aparece nas falas ruins vira item da régua: secura, termo interno, gíria). O cliente valida reconhecendo, não descrevendo.
+5. **Separar os conjuntos.** Por conversa, nunca por turno solto: *desenvolvimento* (de onde saem os exemplos dos prompts), *regressão* (roda a cada mudança) e *holdout* (nunca vai a prompt nem a exemplo; é a única medida honesta). Um turno que virou exemplo de prompt não mede mais nada.
+
+**Como se usa, etapa por etapa.**
+
+| Etapa | Como o gold set é usado | Como se decide |
+| --- | --- | --- |
+| Etapa 0 (0.6 a 0.8) | Gold set v0 anotado; o mapa de intenções define o schema do extrator e a tabela de respostas; as falas de referência definem o banco de falas e o guia de voz; o teste de mesa é percorrido sobre ele | Gate: gold set v0 com os três rótulos em toda conversa, conjuntos separados |
+| Build: extrator | Os exemplos do prompt (few-shot ou recuperados por situação) saem do conjunto de desenvolvimento: fala → evento, com o trecho literal. Contrastivos de propósito: a fala parecida que não é o evento | Rodada de `rodar_casos.py` no conjunto de regressão: JSON 100%, evento igual ao rótulo de leitura; o holdout dá o número que vai ao ADR |
+| Build: redator | O treino é por exemplo, não por regra: pares orientação → fala de referência humana, variados, no prompt; e dois ou três trechos parecidos recuperados por situação a cada turno, como referência de tom. Quando uma fala sai ruim, troca-se ou acrescenta-se o exemplo que ensina aquele caso; não se escreve regra nova | Rodada: tom e cópia de frase contra a meta; leitura humana das falas lado a lado com a fala de referência; a rubrica de naturalidade aplicada pelo cliente numa amostra |
+| Build: busca | As perguntas-ouro da medição da busca vêm do mapa de intenções e das perguntas reais do gold set, com a entrada certa marcada | `medir_rag.py`: erro perigoso até 1%, acerto e tempo contra a meta |
+| Evals: escolher o juiz | O juiz LLM só entra para critério semântico que o código não confere (naturalidade, pertinência). Para escolhê-lo: 50 a 100 falas do gold set rotuladas à mão, no critério exato que o juiz vai julgar, uma dimensão por juiz, pergunta fechada por afirmação; candidatos de modelo diferente do redator; mede-se a concordância com o rótulo humano (acordo bruto e kappa) | Entra o juiz que concorda com o humano acima do alvo escrito antes (ponto de partida: 85% de acordo); abaixo disso, o critério fica com o humano em amostra. Recalibrar a cada mudança do juiz e a cada mês |
+| Evals: regressão e portão | O conjunto de regressão roda antes de toda publicação, com a suíte de erros; o holdout roda só no portão de promoção | Só promove se nenhuma métrica caiu além da margem de erro declarada e os obrigatórios continuam 100% |
+| Deploy e monitorar | A amostra semanal de traces reais é anotada com os mesmos três rótulos; o que diverge do esperado vira caso de erro e entra no gold set | Métricas de produção comparadas com as da última rodada; divergência abre revisão |
+| Otimizar | Erros novos e conversas boas novas entram no gold set (curadas); exemplos dos prompts são revistos a partir dos erros de regressão; o holdout é renovado quando cresce o suficiente, nunca com conversa que já foi exemplo | Rodada antes e depois; a versão nova só entra pelo portão |
+| Adaptação do modelo | Fine-tuning só é candidato quando as frentes acima mostraram o teto (o holdout não melhora com exemplo nem com instrução) e o volume anotado justifica | Gate de "Adaptação do modelo", com o mesmo holdout como medida |
+
+Cuidados que valem em toda linha: exemplo orienta forma, nunca fato; o que foi exemplo não mede; o holdout não vaza para prompt, e quem anota não vê a saída do modelo antes de rotular.
 
 ## Conversa de referência — o nível que queremos atingir
 
@@ -3840,6 +3917,80 @@ Todo score negativo com motivo vira candidato a caso da suíte de erros, pelo ci
 | Latência p95 |  |  |
 | Erros novos (viraram casos) |  |  |
 | Mudanças publicadas (versões) |  |  |
+
+# Medir antes de escolher — etapa obrigatória
+
+Um agente usa várias peças com modelo: uma lê a fala do cliente (extrator), uma escreve a resposta (redator), uma acha a informação nos dados do cliente (embedding e reranker), outras transcrevem áudio, leem imagem, julgam. Para cada peça há dezenas de opções, com preço, velocidade e qualidade diferentes. Propaganda, ranking público e "esse é o melhor" não servem para decidir: quase todo teste público é em inglês, com tarefa que não é a nossa. A única forma segura de escolher é testar no nosso caso, com perguntas como as que o cliente real faz, antes de pôr no ar. Sem isso, não sai: a escolha vira opinião, e a troca de modelo vira aposta.
+
+Esta etapa é obrigatória e vale para toda peça com modelo, em todo agente, de qualquer porte. É o "Método de comparação" (Seleção e composição) posto em prática, com dois testes, critério escrito antes e registro por rodada. Nenhuma peça (modelo, prompt, embedding, reranker, instrução) vai ao ar sem rodada registrada.
+
+## Os dois testes
+
+| Teste | Pergunta que responde | Serve para escolher | Script |
+| --- | --- | --- | --- |
+| Teste de conversa | O agente inteiro, turno a turno, decide e fala certo? | Extrator, redator, instruções (prompt), raciocínio ligado ou não | `scripts/rodar_casos.py` |
+| Medição da busca | Quando o cliente pergunta, o sistema acha a informação certa nos dados do cliente? | Embedding, reranker, limiar de confiança, tamanho da base | `scripts/medir_rag.py` |
+
+Os dois usam a mesma regra: entradas congeladas, todas as candidatas nos mesmos casos, um programa confere o resultado sem opinião no meio, e a meta é escrita antes de ver o número.
+
+## Teste de conversa
+
+**O caso.** Uma conversa roteirizada em `tests/casos/NN_nome.json`: qual configuração de cliente (fictício ou real, no mesmo formato de produção), que dia e hora é na conversa (para testar horário sem depender do relógio), o que o cliente escreve em cada turno, e o que tem de acontecer: posição antes e depois, evento aceito ou recusado, movimento, dado pedido, o que fica gravado. Os casos vêm de três lugares: uma regra do framework (cada obrigatório tem o caso que o prova), um erro encontrado (todo erro vira caso) e uma decisão nova.
+
+**Duas formas de rodar os mesmos casos.**
+
+1. *Sem modelo* (`pytest`), a cada mudança de código: o caso traz a leitura que o extrator deveria ter feito; o teste usa essa leitura gravada e confere se a máquina decide certo. Grátis, segundos, antes de todo commit. Prova a lógica, não o modelo.
+2. *Com os modelos reais* (`rodar_casos.py`), a cada troca de modelo ou de instrução: a fala do cliente vai ao extrator e ao redator de verdade, e o histórico se acumula com as respostas reais. Para comparar outra peça sem mudar a configuração: `--extrator=`, `--narrador=`, `--raciocinio=off|low|medium`.
+
+**O que o relatório mostra, por turno e por rodada.**
+
+| Medida | Meta |
+| --- | --- |
+| Movimento certo (o esperado no caso) | 100% |
+| JSON válido de primeira no extrator | 100% |
+| Turnos resolvidos pelo código, sem modelo | Registrar; subir ao longo do tempo |
+| Texto de escape usado (o redator falhou duas vezes) | 0 |
+| Falas barradas pelo verificador (fato fora da orientação, bastidor) | 0 |
+| Tom: falas sem problema na régua automática | Escrita antes, por cliente |
+| Cópia de frase: falas que repetem frase dos exemplos | Escrita antes; cair a cada revisão do prompt |
+| Custo por mil turnos e tempo (média e p95), por modelo | Dentro do orçamento e do teto de latência do canvas |
+
+Cada rodada grava `docs/evals/rodadas/AAAAMMDD-HHMMSS.jsonl`, com dado pessoal mascarado. O comando roda só com a chave no cofre: `bws run --project-id <projeto> -- 'dotenvx run -- python scripts/rodar_casos.py'`.
+
+**Limites.** O cliente é roteirizado e não reage à resposta; o conjunto é bom para pegar erro de regra e pequeno para diferença fina entre modelos; a régua de tom pega o óbvio, não a elegância. Por isso a leitura humana das falas impressas faz parte da rodada.
+
+## Medição da busca
+
+**Bases de teste.** Empresas fictícias escritas no mesmo formato que o cliente vai usar, com informações parecidas de propósito (horário da loja e horário do atendimento online; dois produtos de código vizinho), porque é aí que a busca erra. Cada linha do catálogo e cada bloco vira uma entrada com id.
+
+**Perguntas-ouro.** Centenas de perguntas do jeito que o cliente escreve no WhatsApp, cada uma com a entrada certa e o tipo: paráfrase (cerca de 45%, abreviação, erro de digitação, sem acento), literal (10%), número ou código (30%), não tem na base (10%, o certo é "não tenho essa informação" e transferir), fora do negócio (5%, o certo é a recusa curta). Um validador confere a base antes de medir: toda resposta certa existe, nenhuma pergunta repetida, toda entrada tem pergunta, tamanho dentro do limite. Na Etapa 0 de cada cliente entram perguntas reais dele.
+
+**O que acontece com cada pergunta.** Embedding → três buscas em paralelo (por significado, por palavra ignorando acento e plural, exata por número ou código) → junção por RRF, ficam 20 → reranker, quando usado, reordena e ficam 8 → o extrator real, com as instruções reais, escolhe uma das 8, ou "nenhuma", ou "fora do negócio"; escolha fora das 8 vira "nenhuma".
+
+**O que é medido.** Etapa 1, só a busca: a certa está entre as 20, entre as 8, em que posição; quanto a busca por significado acharia sozinha; quantas a máquina responderia direto se aceitasse o primeiro acima de um limiar, com no máximo 1% de erro. Etapa 2, com o extrator: acerto; erro perigoso (entrada errada, ou respondeu quando devia dizer "não tenho"), meta de no máximo 1%; transferência (havia resposta e transferiu por segurança); tempo de cada etapa e custo por mil turnos. O tempo é medido em rodada separada, uma pergunta por vez, sem cache de embedding, porque a rodada de acerto em paralelo distorce a latência.
+
+**Quanto de informação a base aguenta.** Em português, o modelo conta cerca de 2,2 caracteres por token (medido em 01/12/2026); a regra antiga de 3 ou 4 caracteres por token subestima o tamanho em 30% a 45%. Para a base de respostas de um agente de lista fechada: 6 a 8 mil tokens é o ideal; até 10 mil é bom; 10 a 15 mil funciona com aviso e pede resumo; acima de 15 mil não entra, e é sinal de que o caso pede investigação com fontes estruturadas, não base de texto.
+
+## Como se decide
+
+O teste não escolhe sozinho. Ele mostra, lado a lado, o que cada opção entrega; quem decide é o responsável pela arquitetura, olhando qualidade, custo, tempo e o orçamento do cliente. Com cerca de mil perguntas, diferença de um ponto está perto do acaso: empate técnico se decide por custo, tempo e erro perigoso. A decisão vai para o ADR da peça, com a rodada que a sustenta.
+
+**Quando repetir.** Troca de modelo, mudança nas instruções, cliente novo, mudança grande na base, e a revisão mensal. Toda rodada fica guardada, com data e resultado, para comparar antes e depois; a rodada anterior é a linha de base da próxima.
+
+**Custo do projeto.** Do início ao go-live, registra-se o que custou construir: modelos (todas as rodadas), servidor, banco, monitoramento, domínio. A fonte é o extrato do provedor (gasto por dia e por modelo) mais as faturas de infraestrutura. O documento final mostra o custo de construir e o de manter por mil conversas, e a próxima implantação começa com estimativa realista.
+
+## Exemplo real (01/12/2026, agente de porte P)
+
+*Redator.* Os mesmos 87 turnos de 26 casos, quatro vezes: GPT-6 Luna; Haiku 5.5 com raciocínio desligado, em `low` e em `medium`. Todas com movimento 87/87 e JSON 78/78: as quatro eram seguras. A escolha (Haiku `low`) saiu do tom (84/87), do vazamento de bastidor (uma fala leve, contra "grave" com raciocínio desligado) e do custo (US$ 0,32 por mil turnos). Depois as instruções foram reescritas e medidas de novo: custo para US$ 0,13 por mil turnos, cópia de "poderia me informar" de 29 para 3 falas, movimento ainda 87/87.
+
+*Busca.* Três embeddings e três rerankers em três bases fictícias (calçados, oficina, distribuidora; 8,5 a 10,7 mil tokens; 969 perguntas por combinação). A busca achou a certa entre as 8 em quase 100% com qualquer opção; a diferença estava na confiança: sem reranker a máquina respondia direto com segurança 71% das perguntas que tinham resposta, com reranker 94%, com no máximo 1% de erro. Um embedding com o dobro de dimensões não acertou mais. Escolha: Gemini 1.536 dimensões + rerank-3-lite, 97,1% de acerto, 0,4% de erro perigoso, 1,15 s a mais por resposta, US$ 0,031 a mais por mil turnos (cerca de 9% do custo de ler e escrever). Gemini + rerank-5-pro tinha menos erro perigoso (0,2%) por o dobro do custo e mais tempo; a decisão foi do arquiteto, olhando a tabela.
+
+## Onde isto aparece
+
+- Etapa 0, passo 0.9: a primeira rodada de cada peça, depois do escopo e do desenho e antes do plano, com o gold set v0 e as bases de teste. A ordem é essa de propósito: escopo → arquitetura e nós → medição → plano. O plano só é escrito com as peças medidas; é o que faz o plano ser assertivo e o que faz o teste e o tempo renderem.
+- Gate da Etapa 0: nenhuma peça com modelo sem rodada registrada e ADR.
+- Camada de controle e Otimização contínua: a revisão mensal roda os dois testes de novo; o portão de promoção compara com a rodada anterior.
+- `CLAUDE.md`: regra "medir antes de escolher" (ver o bloco na Etapa 0).
 
 # Evals — gold set, regressão e portões
 

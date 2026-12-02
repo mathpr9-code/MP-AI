@@ -135,6 +135,7 @@ r1.append(block(
         ("Ação com efeito só com confirmação", "cod"),
         ("Tabela de transições: evento fora da tabela é recusado; a posição não muda", "cod"),
         ("Tabela de respostas por intenção: tem entrada, responde; não tem, não sei e transfere", "cod"),
+        ("Orientação ao redator: movimento, aconteceu, precisa (dado e motivo), opções, resposta base — conteúdo, não frase", "cod"),
         ("Conduta + próximo bloco", "cod"),
     ],
     "decisao",
@@ -193,11 +194,11 @@ r2.append(block(
 ))
 r2.append(block(
     COLS[1], Y2, "3 RESOLVER", "srv",
-    "executar e redigir só com fatos autorizados", "conduta + evidência + persona", "texto aprovado e ação confirmada",
+    "executar e compor a resposta a partir da orientação", "orientação da Decisão + evidência + persona", "texto aprovado e ação confirmada",
     [
         ("Executar a ação (ferramenta, idempotência)", "cod"),
-        ("Redator: só os fatos da entrada da tabela, na voz da persona", "llm"),
-        ("Verificador: fato fora da entrada, repetição, ação narrada, trecho do prompt", "cod"),
+        ("Redator: compõe a partir da orientação (aconteceu, precisa, opções, resposta base), na voz da persona; exemplos ensinam o caminho, não a frase", "llm"),
+        ("Verificador: fato fora da orientação, bastidor, repetição, ação narrada; réguas de tom e de cópia de frase", "cod"),
         ("Reprovado → retry; de novo → não sei e transferir", "cod"),
         ("Texto aprovado", "cod"),
     ],

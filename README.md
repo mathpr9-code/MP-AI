@@ -4,7 +4,7 @@
 
 > **In English.** MP-AI is a framework for building production conversational AI agents on WhatsApp (DeskRio helpdesk, n8n or a Python service, models through OpenRouter). It answers two questions in order. First, *how does the agent work?* Every message runs through the same six stages with fixed contracts (Entry, Interpret, Investigate, Resolve, Clarify, Transfer): LLMs read messages into structured, quote-backed JSON and write replies, while deterministic code validates, decides and executes. Where the conversation stands is owned by code, as a state machine: context is loaded before the extractor and fixes the schema for the current position; predictable replies (yes/no, numbered options, IDs, dates, buttons) are resolved in code without an LLM; the extractor only translates the message, and its proposed event is accepted only if the transition table allows it; answers come from a per-intent answer table, and with no entry the agent says it doesn't know and hands off instead of guessing; a fact verifier and a stale-turn check run before sending. Second, *how is an agent built?* Every project starts with a mandatory discovery and design stage (Etapa 0) that ends in a signed gate before any prompt or code: client discovery, data map, two Excalidraw boards (architecture and flow), channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Then the agent is built one stage at a time, released through shadow and canary, and improved through an error cycle: every error is reproduced from the turn log, traced to the layer where it was born (entry, context, extractor, validation, decision or writer), written as a failing test case before the fix, and fixed at the cause, never patched in the prompt. The repository holds the complete framework as a single document, the board templates, block READMEs and a small runnable Python reference.
 
-**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 30/11/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
+**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 02/12/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
 
 ---
 
@@ -120,13 +120,14 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | 0.2 Escopo | Dizer o que é o projeto e preencher a faixa do cliente | `PRODUCT.md` v0: objetivo e o que fica fora |
 | 0.3 Skills | Instalar as skills do agente de código e o setup do repositório | `CLAUDE.md` com o bloco de skills |
 | 0.4 Questionamentos | Descoberta com o cliente em sete dimensões: negócio, público, processo, fontes, risco, qualidade, canal e regras externas | `docs/discovery/` com cada resposta classificada (observada, informada, hipótese, pendente); `CONTEXT.md` |
-| 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, e o `CLAUDE.md` com a regra de commits no nome do autor | Árvore de pastas; inventário de segredos sem valores; `CLAUDE.md` |
+| 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, e o `CLAUDE.md` com uma regra por etapa do framework (inclusive commits no nome do autor) | Árvore de pastas; inventário de segredos sem valores; `CLAUDE.md` |
 | 0.6 Dados | Mapa de dados e leitura de 50 a 100 conversas reais | `docs/sources/`; intenções e atos; primeiros casos do gold set |
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
 | 0.7b Fluxo e máquina de estados | Desenhar o fluxo em blocos, cada bloco com post-it e README; desenhar a máquina de estados (posições, transições, schema por posição, regras sem LLM, tabela de respostas); decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `dados-estados.md`, `extrator.md`, `respostas.yaml`; `canal.yaml` |
-| 0.8 Registro | Um ADR por escolha material, políticas e plano por fases | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
-| 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos de segurança e os oito de controle do turno (TUR) escritos | `docs/quality/`, `tests/error_suite/` |
-| 0.10 Gate | Revisão do dono e revisão de segurança, em sessões separadas | `docs/plans/gate-0.md` assinado |
+| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos de segurança e os oito TUR; bases e perguntas-ouro da busca | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
+| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker) sobre o gold set v0, com critério escrito antes; o arquiteto decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
+| 0.10 Registro e plano | Um ADR por escolha material, com a rodada que o sustenta; políticas; plano por fases, escrito só com as peças medidas e o escopo fechado | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
+| 0.11 Gate | Revisão do dono e revisão de segurança, em sessões separadas | `docs/plans/gate-0.md` assinado |
 
 A Etapa 0 entrega **nove artefatos obrigatórios**, cada um com quem o valida: entendimento do cliente, problema e objetivos, regras do agente, arquitetura, fluxo conversacional, arquitetura do extrator, dados e estados, plano de implementação e plano de testes. Antes do gate, o desenho passa por um **teste de mesa** com no mínimo seis conversas reais, percorridas no papel bloco a bloco, anotando em cada turno a posição antes e depois e se o evento foi aceito. A máquina de estados é o coração do fluxo: o que não está na tabela de transições não acontece, e o que não está na tabela de respostas o agente não sabe.
 
@@ -141,7 +142,7 @@ Detalhe: [`docs/partes/02-etapa-0.md`](docs/partes/02-etapa-0.md).
 | Operar | Monitorar latência, custo por cliente e resultado (resolvidas sem humano, transferência correta, recontato) | Alertas e relatório semanal por cliente |
 | Melhorar | Todo erro encontrado vira caso da suíte antes da correção; versão nova só entra pelo portão de promoção | Portão: suíte verde, gold set não piora, custo e latência dentro do teto |
 
-Essas quatro linhas correspondem às fases 6 a 9 do **ciclo de vida em nove fases** do framework; as fases 1 a 5 (fundamentos, casos de uso, componentes, stack e design) acontecem dentro da Etapa 0. Detalhe: [`docs/partes/00-como-usar-e-como-funciona.md`](docs/partes/00-como-usar-e-como-funciona.md), [`docs/partes/12-onde-roda-e-deploy.md`](docs/partes/12-onde-roda-e-deploy.md) e [`docs/partes/14-evals-e-otimizacao.md`](docs/partes/14-evals-e-otimizacao.md).
+Essas quatro linhas correspondem às fases 6 a 9 do **ciclo de vida em nove fases** do framework; as fases 1 a 5 (fundamentos, casos de uso, componentes, stack e design) acontecem dentro da Etapa 0. Detalhe: [`docs/partes/00-como-usar-e-como-funciona.md`](docs/partes/00-como-usar-e-como-funciona.md), [`docs/partes/12-onde-roda-e-deploy.md`](docs/partes/12-onde-roda-e-deploy.md) e [`docs/partes/14-medir-evals-e-otimizacao.md`](docs/partes/14-medir-evals-e-otimizacao.md).
 
 ## 5. Os dois quadros da Etapa 0
 
@@ -218,13 +219,14 @@ Primeira decisão do desenho. Mede o estrago que um erro pode causar e define on
 - **Máquina de estados.** Oito casos obrigatórios (TUR-001 a TUR-008) e métricas próprias: posição alterada sem evento aceito (alvo zero), resposta sem entrada na tabela (falha crítica), turnos resolvidos sem extrator, não sei desnecessário e mensagens depois de um humano assumir (alvo zero).
 - **Suíte de erros.** Cada erro, em produção, em eval ou com o cliente, vira um YAML com a menor conversa que o reproduz, a camada e a conduta esperada. O caso é escrito antes da correção e tem de falhar na versão atual. A suíte inteira roda antes de toda publicação, e casos nunca são apagados.
 - **Causa antes de correção.** A correção muda o contrato, o dado, a regra ou o exemplo da camada onde o erro nasceu. Frase de exceção no prompt, IF solto no fluxo e regra duplicada são proibidos. Se a causa é de desenho, o canvas e o contrato da etapa mudam antes do código.
-- **Gold set.** Peças e modelos concorrem no mesmo conjunto rotulado. O que ganha entra; o que perde fica registrado em ADR.
+- **Medir antes de escolher.** Etapa obrigatória, no passo 0.9: teste de conversa (`rodar_casos.py`, para extrator, redator e instruções) e medição da busca (`medir_rag.py`, para embedding e reranker), critério escrito antes, rodada registrada, decisão do arquiteto olhando a tabela. Nenhuma peça com modelo vai ao ar sem rodada.
+- **Gold set com procedimento.** Curar, mapear intenções, anotar por etapa (leitura, decisão, fala de referência), extrair o tom das falas humanas, separar desenvolvimento, regressão e holdout; e uma tabela que diz como ele é usado em cada etapa, do treino dos prompts à escolha do juiz.
 - **Capacidade e regressão têm alvos opostos.** Capacidade mede o que ainda não funciona; regressão fica perto de 100%.
 - **Portão de promoção.** Versão nova só entra se passar na suíte, não piorar o gold set e respeitar o teto de custo e latência. Trocar de modelo passa pelo mesmo portão.
 - **Métricas de resultado.** Resolvidas sem humano, transferência correta, recontato em 48 h, objetivo cumprido e CSAT, além de custo e latência.
-- **Treino sem fine-tuning.** Contexto, conhecimento com mapa de cobertura, orientação por situação, exemplos e evals.
+- **Treino sem fine-tuning.** Por exemplo, não por regra: pares orientação → fala de referência no prompt do redator; contexto, mapa de cobertura, exemplos recuperados por situação e evals. O redator recebe orientação (aconteceu, precisa, opções, resposta base), nunca frase pronta.
 
-Detalhe: [`docs/partes/14-evals-e-otimizacao.md`](docs/partes/14-evals-e-otimizacao.md) e [`docs/partes/10-construcao-conversacional.md`](docs/partes/10-construcao-conversacional.md).
+Detalhe: [`docs/partes/14-medir-evals-e-otimizacao.md`](docs/partes/14-medir-evals-e-otimizacao.md) e [`docs/partes/10-construcao-conversacional.md`](docs/partes/10-construcao-conversacional.md).
 
 ## 10. Segurança
 
@@ -269,7 +271,7 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 | Construção de agentes e stack | [11](docs/partes/11-construcao-e-stack.md) |
 | Onde roda e deploy | [12](docs/partes/12-onde-roda-e-deploy.md) |
 | Camada de controle | [13](docs/partes/13-camada-de-controle.md) |
-| Evals e otimização | [14](docs/partes/14-evals-e-otimizacao.md) |
+| Medir antes de escolher, evals e otimização | [14](docs/partes/14-medir-evals-e-otimizacao.md) |
 | Montagem e seleção | [15](docs/partes/15-montagem-e-selecao.md) |
 | Segurança | [16](docs/partes/16-seguranca.md) |
 | Perguntas em aberto, fontes e origem | [17](docs/partes/17-perguntas-fontes-e-origem.md) |
@@ -306,7 +308,7 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 [`referencia/`](referencia/) é uma implementação pequena, em Python, de quatro ideias do framework:
 
 - **A Decisão como função pura** (`decide()`): recebe a interpretação, o estado e a conversa e devolve uma conduta. Sem LLM, sem I/O.
-- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, verificador de fatos e turno obsoleto.
+- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, orientação ao redator (conteúdo, não frase), verificador de fatos e turno obsoleto.
 - **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
 - **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
 
@@ -319,7 +321,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 26 testes passando (suíte de erros e de segurança, os 8 casos TUR da máquina de estados e as regras de canal).
+Saída esperada: 27 testes passando (suíte de erros e de segurança, os 8 casos TUR da máquina de estados e as regras de canal).
 
 ## 14. O que tem aqui
 
@@ -351,7 +353,7 @@ Algumas sequências numeradas convivem no framework e não se confundem:
 | Termo | O que é | Quantos |
 | --- | --- | --- |
 | **Etapas do turno** | O que o agente faz a cada mensagem: Entrada, 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar | seis |
-| **Etapa 0** | A etapa de projeto que vem antes de qualquer código, com os passos 0.1 a 0.10 e o gate | uma |
+| **Etapa 0** | A etapa de projeto que vem antes de qualquer código, com os passos 0.1 a 0.11 e o gate | uma |
 | **Ordem de construção** | Entender, definir, desenhar, validar o desenho, implementar, testar e evoluir; os quatro primeiros são a Etapa 0 | seis passos |
 | **Fases do ciclo de vida** | Fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitorar, otimizar; as cinco primeiras acontecem na Etapa 0 | nove |
 | **Core e persona** | Core é o que o agente faz e decide; persona é quem ele é quando fala. Trocar a persona não muda decisão | — |

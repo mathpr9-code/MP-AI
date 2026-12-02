@@ -216,16 +216,33 @@ Antes do go-live, liste as perguntas mais frequentes do público (do histórico,
 
 Regras: dado que muda ou que exige exatidão (preço, convênio, agenda, horário) fica em tabela ou API, não em texto solto para RAG; RAG é para explicação e conteúdo descritivo. Toda pergunta sem fonte tem conduta definida. Pergunta sem fonte que se repete em produção vira item novo da base, não regra nova no prompt.
 
-### Quando existe histórico (por exemplo, um ano de conversas)
+### Gold set: como se constrói e como se usa em cada etapa
 
-Fine-tuning não é o primeiro uso do histórico. Antes dele, as conversas rendem quatro coisas mais baratas e que valem para qualquer modelo:
+Fine-tuning não é o primeiro uso do histórico. O gold set é: um conjunto de conversas reais, curadas e anotadas por etapa, que serve ao mesmo tempo para treinar os prompts (sem treinar o modelo), para medir cada peça e para calibrar o juiz. Não é material guardado; é um ativo que trabalha em toda etapa, e o procedimento abaixo diz como. Ter o material sem o como não muda nada: a decisão vem do uso.
 
-1. **Mapa de intenções e de perguntas**, com frequência: alimenta o schema do extrator e o mapa de cobertura.
-2. **Gold set real**: turnos e conversas anotados, por etapa.
-3. **Banco de falas**: as melhores respostas dos atendentes humanos, por movimento.
-4. **Exemplos recuperados por situação**: um índice de trechos de boas conversas; a cada turno, o redator recebe dois ou três trechos parecidos com a situação atual, como referência de tom. É o que mais aproxima o resultado de um modelo treinado, sem treinar.
+**Como se constrói (Etapa 0, passo 0.6, e a cada mês depois).**
 
-Cuidados: pseudonimizar antes de indexar; curar (só conversa boa vira exemplo); exemplo orienta forma, nunca fato. Fine-tuning continua sendo candidato só pelo gate de "Adaptação do modelo", depois que essas quatro frentes mostrarem o teto.
+1. **Curar.** Pseudonimizar (nome, telefone, documento, endereço viram marcador) antes de qualquer leitura por modelo. Selecionar: só conversa que o cliente aprovaria como exemplo entra; conversa ruim entra só como caso de erro, marcada. Sem histórico: as cinco a sete conversas do teste de mesa, encenadas com o atendente, são o gold set v0.
+2. **Mapear intenções com frequência.** Cada turno do cliente recebe a intenção do enum fechado (ou `fora_da_lista`); a contagem diz o que o extrator precisa ler bem e quais entradas a tabela de respostas precisa ter primeiro. Arquivo: `docs/quality/gold/intencoes.csv`.
+3. **Anotar por etapa.** Cada turno ganha três rótulos, feitos à mão pelo Matheus ou pelo atendente: *leitura* (o evento que o extrator deveria propor, com o trecho literal), *decisão* (posição antes, evento aceito ou recusado, posição depois, movimento) e *fala de referência* (o que o atendente humano respondeu, quando foi boa). Arquivo: `docs/quality/gold/casos/NN_nome.json`, no formato do caso de `rodar_casos.py`, para o mesmo arquivo servir ao teste.
+4. **Extrair o tom das falas humanas, não de adjetivos.** Do conjunto de falas de referência saem: o banco de falas por movimento (as três a cinco melhores de cada movimento, `docs/conversation/falas/`); os pares "assim sim, assim não" do guia de voz, tirados de falas reais (uma boa e uma ruim do mesmo movimento); e a régua de tom (o que aparece nas falas ruins vira item da régua: secura, termo interno, gíria). O cliente valida reconhecendo, não descrevendo.
+5. **Separar os conjuntos.** Por conversa, nunca por turno solto: *desenvolvimento* (de onde saem os exemplos dos prompts), *regressão* (roda a cada mudança) e *holdout* (nunca vai a prompt nem a exemplo; é a única medida honesta). Um turno que virou exemplo de prompt não mede mais nada.
+
+**Como se usa, etapa por etapa.**
+
+| Etapa | Como o gold set é usado | Como se decide |
+| --- | --- | --- |
+| Etapa 0 (0.6 a 0.8) | Gold set v0 anotado; o mapa de intenções define o schema do extrator e a tabela de respostas; as falas de referência definem o banco de falas e o guia de voz; o teste de mesa é percorrido sobre ele | Gate: gold set v0 com os três rótulos em toda conversa, conjuntos separados |
+| Build: extrator | Os exemplos do prompt (few-shot ou recuperados por situação) saem do conjunto de desenvolvimento: fala → evento, com o trecho literal. Contrastivos de propósito: a fala parecida que não é o evento | Rodada de `rodar_casos.py` no conjunto de regressão: JSON 100%, evento igual ao rótulo de leitura; o holdout dá o número que vai ao ADR |
+| Build: redator | O treino é por exemplo, não por regra: pares orientação → fala de referência humana, variados, no prompt; e dois ou três trechos parecidos recuperados por situação a cada turno, como referência de tom. Quando uma fala sai ruim, troca-se ou acrescenta-se o exemplo que ensina aquele caso; não se escreve regra nova | Rodada: tom e cópia de frase contra a meta; leitura humana das falas lado a lado com a fala de referência; a rubrica de naturalidade aplicada pelo cliente numa amostra |
+| Build: busca | As perguntas-ouro da medição da busca vêm do mapa de intenções e das perguntas reais do gold set, com a entrada certa marcada | `medir_rag.py`: erro perigoso até 1%, acerto e tempo contra a meta |
+| Evals: escolher o juiz | O juiz LLM só entra para critério semântico que o código não confere (naturalidade, pertinência). Para escolhê-lo: 50 a 100 falas do gold set rotuladas à mão, no critério exato que o juiz vai julgar, uma dimensão por juiz, pergunta fechada por afirmação; candidatos de modelo diferente do redator; mede-se a concordância com o rótulo humano (acordo bruto e kappa) | Entra o juiz que concorda com o humano acima do alvo escrito antes (ponto de partida: 85% de acordo); abaixo disso, o critério fica com o humano em amostra. Recalibrar a cada mudança do juiz e a cada mês |
+| Evals: regressão e portão | O conjunto de regressão roda antes de toda publicação, com a suíte de erros; o holdout roda só no portão de promoção | Só promove se nenhuma métrica caiu além da margem de erro declarada e os obrigatórios continuam 100% |
+| Deploy e monitorar | A amostra semanal de traces reais é anotada com os mesmos três rótulos; o que diverge do esperado vira caso de erro e entra no gold set | Métricas de produção comparadas com as da última rodada; divergência abre revisão |
+| Otimizar | Erros novos e conversas boas novas entram no gold set (curadas); exemplos dos prompts são revistos a partir dos erros de regressão; o holdout é renovado quando cresce o suficiente, nunca com conversa que já foi exemplo | Rodada antes e depois; a versão nova só entra pelo portão |
+| Adaptação do modelo | Fine-tuning só é candidato quando as frentes acima mostraram o teto (o holdout não melhora com exemplo nem com instrução) e o volume anotado justifica | Gate de "Adaptação do modelo", com o mesmo holdout como medida |
+
+Cuidados que valem em toda linha: exemplo orienta forma, nunca fato; o que foi exemplo não mede; o holdout não vaza para prompt, e quem anota não vê a saída do modelo antes de rotular.
 
 ## Conversa de referência — o nível que queremos atingir
 

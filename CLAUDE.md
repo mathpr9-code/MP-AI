@@ -12,6 +12,39 @@ Todo commit deste repositório sai com a identidade do Matheus:
   assinatura de ferramenta na mensagem de commit nem na descrição de PR;
 - mensagem de commit em português, dizendo o que mudou e por quê.
 
+## Regras do framework — uma por etapa
+
+Este repositório é o framework, não um agente; o bloco abaixo é o modelo que todo projeto de agente copia para o seu `CLAUDE.md` (Etapa 0, passo 0.5) e que vale aqui onde houver o arquivo (referência, quadros, documento).
+
+0. Etapa 0 antes de código: nenhum prompt, fluxo ou módulo começa antes do gate
+   (`docs/plans/gate-0.md` assinado). Toda mudança termina com a releitura de
+   `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
+1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
+   qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
+2. O extrator só traduz: schema da posição atual, citação literal, nenhum campo de
+   posição, resposta ou transferência (`docs/architecture/extrator.md`).
+3. A posição é do código: só muda por evento aceito na tabela de transições; evento
+   fora dela é recusado (`docs/architecture/dados-estados.md`).
+4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
+   (`docs/conversation/respostas.yaml`).
+5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
+   base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
+   antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
+6. Medir antes de escolher: nenhuma peça com modelo (modelo, prompt, embedding,
+   reranker) entra sem rodada registrada em `docs/evals/rodadas/` e ADR. Critério
+   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca.
+7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
+   exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
+   (`docs/quality/gold/`).
+8. Todo erro vira caso em `tests/error_suite/` antes da correção; nada é publicado
+   com a suíte vermelha.
+9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`.
+10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
+    `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
+11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
+12. Commits: autor Matheus Pereira Ribeiro; co-autoria do agente na linha
+    Co-Authored-By; sem link de sessão; mensagem em português dizendo o que e por quê.
+
 ## Como editar o framework
 
 - Toda mudança termina com a releitura do `docs/FRAMEWORK.md` inteiro (regra 7 de "Como usar este documento"): contagens, nomes, quadros, fluxo, contratos, casos SEC e TUR, READMEs de bloco e este README. O que ficou incoerente é corrigido no mesmo commit.

@@ -31,7 +31,7 @@ PARTES = [
     ("11-construcao-e-stack.md", ["Construção de agentes", "Stack"]),
     ("12-onde-roda-e-deploy.md", ["Onde o agente roda", "Deploy"]),
     ("13-camada-de-controle.md", ["Camada de controle"]),
-    ("14-evals-e-otimizacao.md", ["Evals", "Otimização"]),
+    ("14-medir-evals-e-otimizacao.md", ["Medir antes de escolher", "Evals", "Otimização"]),
     ("15-montagem-e-selecao.md", ["Matriz de montagem", "Seleção e composição", "Protocolo de construção"]),
     ("16-seguranca.md", ["Segurança"]),
     ("17-perguntas-fontes-e-origem.md", ["Perguntas em aberto", "Fontes", "Origem do conteúdo"]),

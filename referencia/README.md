@@ -3,7 +3,7 @@
 Uma implementação pequena, de propósito, em Python, de quatro ideias do framework:
 
 - **A camada de decisão como função pura** ([`src/mp_agent/decision.py`](src/mp_agent/decision.py)): recebe a interpretação do extrator, o estado e a conversa, e devolve uma conduta. Sem LLM, sem I/O, testável por completo.
-- **A máquina de estados da conversa** ([`src/mp_agent/turn_control.py`](src/mp_agent/turn_control.py)): tabela de transições (evento fora dela é recusado), caminho determinístico para sim/não e opções numeradas, tabela de respostas por intenção com não sei, verificador de fatos e checagem de turno obsoleto antes de enviar. Testado em [`tests/test_turn_control.py`](tests/test_turn_control.py) (TUR-001 a TUR-008).
+- **A máquina de estados da conversa** ([`src/mp_agent/turn_control.py`](src/mp_agent/turn_control.py)): tabela de transições (evento fora dela é recusado), caminho determinístico para sim/não e opções numeradas, tabela de respostas por intenção com não sei, orientação ao redator (`Guidance`: conteúdo, não frase), verificador de fatos e checagem de turno obsoleto antes de enviar. Testado em [`tests/test_turn_control.py`](tests/test_turn_control.py) (TUR-001 a TUR-008).
 - **As regras de canal** ([`src/mp_agent/channel.py`](src/mp_agent/channel.py)): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado. Testadas em [`tests/test_channel.py`](tests/test_channel.py) (SEC-019 e SEC-020).
 - **A suíte de erros como dado** ([`tests/error_suite/`](tests/error_suite/)): cada caso é um arquivo YAML; um único executor roda todos.
 
@@ -17,7 +17,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 26 testes passando.
+Saída esperada: 27 testes passando.
 
 ## Regras implementadas em `decide()`
 

@@ -129,9 +129,10 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: posições, transições, schema por posição, regras sem LLM e tabela de respostas (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
-| 0.8 Registro | Um ADR por escolha material; políticas; plano por fases | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
-| 0.9 Testes antes do código | Gold set v0 rotulado, os vinte casos SEC (SEC-001 a SEC-020) e os oito casos de controle do turno (TUR-001 a TUR-008) escritos | Matheus rotula, agente escreve | `docs/quality/`, `tests/error_suite/` |
-| 0.10 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
+| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos SEC (SEC-001 a SEC-020) e os oito casos TUR (TUR-001 a TUR-008) escritos sobre as tabelas do passo 0.7b; bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
+| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
+| 0.10 Registro e plano | Um ADR por escolha material, cada um com a rodada que o sustenta; políticas; plano por fases, escrito só agora, com as peças já medidas e o escopo fechado | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
+| 0.11 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
 
 ### Desenho do fluxo — passo 0.7b
 
@@ -202,7 +203,7 @@ O que o framework pede e o fluxo padrão ainda não tem, para entrar na próxima
 | Interpretar | Chamada do extrator, validação de schema, conferência de evidência | Envelope | Saída estruturada validada |
 | Decisão | Função de decisão (um nó de código só) | Saída validada + estado | Conduta e próximo bloco |
 | Investigar | Consultas, RAG, APIs | Conduta que pede fato | Evidência com fonte |
-| Resolver | Execução de ação, redator, verificador | Conduta + evidência + persona | Texto aprovado |
+| Resolver | Execução de ação, redator, verificador | Orientação da Decisão (conteúdo, não frase) + evidência + persona | Texto aprovado |
 | Esclarecer | Pergunta mínima, gravação da pendência | Conduta de lacuna | Pergunta aberta registrada |
 | Transferir e fechar | Pacote de handoff, integração DeskRio, encerramento | Gatilho TR ou fim | Conversa entregue ou fechada |
 | Saída | Envio em bolhas, outbox, gravação da fala do agente com a pergunta aberta, registro do turno | Texto aprovado | Mensagem no canal; evento gravado |
@@ -266,11 +267,48 @@ convenio:
   transferir_para: recepção
 ```
 
-Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-008 são escritos sobre essas tabelas no passo 0.9. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-008 são escritos sobre essas tabelas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+
+### CLAUDE.md — uma regra por etapa do framework
+
+O framework só vale se o agente de código o seguir a cada sessão, e o agente lê o `CLAUDE.md` antes de tudo. Por isso cada etapa do framework vira uma regra curta no `CLAUDE.md` do projeto, com o arquivo que a prova. O bloco entra no passo 0.5 e é conferido no gate; regra nova no framework é regra nova aqui, no mesmo commit.
+
+```markdown
+## Regras do framework — uma por etapa
+
+0. Etapa 0 antes de código: nenhum prompt, fluxo ou módulo começa antes do gate
+   (`docs/plans/gate-0.md` assinado). Toda mudança termina com a releitura de
+   `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
+1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
+   qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
+2. O extrator só traduz: schema da posição atual, citação literal, nenhum campo de
+   posição, resposta ou transferência (`docs/architecture/extrator.md`).
+3. A posição é do código: só muda por evento aceito na tabela de transições; evento
+   fora dela é recusado (`docs/architecture/dados-estados.md`).
+4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
+   (`docs/conversation/respostas.yaml`).
+5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
+   base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
+   antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
+6. Medir antes de escolher: nenhuma peça com modelo (modelo, prompt, embedding,
+   reranker) entra sem rodada registrada em `docs/evals/rodadas/` e ADR. Critério
+   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca.
+7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
+   exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
+   (`docs/quality/gold/`).
+8. Todo erro vira caso em `tests/error_suite/` antes da correção; nada é publicado
+   com a suíte vermelha.
+9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`.
+10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
+    `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
+11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
+12. Commits: autor Matheus Pereira Ribeiro; co-autoria do agente na linha
+    Co-Authored-By; sem link de sessão; mensagem em português dizendo o que e por quê.
+```
 
 ### Detalhe de cada passo: entradas e saídas
 
-A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, mantida para referência. Correspondência: 0.1 antigo = 0.1, 0.3 e 0.5 novos; 0.2 = 0.5; 0.3 = 0.2 e 0.4; 0.4 = 0.6; 0.5 = 0.7; 0.6 = 0.8; 0.7 = 0.9; 0.8 = 0.10.
+A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, mantida para referência. Correspondência: 0.1 antigo = 0.1, 0.3 e 0.5 novos; 0.2 = 0.5; 0.3 = 0.2 e 0.4; 0.4 = 0.6; 0.5 = 0.7 e 0.7b; 0.7 = 0.8; 0.6 = 0.10; 0.8 = 0.11. O passo 0.9 (medir as peças) não tinha equivalente: entrou em 02/12/2026, entre o gold set e o plano, para o plano ser escrito com as peças já medidas.
 
 | Passo | Quem faz | Entrada | Saída | Onde fica |
 | --- | --- | --- | --- | --- |
@@ -756,7 +794,9 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR das escolhas materiais
 - [ ] Fontes, regras, permissões e limites registrados
 - [ ] Plano por fases com critério de aceite
-- [ ] Gold set v0 e plano de avaliação por etapa
+- [ ] Gold set v0 com os três rótulos em toda conversa, conjuntos separados por conversa, e plano de avaliação por etapa
+- [ ] Rodada de medição registrada em `docs/evals/rodadas/` para cada peça com modelo, com ADR da escolha; nenhuma peça no ar sem rodada
+- [ ] `CLAUDE.md` com o bloco "Regras do framework — uma por etapa"
 - [ ] Ficha do caso de uso com nota de seleção e nível de autonomia
 - [ ] Classe de risco do agente (baixo, moderado ou alto) e dificuldades previstas registradas no canvas
 - [ ] Ficha de gatilhos preenchida (reativos e proativos)

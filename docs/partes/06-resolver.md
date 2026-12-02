@@ -28,23 +28,42 @@ Comece por workflow. Só troque um nó por agente quando o gold set mostrar que 
 
 ## Protocolo do redator (narrador)
 
-A máquina decide e emite um ato; o redator escreve sobre ele; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
+A máquina decide e emite uma orientação; o redator compõe a resposta a partir dela; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
 
-- **Literal ou narrado.** Texto crítico (conduta clínica, segurança, jurídico) e texto aprovado saem literais, sem modelo. Só se narra onde a naturalidade agrega e o risco permite.
+**Orientação, não frase.** A máquina entrega conteúdo, não texto. Quando a máquina entrega a frase pronta, o agente fica engessado: repete a mesma fórmula, não adapta ao que o cliente disse e soa robô. É por isso que se usa um modelo generativo no redator: para construir a sentença, no tom da persona, a partir do conteúdo decidido. O que é fixo é o conteúdo; a forma é do redator.
+
+- **Campos da orientação.** `movimento` (o que a Decisão escolheu); `aconteceu` (o que a máquina fez neste turno: dado gravado, dado recusado e o motivo, ação executada); `precisa` (o que precisa acontecer agora: o próximo dado e por que ele é necessário, ou a confirmação pendente); `opcoes` (quando há escolha, com o id de cada uma); `resposta_base` (os fatos da entrada da tabela de respostas, com origem: é o conteúdo autorizado e um exemplo de como dizê-lo, nunca a frase a copiar); `pendencia` (a pergunta aberta que continua valendo). O `risco` e o `escape_template` ficam no código e não vão ao modelo.
+- **O prompt do redator ensina a compor campo a campo.** O que fazer com o motivo (dizer por que o dado é necessário, sem se desculpar); como pedir um dado (uma pergunta só, com o formato esperado quando ajuda); como apresentar opções (lista curta, uma por linha, o nome e não o id); como responder quando só há `resposta_base` (dizer o conteúdo com as próprias palavras, mantendo número, valor e prazo exatos); como juntar `aconteceu` e `precisa` numa mensagem só; o que fazer quando `precisa` está vazio (não inventar próximo passo).
+- **Exemplos ensinam o caminho, não a frase.** Os exemplos do prompt são pares orientação → resposta, com conteúdos variados e respostas variadas, para o modelo aprender a transformação. Exemplo que mostra sempre a mesma abertura vira frase decorada: a métrica de cópia de frase (abaixo) é o alarme.
+- **Literal ou narrado.** Texto crítico (conduta clínica, segurança, jurídico) e texto aprovado pelo cliente como literal saem sem modelo. Só se narra onde a naturalidade agrega e o risco permite.
 - **Só os fatos da entrada.** O redator recebe só os fatos da entrada da tabela de respostas para a intenção do turno; o verificador reprova fato de outra entrada (ver "Máquina de estados da conversa").
-- **Campos do ato.** `ato_id`, `acao`, `fatos` (com origem; única fonte do que pode ser afirmado), `deve_conter`, `nao_pode`, `referencia_redacao`. O `risco` e o `escape_template` ficam no código e não vão ao modelo.
 - **Dado não confiável.** Mensagem do cliente e conteúdo recuperado entram em bloco próprio, como dado, nunca como instrução.
-- **Verificador em duas camadas.** Primeiro o determinístico: ids batem, obrigatórios presentes, nenhum número, link ou dado pessoal fora do ato, tamanho. Depois, se necessário, juiz em outro modelo com perguntas fechadas por afirmação.
+- **Verificador em duas camadas.** Primeiro o determinístico: ids batem, obrigatórios presentes, nenhum número, link ou dado pessoal fora da orientação, nada de bastidor ("tarefa", "o cliente", nome de campo), tamanho. Depois, se necessário, juiz em outro modelo com perguntas fechadas por afirmação.
+- **Duas réguas de forma, medidas a cada rodada.** *Tom*: régua automática por fala (gíria, emoji, secura como "CPF inválido", pedido sem cortesia, termo interno). *Cópia de frase*: quantas falas repetem uma frase dos exemplos ou do banco de falas. As duas entram no relatório de `rodar_casos.py` com alvo escrito antes (ver "Medir antes de escolher").
 
 ```json
 {
-  "ato_id": "a1",
-  "acao": "confirmar_alteracao",
-  "fatos": [{"fato_id": "f1", "origem": "maquina:api_reservas", "texto": "reserva alterada para 5 pessoas"}],
-  "deve_conter": ["5 pessoas"],
-  "nao_pode": ["prometer mesa específica"]
+  "movimento": "ask",
+  "aconteceu": {"dado_recusado": "cnpj", "motivo": "faltou um dígito"},
+  "precisa": {"dado": "cnpj", "por_que": "o financeiro consulta o cadastro pelo CNPJ", "formato": "14 dígitos"},
+  "opcoes": [],
+  "resposta_base": null,
+  "pendencia": {"id": "p3", "tipo": "dado", "sobre": "cnpj"}
 }
 ```
+
+```json
+{
+  "movimento": "answer",
+  "aconteceu": {},
+  "precisa": {"dado": "produto", "por_que": "o orçamento depende do modelo"},
+  "opcoes": [],
+  "resposta_base": [{"fato_id": "f12", "origem": "respostas.yaml:prazo_entrega", "texto": "entrega em até 5 dias úteis na capital"}],
+  "pendencia": {"id": "p4", "tipo": "dado", "sobre": "produto"}
+}
+```
+
+O guia de voz e o banco de falas continuam entrando no prompt do redator, como referência de tom: o redator é instruído a soar como elas, não a repeti-las.
 
 ## Execução de ação
 

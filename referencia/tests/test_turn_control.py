@@ -94,3 +94,20 @@ def test_pedido_de_humano_vale_em_qualquer_posicao() -> None:
     s = aguardando()
     assert apply_event(s, "pediu_humano", TRANSICOES) and s.position == "transferida"
     assert before_send("m1", "m1", s) == "descartar"
+
+
+# --------------------------------------------------------------------------- orientação ao redator
+
+
+def test_orientacao_leva_conteudo_e_so_os_fatos_da_entrada():
+    from mp_agent.turn_control import Answer, build_guidance, verify_guidance
+
+    state = ConversationState(position="coletando_dado", open_question=OpenQuestion(id="p4", kind="dado", about="produto"))
+    answer = Answer(conduct="responder", intent="prazo_entrega", facts={"f12"})
+    g = build_guidance(answer, state, needs={"dado": "produto", "por_que": "o orçamento depende do modelo"})
+    assert g.movimento == "answer"
+    assert g.precisa["por_que"]
+    assert g.pendencia is state.open_question
+    assert [f["fato_id"] for f in g.resposta_base] == ["f12"]
+    assert verify_guidance(g, {"f12"}) == []
+    assert verify_guidance(g, {"f12", "f20"})  # fato de outra entrada reprova (TUR-006)

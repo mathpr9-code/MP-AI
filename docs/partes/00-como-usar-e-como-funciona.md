@@ -87,8 +87,9 @@ O framework transforma o problema de um cliente em um agente construído, medido
 3. **O quadro.** Uma coluna de entrada e cinco colunas de etapa (Interpretar, Investigar, Resolver, Esclarecer, Transferir); em cima, a faixa do cliente e do canal e a Decisão em código; embaixo, as faixas de core e persona, canal e regras, classe de risco, segredos e dados, controle, modelos, onde roda e gate. Em cada coluna você escolhe uma peça do catálogo. O fluxo em blocos fica no segundo quadro.
 4. **Cada peça tem por quê e para quê.** O catálogo diz o que a peça resolve, quando escolher, quando não escolher e o que ela exige das outras. A escolha vira hipótese com métrica.
 5. **Os contratos não mudam.** O que cada etapa recebe e entrega é fixo. Por isso dá para trocar o modelo, o tipo de RAG ou o orquestrador sem refazer o agente.
-6. **Nada é verdade até ser medido.** Peças e modelos concorrem no mesmo gold set. O que ganha entra; o que perde fica registrado como alternativa descartada.
+6. **Nada é verdade até ser medido.** Peças e modelos concorrem no mesmo gold set, na etapa obrigatória "Medir antes de escolher". O que ganha entra; o que perde fica registrado como alternativa descartada.
 7. **Todo erro vira caso.** A suíte de erros roda antes de toda publicação. É o que impede o retrabalho de corrigir a mesma coisa duas vezes.
+8. **Toda etapa diz o como.** Material sem procedimento não entra: cada seção diz o passo, o arquivo, quem faz e como se decide. O gold set, por exemplo, não é guardado; é usado em cada etapa, do treino dos prompts à escolha do juiz, e a seção diz como.
 
 O plano de construção sai do quadro: cada coluna preenchida vira uma fase, com entrega e teste próprios.
 
@@ -143,7 +144,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
 | G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |
 | H. Controle | Orquestração, contexto por etapa, estado, ferramentas, observabilidade, monitoramento em produção | O que corre por baixo das etapas |
-| I. Evals | Suíte de erros, taxonomia, dados, margem de erro, graders, simulação de cenários, portão; Otimização contínua | Como provar que funciona e que não regrediu |
+| I. Medir e evals | Medir antes de escolher (teste de conversa e medição da busca, etapa obrigatória); suíte de erros, taxonomia, dados, margem de erro, graders, simulação de cenários, portão; Otimização contínua | Como escolher cada peça, provar que funciona e que não regrediu |
 | J. Montagem | Matriz, ordem de montagem, encaixes, exemplos, seleção e composição, protocolo de construção | Do contexto do cliente ao desenho e ao plano |
 | K. Segurança | Limites de confiança, segredos, n8n, VPS, MCP, aprovação | O que não pode ser esquecido em nenhum projeto |
 | L. Referência | Perguntas em aberto, fontes, origem do conteúdo | O que falta decidir e de onde veio cada parte |

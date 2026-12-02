@@ -130,6 +130,65 @@ def verify(answer: Answer, facts_in_text: set[str], action_facts: set[str] | Non
     return problems
 
 
+# --------------------------------------------------------------------------- orientação ao redator
+
+
+@dataclass
+class Guidance:
+    """O que a Decisão entrega ao redator: conteúdo, nunca frase.
+
+    O redator compõe a resposta a partir destes campos; o verificador confere
+    que todo fato do texto veio de ``resposta_base`` ou da confirmação da ação.
+    """
+
+    movimento: str
+    aconteceu: dict[str, str] = field(default_factory=dict)
+    precisa: dict[str, str] = field(default_factory=dict)
+    opcoes: list[dict[str, str]] = field(default_factory=list)
+    resposta_base: list[dict[str, str]] = field(default_factory=list)
+    pendencia: OpenQuestion | None = None
+
+    def allowed_facts(self) -> set[str]:
+        return {f["fato_id"] for f in self.resposta_base}
+
+
+def build_guidance(
+    answer: Answer,
+    state: ConversationState,
+    *,
+    happened: dict[str, str] | None = None,
+    needs: dict[str, str] | None = None,
+    options: list[dict[str, str]] | None = None,
+) -> Guidance:
+    """Monta a orientação a partir da resposta da tabela e do estado.
+
+    ``resposta_base`` leva só os fatos da entrada escolhida; o texto de cada
+    fato é conteúdo e exemplo de como dizê-lo, não a frase a copiar.
+    """
+    movimento = {"responder": "answer", "nao_sei": "dont_know", "fora_do_escopo": "refuse", "transferir": "transfer"}[answer.conduct]
+    base = [{"fato_id": f, "origem": f"respostas.yaml:{answer.intent}"} for f in sorted(answer.facts)]
+    return Guidance(
+        movimento=movimento,
+        aconteceu=dict(happened or {}),
+        precisa=dict(needs or {}),
+        opcoes=list(options or []),
+        resposta_base=base,
+        pendencia=state.open_question,
+    )
+
+
+def verify_guidance(guidance: Guidance, facts_in_text: set[str], action_facts: set[str] | None = None) -> list[str]:
+    """Mesma regra de verify(), sobre a orientação: fato só da resposta base ou da ação."""
+    problems: list[str] = []
+    allowed = guidance.allowed_facts() | (action_facts or set())
+    extra = facts_in_text - allowed
+    if extra:
+        problems.append(f"fato fora da orientação: {sorted(extra)}")
+    if guidance.movimento == "answer" and guidance.resposta_base and not (facts_in_text & guidance.allowed_facts()):
+        problems.append("a resposta não usa nenhum fato da resposta base")
+    return problems
+
+
 # --------------------------------------------------------------------------- saída
 
 SendDecision = Literal["enviar", "refazer", "descartar"]

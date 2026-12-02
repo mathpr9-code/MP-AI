@@ -1,5 +1,79 @@
 > Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
 
+# Medir antes de escolher — etapa obrigatória
+
+Um agente usa várias peças com modelo: uma lê a fala do cliente (extrator), uma escreve a resposta (redator), uma acha a informação nos dados do cliente (embedding e reranker), outras transcrevem áudio, leem imagem, julgam. Para cada peça há dezenas de opções, com preço, velocidade e qualidade diferentes. Propaganda, ranking público e "esse é o melhor" não servem para decidir: quase todo teste público é em inglês, com tarefa que não é a nossa. A única forma segura de escolher é testar no nosso caso, com perguntas como as que o cliente real faz, antes de pôr no ar. Sem isso, não sai: a escolha vira opinião, e a troca de modelo vira aposta.
+
+Esta etapa é obrigatória e vale para toda peça com modelo, em todo agente, de qualquer porte. É o "Método de comparação" (Seleção e composição) posto em prática, com dois testes, critério escrito antes e registro por rodada. Nenhuma peça (modelo, prompt, embedding, reranker, instrução) vai ao ar sem rodada registrada.
+
+## Os dois testes
+
+| Teste | Pergunta que responde | Serve para escolher | Script |
+| --- | --- | --- | --- |
+| Teste de conversa | O agente inteiro, turno a turno, decide e fala certo? | Extrator, redator, instruções (prompt), raciocínio ligado ou não | `scripts/rodar_casos.py` |
+| Medição da busca | Quando o cliente pergunta, o sistema acha a informação certa nos dados do cliente? | Embedding, reranker, limiar de confiança, tamanho da base | `scripts/medir_rag.py` |
+
+Os dois usam a mesma regra: entradas congeladas, todas as candidatas nos mesmos casos, um programa confere o resultado sem opinião no meio, e a meta é escrita antes de ver o número.
+
+## Teste de conversa
+
+**O caso.** Uma conversa roteirizada em `tests/casos/NN_nome.json`: qual configuração de cliente (fictício ou real, no mesmo formato de produção), que dia e hora é na conversa (para testar horário sem depender do relógio), o que o cliente escreve em cada turno, e o que tem de acontecer: posição antes e depois, evento aceito ou recusado, movimento, dado pedido, o que fica gravado. Os casos vêm de três lugares: uma regra do framework (cada obrigatório tem o caso que o prova), um erro encontrado (todo erro vira caso) e uma decisão nova.
+
+**Duas formas de rodar os mesmos casos.**
+
+1. *Sem modelo* (`pytest`), a cada mudança de código: o caso traz a leitura que o extrator deveria ter feito; o teste usa essa leitura gravada e confere se a máquina decide certo. Grátis, segundos, antes de todo commit. Prova a lógica, não o modelo.
+2. *Com os modelos reais* (`rodar_casos.py`), a cada troca de modelo ou de instrução: a fala do cliente vai ao extrator e ao redator de verdade, e o histórico se acumula com as respostas reais. Para comparar outra peça sem mudar a configuração: `--extrator=`, `--narrador=`, `--raciocinio=off|low|medium`.
+
+**O que o relatório mostra, por turno e por rodada.**
+
+| Medida | Meta |
+| --- | --- |
+| Movimento certo (o esperado no caso) | 100% |
+| JSON válido de primeira no extrator | 100% |
+| Turnos resolvidos pelo código, sem modelo | Registrar; subir ao longo do tempo |
+| Texto de escape usado (o redator falhou duas vezes) | 0 |
+| Falas barradas pelo verificador (fato fora da orientação, bastidor) | 0 |
+| Tom: falas sem problema na régua automática | Escrita antes, por cliente |
+| Cópia de frase: falas que repetem frase dos exemplos | Escrita antes; cair a cada revisão do prompt |
+| Custo por mil turnos e tempo (média e p95), por modelo | Dentro do orçamento e do teto de latência do canvas |
+
+Cada rodada grava `docs/evals/rodadas/AAAAMMDD-HHMMSS.jsonl`, com dado pessoal mascarado. O comando roda só com a chave no cofre: `bws run --project-id <projeto> -- 'dotenvx run -- python scripts/rodar_casos.py'`.
+
+**Limites.** O cliente é roteirizado e não reage à resposta; o conjunto é bom para pegar erro de regra e pequeno para diferença fina entre modelos; a régua de tom pega o óbvio, não a elegância. Por isso a leitura humana das falas impressas faz parte da rodada.
+
+## Medição da busca
+
+**Bases de teste.** Empresas fictícias escritas no mesmo formato que o cliente vai usar, com informações parecidas de propósito (horário da loja e horário do atendimento online; dois produtos de código vizinho), porque é aí que a busca erra. Cada linha do catálogo e cada bloco vira uma entrada com id.
+
+**Perguntas-ouro.** Centenas de perguntas do jeito que o cliente escreve no WhatsApp, cada uma com a entrada certa e o tipo: paráfrase (cerca de 45%, abreviação, erro de digitação, sem acento), literal (10%), número ou código (30%), não tem na base (10%, o certo é "não tenho essa informação" e transferir), fora do negócio (5%, o certo é a recusa curta). Um validador confere a base antes de medir: toda resposta certa existe, nenhuma pergunta repetida, toda entrada tem pergunta, tamanho dentro do limite. Na Etapa 0 de cada cliente entram perguntas reais dele.
+
+**O que acontece com cada pergunta.** Embedding → três buscas em paralelo (por significado, por palavra ignorando acento e plural, exata por número ou código) → junção por RRF, ficam 20 → reranker, quando usado, reordena e ficam 8 → o extrator real, com as instruções reais, escolhe uma das 8, ou "nenhuma", ou "fora do negócio"; escolha fora das 8 vira "nenhuma".
+
+**O que é medido.** Etapa 1, só a busca: a certa está entre as 20, entre as 8, em que posição; quanto a busca por significado acharia sozinha; quantas a máquina responderia direto se aceitasse o primeiro acima de um limiar, com no máximo 1% de erro. Etapa 2, com o extrator: acerto; erro perigoso (entrada errada, ou respondeu quando devia dizer "não tenho"), meta de no máximo 1%; transferência (havia resposta e transferiu por segurança); tempo de cada etapa e custo por mil turnos. O tempo é medido em rodada separada, uma pergunta por vez, sem cache de embedding, porque a rodada de acerto em paralelo distorce a latência.
+
+**Quanto de informação a base aguenta.** Em português, o modelo conta cerca de 2,2 caracteres por token (medido em 01/12/2026); a regra antiga de 3 ou 4 caracteres por token subestima o tamanho em 30% a 45%. Para a base de respostas de um agente de lista fechada: 6 a 8 mil tokens é o ideal; até 10 mil é bom; 10 a 15 mil funciona com aviso e pede resumo; acima de 15 mil não entra, e é sinal de que o caso pede investigação com fontes estruturadas, não base de texto.
+
+## Como se decide
+
+O teste não escolhe sozinho. Ele mostra, lado a lado, o que cada opção entrega; quem decide é o responsável pela arquitetura, olhando qualidade, custo, tempo e o orçamento do cliente. Com cerca de mil perguntas, diferença de um ponto está perto do acaso: empate técnico se decide por custo, tempo e erro perigoso. A decisão vai para o ADR da peça, com a rodada que a sustenta.
+
+**Quando repetir.** Troca de modelo, mudança nas instruções, cliente novo, mudança grande na base, e a revisão mensal. Toda rodada fica guardada, com data e resultado, para comparar antes e depois; a rodada anterior é a linha de base da próxima.
+
+**Custo do projeto.** Do início ao go-live, registra-se o que custou construir: modelos (todas as rodadas), servidor, banco, monitoramento, domínio. A fonte é o extrato do provedor (gasto por dia e por modelo) mais as faturas de infraestrutura. O documento final mostra o custo de construir e o de manter por mil conversas, e a próxima implantação começa com estimativa realista.
+
+## Exemplo real (01/12/2026, agente de porte P)
+
+*Redator.* Os mesmos 87 turnos de 26 casos, quatro vezes: GPT-6 Luna; Haiku 5.5 com raciocínio desligado, em `low` e em `medium`. Todas com movimento 87/87 e JSON 78/78: as quatro eram seguras. A escolha (Haiku `low`) saiu do tom (84/87), do vazamento de bastidor (uma fala leve, contra "grave" com raciocínio desligado) e do custo (US$ 0,32 por mil turnos). Depois as instruções foram reescritas e medidas de novo: custo para US$ 0,13 por mil turnos, cópia de "poderia me informar" de 29 para 3 falas, movimento ainda 87/87.
+
+*Busca.* Três embeddings e três rerankers em três bases fictícias (calçados, oficina, distribuidora; 8,5 a 10,7 mil tokens; 969 perguntas por combinação). A busca achou a certa entre as 8 em quase 100% com qualquer opção; a diferença estava na confiança: sem reranker a máquina respondia direto com segurança 71% das perguntas que tinham resposta, com reranker 94%, com no máximo 1% de erro. Um embedding com o dobro de dimensões não acertou mais. Escolha: Gemini 1.536 dimensões + rerank-3-lite, 97,1% de acerto, 0,4% de erro perigoso, 1,15 s a mais por resposta, US$ 0,031 a mais por mil turnos (cerca de 9% do custo de ler e escrever). Gemini + rerank-5-pro tinha menos erro perigoso (0,2%) por o dobro do custo e mais tempo; a decisão foi do arquiteto, olhando a tabela.
+
+## Onde isto aparece
+
+- Etapa 0, passo 0.9: a primeira rodada de cada peça, depois do escopo e do desenho e antes do plano, com o gold set v0 e as bases de teste. A ordem é essa de propósito: escopo → arquitetura e nós → medição → plano. O plano só é escrito com as peças medidas; é o que faz o plano ser assertivo e o que faz o teste e o tempo renderem.
+- Gate da Etapa 0: nenhuma peça com modelo sem rodada registrada e ADR.
+- Camada de controle e Otimização contínua: a revisão mensal roda os dois testes de novo; o portão de promoção compara com a rodada anterior.
+- `CLAUDE.md`: regra "medir antes de escolher" (ver o bloco na Etapa 0).
+
 # Evals — gold set, regressão e portões
 
 Uma peça só entra ou sai da arquitetura por comparação no mesmo conjunto de casos, com margem de erro declarada.
