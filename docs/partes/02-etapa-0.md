@@ -281,8 +281,9 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
    `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
 1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
    qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
-2. O extrator só traduz: schema da posição atual, citação literal, nenhum campo de
-   posição, resposta ou transferência (`docs/architecture/extrator.md`).
+2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
+   da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
+   campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
 3. A posição é do código: só muda por evento aceito na tabela de transições; evento
    fora dela é recusado (`docs/architecture/dados-estados.md`).
 4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
@@ -304,6 +305,11 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
 12. Commits: autor Matheus Pereira Ribeiro; co-autoria do agente na linha
     Co-Authored-By; sem link de sessão; mensagem em português dizendo o que e por quê.
+13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
+    "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
+    posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
+    Modelo verificando modelo é medida em amostra, nunca portão. Toda fronteira tem caso
+    na suíte de erros.
 ```
 
 ### Detalhe de cada passo: entradas e saídas
@@ -812,6 +818,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
+- [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
 - [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-008 escritos sobre essas tabelas
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra o Matheus como autor de todo commit; a co-autoria do agente fica na linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data

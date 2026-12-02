@@ -90,6 +90,7 @@ O framework transforma o problema de um cliente em um agente construído, medido
 6. **Nada é verdade até ser medido.** Peças e modelos concorrem no mesmo gold set, na etapa obrigatória "Medir antes de escolher". O que ganha entra; o que perde fica registrado como alternativa descartada.
 7. **Todo erro vira caso.** A suíte de erros roda antes de toda publicação. É o que impede o retrabalho de corrigir a mesma coisa duas vezes.
 8. **Toda etapa diz o como.** Material sem procedimento não entra: cada seção diz o passo, o arquivo, quem faz e como se decide. O gold set, por exemplo, não é guardado; é usado em cada etapa, do treino dos prompts à escolha do juiz, e a seção diz como.
+9. **Toda saída de modelo é verificada em código na fronteira, antes de seguir.** O extrator só traduz; o que ele devolve é conferido contra a mensagem, o catálogo e a posição; o que o redator escreve é conferido contra a orientação. Modelo verificando modelo é medida em amostra, nunca portão (ver "Fronteiras de verificação").
 
 O plano de construção sai do quadro: cada coluna preenchida vira uma fase, com entrega e teste próprios.
 
@@ -139,7 +140,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
 | B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
-| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar | Catálogo de peças por etapa, com critério de escolha e medida |
+| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar; Fronteiras de verificação (F1 a F10); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
 | F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
 | G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |

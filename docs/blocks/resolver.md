@@ -12,7 +12,7 @@
 
 1. Executar a ação (ferramenta com idempotência)
 2. Redator: compõe campo a campo (motivo, pedido de dado, opções, resposta base); os exemplos do prompt são pares orientação → resposta variados
-3. Verificador: fato fora da orientação, ação narrada sem confirmação, trecho do prompt, bastidor
+3. Verificador (F8): fato fora da orientação, ação narrada sem confirmação, trecho do prompt, bastidor; a orientação que chega também é conferida (F7: movimento no enum, ids da resposta base na tabela)
 4. Verificador de fatos e de forma: todo fato do texto veio da entrada da tabela ou da confirmação da ação; sem repetição; réguas de tom e de cópia de frase medidas no `rodar_casos.py`
 5. Reprovado → um retry; de novo → não sei e transferência
 6. Texto aprovado

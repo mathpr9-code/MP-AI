@@ -21,8 +21,9 @@ Este repositório é o framework, não um agente; o bloco abaixo é o modelo que
    `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
 1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
    qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
-2. O extrator só traduz: schema da posição atual, citação literal, nenhum campo de
-   posição, resposta ou transferência (`docs/architecture/extrator.md`).
+2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
+   da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
+   campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
 3. A posição é do código: só muda por evento aceito na tabela de transições; evento
    fora dela é recusado (`docs/architecture/dados-estados.md`).
 4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
@@ -44,6 +45,11 @@ Este repositório é o framework, não um agente; o bloco abaixo é o modelo que
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
 12. Commits: autor Matheus Pereira Ribeiro; co-autoria do agente na linha
     Co-Authored-By; sem link de sessão; mensagem em português dizendo o que e por quê.
+13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
+    "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
+    posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
+    Modelo verificando modelo é medida em amostra, nunca portão. Toda fronteira tem caso
+    na suíte de erros.
 
 ## Como editar o framework
 

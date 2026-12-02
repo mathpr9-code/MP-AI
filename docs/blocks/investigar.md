@@ -6,7 +6,7 @@
 
 **Entra:** Conduta que pede fato + estado.
 
-**Sai:** Evidência no contrato de evidência.
+**Sai:** Evidência no contrato de evidência, verificada em código (fronteira F6): fonte, data, autoridade, tenant; com modelo no meio, cada afirmação traz o id do trecho e o trecho existe no resultado da busca.
 
 **Nós ou módulos:**
 
@@ -15,9 +15,10 @@
 3. RAG com a peça escolhida no gold set
 4. Reescrever ou reordenar a busca, só se a peça exigir
 5. Montar a evidência
-6. Fonte insuficiente → Esclarecer ou Transferir
+6. Verificar (F6): afirmação sem trecho de origem é descartada; trecho fora do resultado da busca é descartado
+7. Fonte insuficiente → Esclarecer ou Transferir
 
-**Usa LLM:** Só se a peça de RAG exigir (reescrita de consulta, rerank). Prompt versionado em `prompts/investigar/`.
+**Usa LLM:** Só se a peça de RAG exigir (reescrita de consulta, rerank, síntese com citação). Prompt versionado em `prompts/investigar/`. Toda saída de modelo aqui passa por F6; o modelo nunca é a fonte.
 
 **Parâmetros por cliente:** Fontes e donos (mapa de dados), peça de RAG, índices, credenciais de API.
 

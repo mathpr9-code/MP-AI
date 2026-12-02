@@ -7,7 +7,10 @@ em volta dele na seção "Máquina de estados da conversa" do framework:
 - tabela de transições: o evento proposto só é aceito se for permitido na posição atual;
 - tabela de respostas por intenção: sei ou não sei é uma consulta;
 - verificador: a resposta só usa os fatos da entrada da tabela;
-- turno obsoleto e um escritor só: a resposta só sai se nada mudou desde o início do turno.
+- turno obsoleto e um escritor só: a resposta só sai se nada mudou desde o início do turno;
+- fronteiras F3 e F4 ("Fronteiras de verificação"): o envelope é verificado antes de chamar
+  o extrator, e a saída do extrator é verificada contra a mensagem atual, o catálogo e a
+  posição antes de virar evento proposto.
 """
 from __future__ import annotations
 
@@ -187,6 +190,109 @@ def verify_guidance(guidance: Guidance, facts_in_text: set[str], action_facts: s
     if guidance.movimento == "answer" and guidance.resposta_base and not (facts_in_text & guidance.allowed_facts()):
         problems.append("a resposta não usa nenhum fato da resposta base")
     return problems
+
+
+# --------------------------------------------------------------------------- fronteiras F3 e F4
+
+
+@dataclass
+class PositionSchema:
+    """O que o extrator pode devolver nesta posição (bloco 7 do envelope)."""
+
+    position: str
+    events: frozenset[str]          # eventos propostos permitidos (sempre inclui fora_da_lista)
+    intents: frozenset[str]         # enum fechado de intenções desta posição
+    fields: frozenset[str]          # campos que podem ser extraídos aqui
+
+
+@dataclass
+class Envelope:
+    state: ConversationState
+    message: str
+    last_agent_utterance: str
+    schema: PositionSchema
+    max_chars: int = 4000
+
+
+def verify_envelope(env: Envelope, positions: frozenset[str]) -> list[str]:
+    """F3: o que entra no extrator. Reprovou → o modelo não é chamado."""
+    problems: list[str] = []
+    if env.state.position not in positions:
+        problems.append(f"posição fora do enum: {env.state.position}")
+    if env.schema.position != env.state.position:
+        problems.append("schema montado para outra posição")
+    if "fora_da_lista" not in env.schema.events:
+        problems.append("schema sem saída fora_da_lista")
+    q = env.state.open_question
+    if q is not None and q.kind == "opcoes" and not q.options:
+        problems.append("pergunta de opções sem opções")
+    if not env.message.strip():
+        problems.append("mensagem vazia")
+    if len(env.message) + len(env.last_agent_utterance) > env.max_chars:
+        problems.append("envelope acima do teto")
+    return problems
+
+
+@dataclass
+class ExtractionProposal:
+    """Saída do extrator: uma hipótese de leitura, com evidência literal."""
+
+    event: str
+    intent: str | None = None
+    fields: dict[str, str] = field(default_factory=dict)      # campo -> valor como escrito
+    option_id: str | None = None                               # opção escolhida (id do catálogo)
+    evidence: list[str] = field(default_factory=list)          # trechos literais da mensagem atual
+
+
+@dataclass
+class Catalog:
+    option_ids: frozenset[str] = frozenset()
+    parsers: dict[str, "re.Pattern[str]"] = field(default_factory=dict)  # campo -> regex do parser
+
+
+def verify_extraction(
+    proposal: ExtractionProposal, message: str, schema: PositionSchema, catalog: Catalog
+) -> tuple[ExtractionProposal, list[str]]:
+    """F4: o que sai do extrator. Devolve a proposta saneada e os motivos.
+
+    Reprova de formato (schema) pede um reparo; reprova de trecho ou de catálogo não:
+    o elemento cai e, se nada sobrar, o evento vira ``fora_da_lista``.
+    """
+    problems: list[str] = []
+    text = _norm(message)
+    # 1. schema e enums da posição
+    if proposal.event not in schema.events:
+        problems.append(f"evento fora do schema da posição: {proposal.event}")
+        return ExtractionProposal(event="fora_da_lista"), problems
+    if proposal.intent is not None and proposal.intent not in schema.intents:
+        problems.append(f"intenção fora do enum: {proposal.intent}")
+        proposal.intent = None
+    for f in list(proposal.fields):
+        if f not in schema.fields:
+            problems.append(f"campo fora do schema: {f}")
+            del proposal.fields[f]
+    # 2. trecho literal na mensagem atual
+    kept = [e for e in proposal.evidence if _norm(e) in text]
+    if len(kept) != len(proposal.evidence):
+        problems.append("trecho que não existe na mensagem atual")
+    proposal.evidence = kept
+    # 3. catálogo
+    if proposal.option_id is not None and proposal.option_id not in catalog.option_ids:
+        problems.append(f"opção fora do catálogo: {proposal.option_id}")
+        proposal.option_id = None
+    # 4. parser vence o modelo
+    for f, pattern in catalog.parsers.items():
+        if f in proposal.fields:
+            m = pattern.search(message)
+            if m is None:
+                problems.append(f"valor de {f} não confirmado pelo parser")
+                del proposal.fields[f]
+            elif _norm(m.group(0)) != _norm(proposal.fields[f]):
+                proposal.fields[f] = m.group(0)
+    if proposal.event != "fora_da_lista" and not proposal.evidence:
+        problems.append("evento sem evidência literal")
+        proposal.event = "fora_da_lista"
+    return proposal, problems
 
 
 # --------------------------------------------------------------------------- saída

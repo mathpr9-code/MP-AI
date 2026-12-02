@@ -105,6 +105,7 @@ r1.append(block(
         ("Trava por ticket (TTL 30 s)", "n"),
         ("Consolidar → Mensagem", "n"),
         ("Carregar Contexto: posição na conversa, pergunta aberta, schema do estado, expiração, janela", "cod"),
+        ("F3 · Verificar o envelope antes do modelo: posição no enum, pergunta coerente, schema fechado, teto", "cod"),
     ],
     "entrada",
     "SEC-010 uma execução por id · SEC-012 trava\nSEC-018 tetos de mensagens e de entrada\n"
@@ -112,13 +113,12 @@ r1.append(block(
 ))
 r1.append(block(
     COLS[1], Y1, "1 INTERPRETAR", "srv",
-    "traduzir a fala para o schema do estado, sem decidir", "envelope de contexto", "evento proposto, validado (atos, campos, evidência)",
+    "traduzir a mensagem atual para o vocabulário do código, sem julgar nem decidir", "envelope verificado (F3)", "evento proposto, verificado contra mensagem, catálogo e posição (F4)",
     [
         ("Caminho determinístico: sim/não, opção, CPF, data, botão → evento sem LLM", "cod"),
-        ("Extrator (só traduz): roda se o código não resolveu; preso ao schema do estado", "llm"),
-        ("Validar schema", "cod"),
-        ("Conferir cada citação na conversa", "cod"),
-        ("Falhou → padrão de reparo (uma vez)", "cod"),
+        ("Extrator (só traduz): roda se o código não resolveu; schema da posição; lê só a mensagem atual, a última fala e a pergunta aberta", "llm"),
+        ("F4 · Verificar: schema e enums; trecho literal na mensagem atual; id e valor no catálogo e permitidos na posição; parser vence", "cod"),
+        ("Reprovou schema → um reparo; reprovou trecho ou catálogo → fora_da_lista e esclarecer", "cod"),
         ("Registro do turno (entrada e saída brutas)", "cod"),
     ],
     "interpretar",
@@ -158,7 +158,7 @@ ny = note(nx, ny, W, ("#495057", "#f8f9fa"),
           "4. Serviço próprio: src/ espelha os blocos. n8n: flows/, prompts/ e src/ com os nós de código, "
           "para a suíte rodar fora do n8n.") + 14
 note(nx, ny, W, ("#6741d9", "#f3f0ff"),
-     "MÁQUINA DE ESTADOS: O CÓDIGO É DONO DA POSIÇÃO\nCarregar Contexto → caminho determinístico → extrator (só traduz) → evento aceito pela tabela de transições → tabela de respostas (não sei) → verificador → saída.\nDESENHO (passo 0.7b): posições e transições em dados-estados.md; schema por posição e regras sem LLM em extrator.md; tabela de respostas em respostas.yaml.\nLOOP: Esclarecer grava a pergunta aberta; a próxima mensagem é lida contra ela. Transferir pode vir de qualquer bloco.")
+     "FRONTEIRAS DE VERIFICAÇÃO F1 a F10: toda saída de modelo é verificada em código antes de seguir; o extrator só traduz (não julga, não decide); modelo verificando modelo é medida em amostra, nunca portão.\nMÁQUINA DE ESTADOS: O CÓDIGO É DONO DA POSIÇÃO\nCarregar Contexto → caminho determinístico → extrator (só traduz) → evento aceito pela tabela de transições → tabela de respostas (não sei) → verificador → saída.\nDESENHO (passo 0.7b): posições e transições em dados-estados.md; schema por posição e regras sem LLM em extrator.md; tabela de respostas em respostas.yaml.\nLOOP: Esclarecer grava a pergunta aberta; a próxima mensagem é lida contra ela. Transferir pode vir de qualquer bloco.")
 
 for i in range(2):
     x1 = COLS[i] + W
@@ -186,7 +186,7 @@ r2.append(block(
         ("SQL ou API do cliente", "cod"),
         ("RAG: peça escolhida no gold set", "n"),
         ("Reescrever ou reordenar a busca, só se a peça exigir", "llm"),
-        ("Contrato de evidência", "cod"),
+        ("F6 · Contrato de evidência: fonte, data, autoridade, tenant; afirmação de modelo só com trecho que existe no resultado", "cod"),
         ("Fonte insuficiente → Esclarecer ou Transferir", "cod"),
     ],
     "investigar",
@@ -198,7 +198,7 @@ r2.append(block(
     [
         ("Executar a ação (ferramenta, idempotência)", "cod"),
         ("Redator: compõe a partir da orientação (aconteceu, precisa, opções, resposta base), na voz da persona; exemplos ensinam o caminho, não a frase", "llm"),
-        ("Verificador: fato fora da orientação, bastidor, repetição, ação narrada; réguas de tom e de cópia de frase", "cod"),
+        ("F7/F8 · Verificador: orientação válida; fato fora da orientação, bastidor, repetição, ação narrada; réguas de tom e de cópia de frase", "cod"),
         ("Reprovado → retry; de novo → não sei e transferir", "cod"),
         ("Texto aprovado", "cod"),
     ],

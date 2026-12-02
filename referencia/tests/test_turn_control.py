@@ -111,3 +111,49 @@ def test_orientacao_leva_conteudo_e_so_os_fatos_da_entrada():
     assert [f["fato_id"] for f in g.resposta_base] == ["f12"]
     assert verify_guidance(g, {"f12"}) == []
     assert verify_guidance(g, {"f12", "f20"})  # fato de outra entrada reprova (TUR-006)
+
+
+# --------------------------------------------------------------------------- fronteiras F3 e F4
+
+
+def _schema():
+    from mp_agent.turn_control import PositionSchema
+
+    return PositionSchema(
+        position="coletando_dado",
+        events=frozenset({"informou_dado", "perguntou", "pediu_humano", "fora_da_lista"}),
+        intents=frozenset({"prazo_entrega", "preco"}),
+        fields=frozenset({"cpf"}),
+    )
+
+
+def test_f3_envelope_invalido_nao_chama_o_modelo():
+    from mp_agent.turn_control import Envelope, verify_envelope
+
+    env = Envelope(ConversationState("inexistente"), "oi", "", _schema())
+    problems = verify_envelope(env, frozenset({"coletando_dado"}))
+    assert any("posição fora do enum" in p for p in problems)
+    assert any("outra posição" in p for p in problems)
+
+
+def test_f4_trecho_inventado_e_id_fora_do_catalogo_caem():
+    import re
+    from mp_agent.turn_control import Catalog, ExtractionProposal, verify_extraction
+
+    cat = Catalog(option_ids=frozenset({"opt_9h"}), parsers={"cpf": re.compile(r"\d{3}\.\d{3}\.\d{3}-\d{2}")})
+    prop = ExtractionProposal(event="informou_dado", fields={"cpf": "123.456.789-00"}, option_id="opt_22h",
+                              evidence=["123.456.789-00", "estou irritado"])
+    out, problems = verify_extraction(prop, "meu cpf é 123.456.789-00", _schema(), cat)
+    assert out.option_id is None
+    assert out.evidence == ["123.456.789-00"]
+    assert out.fields["cpf"] == "123.456.789-00"
+    assert any("trecho" in p for p in problems) and any("catálogo" in p for p in problems)
+
+
+def test_f4_evento_fora_do_schema_vira_fora_da_lista():
+    from mp_agent.turn_control import Catalog, ExtractionProposal, verify_extraction
+
+    prop = ExtractionProposal(event="transferir", evidence=["quero cancelar"])
+    out, problems = verify_extraction(prop, "quero cancelar", _schema(), Catalog())
+    assert out.event == "fora_da_lista"
+    assert problems

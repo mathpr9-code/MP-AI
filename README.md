@@ -46,7 +46,7 @@ Esses erros quase nunca nascem de falta de inteligência do modelo. Nascem de tr
 O framework responde a cada uma das três faltas:
 
 1. **Projeto antes de prompt.** A Etapa 0 entende o cliente, mapeia os dados, desenha a arquitetura e o fluxo, e fecha num gate assinado. Nenhum prompt ou código é escrito antes disso.
-2. **Decisão em código, com contrato fixo por etapa.** O extrator tem inteligência máxima para ler e autoridade zero para decidir. Transferir, perguntar, executar e gravar são decisões de uma função determinística e testável. O que cada etapa recebe e entrega não muda de cliente para cliente; as peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) mudam, e cada troca é medida no mesmo gold set.
+2. **Decisão em código, com contrato fixo por etapa.** O extrator é um tradutor: converte língua humana no vocabulário do código e tem autoridade zero para decidir; quanto menos atribuições, menos erro. Toda saída de modelo passa por verificação em código na fronteira (F1 a F10) antes de seguir: o que entra no extrator, o que sai dele (contra a mensagem, o catálogo e a posição), o que o Investigar devolve e o que o redator escreve. Modelo verificando modelo é medida em amostra, nunca portão. Transferir, perguntar, executar e gravar são decisões de uma função determinística e testável. O que cada etapa recebe e entrega não muda de cliente para cliente; as peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) mudam, e cada troca é medida no mesmo gold set.
 3. **Todo erro vira caso, corrigido na causa.** Cada erro segue o mesmo ciclo: capturar pelo registro do turno, atribuir a camada com o diagnóstico de seis perguntas, escrever o caso que reproduz o erro antes de corrigir, corrigir na camada onde ele nasceu, rodar a suíte inteira e só então publicar. Remendo é proibido; bug sem caso na suíte não está corrigido.
 
 ## 3. Como o agente funciona: as seis etapas do turno
@@ -91,7 +91,7 @@ E a posição na conversa é do código, numa **máquina de estados**. O extrato
 | Verificador de fatos | Resolver | Fato que não veio da entrada da tabela, repetição da mesma resposta, ação narrada sem confirmação |
 | Turno obsoleto e um escritor só | Saída | Responder a mensagem antiga, ou escrever depois que um atendente assumiu |
 
-Detalhe: [`docs/partes/03-entrada.md`](docs/partes/03-entrada.md) a [`docs/partes/08-transferir-e-fechar.md`](docs/partes/08-transferir-e-fechar.md), [`docs/partes/09-maquina-de-estados-e-conduta.md`](docs/partes/09-maquina-de-estados-e-conduta.md) e [`docs/partes/13-camada-de-controle.md`](docs/partes/13-camada-de-controle.md).
+Detalhe: [`docs/partes/03-entrada.md`](docs/partes/03-entrada.md) a [`docs/partes/08-transferir-e-fechar.md`](docs/partes/08-transferir-e-fechar.md), [`docs/partes/09-fronteiras-maquina-de-estados-e-conduta.md`](docs/partes/09-fronteiras-maquina-de-estados-e-conduta.md) e [`docs/partes/13-camada-de-controle.md`](docs/partes/13-camada-de-controle.md).
 
 ## 4. Como um agente é construído: da Etapa 0 à produção
 
@@ -193,6 +193,7 @@ Valem para todo agente, sem configuração para desligar. Cada um tem uma prova 
 | A14 | Prazo de guarda e eliminação por tipo de dado | LGPD | gate |
 | A15 | Todo erro vira caso da suíte, corrigido na causa | Qualidade | suíte |
 | A16 | A posição na conversa é do código: evento fora da tabela de transições é recusado; resposta só com fatos da entrada da tabela; sem entrada, não sei com transferência; nada depois de mensagem nova ou de humano assumir | Máquina de estados da conversa | TUR-001 a TUR-008 |
+| A17 | Toda saída de modelo é verificada em código na fronteira antes de seguir: envelope antes do extrator (F3); saída do extrator contra mensagem atual, catálogo e posição (F4); evidência do Investigar com fonte e trecho (F6); texto do redator contra a orientação (F8). Reprovou, não segue | OWASP LLM10:2026 (saída sem validação), LLM03:2026 (agência excessiva); Anthropic, OpenAI, CaMeL | suíte de erros, um caso por fronteira |
 
 ## 8. Classe de risco
 
@@ -266,7 +267,7 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 | 3 Resolver | [06](docs/partes/06-resolver.md) |
 | 4 Esclarecer | [07](docs/partes/07-esclarecer.md) |
 | 5 Transferir e fechar | [08](docs/partes/08-transferir-e-fechar.md) |
-| Máquina de estados, conduta e persona | [09](docs/partes/09-maquina-de-estados-e-conduta.md) |
+| Fronteiras de verificação, máquina de estados, conduta e persona | [09](docs/partes/09-fronteiras-maquina-de-estados-e-conduta.md) |
 | Construção conversacional | [10](docs/partes/10-construcao-conversacional.md) |
 | Construção de agentes e stack | [11](docs/partes/11-construcao-e-stack.md) |
 | Onde roda e deploy | [12](docs/partes/12-onde-roda-e-deploy.md) |
@@ -308,7 +309,7 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 [`referencia/`](referencia/) é uma implementação pequena, em Python, de quatro ideias do framework:
 
 - **A Decisão como função pura** (`decide()`): recebe a interpretação, o estado e a conversa e devolve uma conduta. Sem LLM, sem I/O.
-- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, orientação ao redator (conteúdo, não frase), verificador de fatos e turno obsoleto.
+- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, orientação ao redator (conteúdo, não frase), fronteiras F3 e F4 (o que entra e o que sai do extrator, contra mensagem, catálogo e posição), verificador de fatos e turno obsoleto.
 - **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
 - **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
 
@@ -321,7 +322,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 27 testes passando (suíte de erros e de segurança, os 8 casos TUR da máquina de estados e as regras de canal).
+Saída esperada: 30 testes passando (suíte de erros e de segurança, os 8 casos TUR da máquina de estados e as regras de canal).
 
 ## 14. O que tem aqui
 

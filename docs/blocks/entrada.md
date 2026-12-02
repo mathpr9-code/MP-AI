@@ -6,7 +6,7 @@
 
 **Entra:** Webhook da DeskRio (evento de mensagem).
 
-**Sai:** Envelope de contexto (8 blocos) para o Interpretar.
+**Sai:** Envelope de contexto (8 blocos) para o Interpretar, validado em código antes da chamada (fronteira F3). Fronteiras deste bloco: F1 (webhook), F2 (mensagem consolidada), F10 (mídia → texto) e F3.
 
 **Nós ou módulos:**
 
@@ -23,8 +23,9 @@
 11. Consolidar Mensagens → Mensagem
 12. Carregar Contexto: estado vence histórico, expiração do estado, janela de 24 h e horário humano
 13. Posição na conversa, pergunta aberta, última resposta dada e schema do estado no envelope, montados antes do extrator
+14. Verificação do envelope (F3): posição no enum, pergunta aberta coerente, schema da posição fechado, blocos obrigatórios, teto de tamanho; inválido → não chama o modelo, registra a causa, escape ou transferência
 
-**Usa LLM:** Só para converter mídia em texto: transcrição de áudio e leitura de imagem. Prompts em `prompts/entrada/`. Não decide nada.
+**Usa LLM:** Só para converter mídia em texto: transcrição de áudio e leitura de imagem. Prompts em `prompts/entrada/`. Não decide nada, e a saída passa por F10 (schema, marca de origem, limite, "não entendi" como saída válida).
 
 **Parâmetros por cliente:** Prompt de leitura de imagem, modelo de transcrição, janela do buffer (15 s) e TTL da trava (30 s), credencial DeskRio, fuso da saudação, prazos de expiração (`canal.yaml`).
 

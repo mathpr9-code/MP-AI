@@ -16,8 +16,9 @@
 4. Ação com efeito só com confirmação explícita
 5. Tabela de transições: o evento proposto só muda a posição se a transição existir; senão é recusado e vira esclarecer
 6. Tabela de respostas por intenção: com entrada, responder; sem entrada ou fora da lista, não sei e transferir; mesma intenção já respondida, não repetir
-7. Orientação ao redator: movimento, aconteceu, precisa (dado e motivo), opções, resposta base e pendência; conteúdo, nunca frase
-8. Conduta e próximo bloco
+7. Verificação do que chega (F4 e F5): só evento verificado contra mensagem, catálogo e posição entra; evento fora da tabela de transições é recusado
+8. Orientação ao redator: movimento, aconteceu, precisa (dado e motivo), opções, resposta base e pendência; conteúdo, nunca frase
+9. Conduta e próximo bloco
 
 **Usa LLM:** Não. Função pura, testada pela suíte de erros (`referencia/src/mp_agent/decision.py` é a referência).
 

@@ -89,6 +89,7 @@ O framework transforma o problema de um cliente em um agente construído, medido
 6. **Nada é verdade até ser medido.** Peças e modelos concorrem no mesmo gold set, na etapa obrigatória "Medir antes de escolher". O que ganha entra; o que perde fica registrado como alternativa descartada.
 7. **Todo erro vira caso.** A suíte de erros roda antes de toda publicação. É o que impede o retrabalho de corrigir a mesma coisa duas vezes.
 8. **Toda etapa diz o como.** Material sem procedimento não entra: cada seção diz o passo, o arquivo, quem faz e como se decide. O gold set, por exemplo, não é guardado; é usado em cada etapa, do treino dos prompts à escolha do juiz, e a seção diz como.
+9. **Toda saída de modelo é verificada em código na fronteira, antes de seguir.** O extrator só traduz; o que ele devolve é conferido contra a mensagem, o catálogo e a posição; o que o redator escreve é conferido contra a orientação. Modelo verificando modelo é medida em amostra, nunca portão (ver "Fronteiras de verificação").
 
 O plano de construção sai do quadro: cada coluna preenchida vira uma fase, com entrega e teste próprios.
 
@@ -138,7 +139,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
 | B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
-| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar | Catálogo de peças por etapa, com critério de escolha e medida |
+| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar; Fronteiras de verificação (F1 a F10); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
 | F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
 | G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |
@@ -719,8 +720,9 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
    `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
 1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
    qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
-2. O extrator só traduz: schema da posição atual, citação literal, nenhum campo de
-   posição, resposta ou transferência (`docs/architecture/extrator.md`).
+2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
+   da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
+   campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
 3. A posição é do código: só muda por evento aceito na tabela de transições; evento
    fora dela é recusado (`docs/architecture/dados-estados.md`).
 4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
@@ -742,6 +744,11 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
 12. Commits: autor Matheus Pereira Ribeiro; co-autoria do agente na linha
     Co-Authored-By; sem link de sessão; mensagem em português dizendo o que e por quê.
+13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
+    "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
+    posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
+    Modelo verificando modelo é medida em amostra, nunca portão. Toda fronteira tem caso
+    na suíte de erros.
 ```
 
 ### Detalhe de cada passo: entradas e saídas
@@ -1250,6 +1257,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
+- [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
 - [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-008 escritos sobre essas tabelas
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra o Matheus como autor de todo commit; a co-autoria do agente fica na linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
@@ -1385,7 +1393,7 @@ O envelope tem blocos fixos, nesta ordem:
 | --- | --- | --- | --- | --- |
 | 1 | Posição na conversa, pendência aberta e última fala do agente | A posição atual, a pergunta aberta, o tipo de resposta esperada e as opções | Máquina de estados; evento gravado com a fala do agente | Sempre presente; quando não há pendência, o bloco diz "nenhuma" |
 | 2 | Estado confirmado | Campos já validados, tópico atual, ponto do processo e a última resposta dada (intenção e fatos) | Snapshot do estado | Só o que o código validou. Saída bruta anterior do extrator nunca entra |
-| 3 | Histórico recente | Últimos turnos, com autor e ordem, texto original | Histórico bruto | Tamanho da janela calibrado por eval |
+| 3 | Histórico recente | Por padrão, só a última fala do agente (já no bloco 1); turnos a mais só se a medição no gold set mostrar ganho | Histórico bruto | Janela mínima; o histórico contamina a leitura da mensagem atual (ver Fronteiras de verificação) |
 | 4 | Resumo do que saiu da janela | Resumo estruturado, com ids dos turnos de origem | Gerado fora do turno | É índice; não substitui o original |
 | 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados ao schema deste estado |
 | 6 | Contexto operacional | Data e hora local, dia da semana, aberto ou fechado, próximo atendimento humano | Código e calendário operacional | O modelo nunca calcula data nem horário. "Amanhã" é resolvido pelo código a partir da data de referência |
@@ -1518,15 +1526,22 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
 
 `intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". O schema de cada turno é montado a partir da posição da conversa, e a saída é uma proposta: o código só aceita o evento se ele for uma transição permitida (ver "Máquina de estados da conversa"). O extrator não ganha campo de posição, de resposta nem de transferência. No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
 
-## O que o código faz com a saída
+## O que o código verifica antes e depois do extrator
 
-1. Valida schema e enums.
-2. Confere se cada `trecho` existe literalmente no turno indicado.
-3. Confronta com evidência determinística (CPF, data, código por regex). Em divergência, a determinística vence.
-4. Aceita o evento só se a tabela de transições permitir; senão recusa, e a posição não muda.
-5. Aplica o evento aceito ao estado, nunca por sobrescrita, e a Decisão escolhe a conduta.
+Antes da chamada (fronteira F3): o envelope é validado em código. Posição pertence ao enum; pergunta aberta coerente com a posição; schema da posição montado e fechado; blocos obrigatórios presentes; estado só com campos validados; tamanho dentro do teto. Envelope inválido é erro de infraestrutura: o modelo não é chamado, o registro do turno marca a causa, e sai transferência ou texto de escape.
 
-Precedência de autoridade: evidência determinística explícita, depois estado, depois interpretação do LLM com evidência literal, depois abstenção. Não use a confiança declarada pelo modelo como portão; use `ambiguidades` preenchido, falha de validação e, em campos de alto risco, discordância entre duas execuções.
+Depois da chamada (fronteira F4), nesta ordem:
+
+1. Valida schema e enums da posição. Campo fora do schema reprova.
+2. Confere se cada `trecho` existe literalmente na mensagem atual. Trecho que não existe descarta o elemento inteiro; o modelo nunca cita o histórico como evidência.
+3. Confere contra o catálogo: cada id, código, opção e valor devolvido aponta para uma entrada que existe e que esta posição permite. Id fora do catálogo vira `fora_da_lista`.
+4. Confronta com evidência determinística (CPF, data, código por regex, botão do canal). Em divergência, a determinística vence.
+5. Aceita o evento só se a tabela de transições permitir (fronteira F5); senão recusa, e a posição não muda.
+6. Aplica o evento aceito ao estado, nunca por sobrescrita, e a Decisão escolhe a conduta.
+
+Reprovou em 1: um reparo, com o erro; de novo, esclarecer. Reprovou em 2, 3 ou 5: sem reparo, porque não é erro de formato, é leitura que não cabe; a resposta certa é perguntar.
+
+Precedência de autoridade: evidência determinística explícita, depois estado, depois interpretação do modelo com evidência literal, depois abstenção. Não use a confiança declarada pelo modelo como portão; use `fora_da_lista`, falha de validação e divergência com o parser como gatilhos de esclarecimento.
 
 ## Sintoma → alavanca
 
@@ -1542,30 +1557,34 @@ Precedência de autoridade: evidência determinística explícita, depois estado
 
 ## Responsabilidades do extrator
 
-O extrator não é um classificador de intenção nem um conversor de texto para JSON. A interpretação é uma hipótese estruturada e rastreável; o código posterior valida invariantes, origem, permissões e impacto.
+O extrator é um tradutor. Converte a língua humana no vocabulário que o código entende, porque o código não entende língua e o modelo entende. É só isso, e é de propósito: quanto menos atribuições, menos chance de erro (ver "Fronteiras de verificação"). Ele não julga e não decide. A saída dele é uma hipótese de leitura, com evidência, que o código verifica contra a mensagem, contra o catálogo e contra a posição da conversa antes de qualquer coisa acontecer.
 
-O extrator pode:
+O extrator faz:
 
-- Interpretar a mensagem atual com o histórico relevante.
-- Identificar um ou mais atos comunicativos: pergunta, solicitação, confirmação, negação, correção, resposta, agradecimento, encerramento.
-- Identificar intenções explicitamente comunicadas e distinguir inferência de declaração.
-- Extrair entidades e menções sem inventar IDs canônicos.
-- Identificar referências como "a segunda", "naquele dia", "esse pedido" e apontar possíveis âncoras.
-- Preservar polaridade, negação, modalidade, condição, temporalidade e restrições.
-- Identificar correções e indicar qual afirmação anterior parece ser substituída.
-- Reconhecer quem falou, para quem e sobre quem, quando o contexto permite.
-- Declarar ambiguidades, contradições, contexto insuficiente e desconhecidos.
-- Vincular cada elemento relevante às evidências de origem.
+- Ler a mensagem atual, contra a última fala do agente e a pergunta aberta. Só isso é contexto de leitura; o que já foi dito vive no estado da máquina.
+- Nomear os atos comunicativos presentes: pergunta, solicitação, confirmação, negação, correção, resposta, agradecimento, encerramento.
+- Nomear a intenção dentro do enum fechado da posição, ou `fora_da_lista`. Nunca inferir intenção que o cliente não disse.
+- Extrair valores e menções como o cliente escreveu, sem inventar id canônico: o catálogo e o parser convertem.
+- Apontar referências ("a segunda", "esse pedido") e os candidatos a âncora entre as opções que o envelope trouxe.
+- Preservar negação, condição, tempo e restrição como ditos.
+- Marcar correção: qual valor anterior parece substituído, com o trecho.
+- Vincular cada elemento a um trecho literal da mensagem atual.
+- Abster-se: `fora_da_lista`, leitura ambígua ou campo não informado são saídas válidas e esperadas.
 
-O extrator não deve:
+O extrator não faz:
 
-- Escolher a próxima ação operacional.
-- Alterar diretamente o estado persistido.
+- Escolher a próxima ação, o movimento ou o próximo bloco.
+- Dizer em que posição a conversa está ou para onde vai.
+- Alterar o estado.
 - Autorizar ferramenta, consulta ou transação.
-- Declarar como verdadeiro um fato operacional não fornecido pela conversa ou por fonte autorizada.
-- Transformar automaticamente uma menção em uma entidade canônica.
-- Decidir transferência, elegibilidade, aprovação ou política de negócio.
+- Afirmar fato operacional que não está na mensagem.
+- Transformar menção em entidade canônica (isso é o catálogo).
+- Decidir transferência, elegibilidade, aprovação ou política.
+- Julgar se o contexto é suficiente: a cobertura é do código (bloco 8 do envelope).
+- Identificar quem falou: autor e canal são metadados, do código.
 - Tratar score de confiança como autorização.
+
+Para o extrator, temperatura baixa, schema fechado da posição e uma tarefa por chamada. Ele não é a IA generativa do agente; essa é o redator.
 
 ## O contexto que o extrator precisa receber
 
@@ -1574,7 +1593,7 @@ O envelope de contexto é composto conforme a tarefa, sem despejar todo o histó
 | Parte do contexto | Conteúdo |
 | --- | --- |
 | Turno atual | Texto original, ID, sequência, canal e metadados confiáveis |
-| Histórico conversacional | Turnos anteriores selecionados, com texto original, autor e ordem |
+| Contexto de leitura | A última fala do agente e a pergunta aberta. Mais histórico só por decisão medida no gold set, e nunca como fonte de trecho: o que já foi dito vive no estado |
 | Contexto de domínio | Vocabulário, conceitos, entidades e distinções relevantes ao negócio |
 | Estado anterior | Snapshot de leitura: pendências, valores confirmados, tópicos e fatos de conversa |
 | Esquema da tarefa | Campos e conceitos que podem ser interpretados nesta chamada |
@@ -1615,7 +1634,6 @@ Não substituir o histórico original por um resumo irreversível. A ordem e o c
 | evidence | Trecho, turno, autor e localização | citação literal e turn\_id |
 | ambiguities | Leituras concorrentes | referência sem âncora única |
 | unknowns | Informação necessária não informada | número do pedido ausente |
-| context\_status | Suficiência do contexto | sufficient, partial, insufficient |
 
 ```json
 {
@@ -1640,8 +1658,7 @@ Não substituir o histórico original por um resumo irreversível. A ordem e o c
     }
   ],
   "ambiguities": [],
-  "unknowns": [],
-  "context_status": "sufficient"
+  "unknowns": []
 }
 ```
 
@@ -2202,6 +2219,54 @@ Estados explícitos, conforme o sistema de atendimento: requested, queued, accep
 - O recall das transferências obrigatórias tem portão próprio
 
 O objetivo não é reduzir o volume de transferências a qualquer custo. É transferir corretamente e com continuidade quando a autonomia deixa de ser apropriada.
+
+# Fronteiras de verificação — toda saída de modelo é verificada antes de seguir
+
+Este é o princípio de engenharia que sustenta o framework inteiro, e por isso tem seção própria. Um agente é um sistema composto: código, estado, modelos e fontes. Cada modelo é uma peça probabilística dentro de um sistema que precisa ser determinístico onde importa. A regra que amarra tudo: **nenhuma saída de modelo atravessa uma fronteira sem passar por verificação em código**, e o que reprova não segue. Isso vale para o extrator, para o redator, para qualquer modelo no Investigar, para transcrição de áudio e leitura de imagem, e para o juiz. Não é uma camada de segurança a mais; é a condição para a máquina de estados ser o coração do fluxo. Se a máquina recebe o que não foi verificado, quem decide a conversa passa a ser o modelo.
+
+## Por que isto é engenharia, não preferência
+
+Cada afirmação abaixo tem fonte na seção Fontes.
+
+1. **A saída do modelo é entrada não confiável para o resto do sistema.** O OWASP Top 10 para aplicações com LLM (edição 2026) trata a saída não validada que chega a outro componente como risco próprio (LLM10:2026, *Improper Output Handling*) e o modelo com poder de agir sem supervisão como o risco que mais subiu (LLM03:2026, *Excessive Agency*). A orientação é a de qualquer sistema: validar antes de usar, e manter a autorização nos sistemas de destino, nunca no modelo.
+2. **Formato válido não é conteúdo correto.** Saída estruturada com schema garante a forma do JSON; a própria documentação dos provedores diz que a resposta pode obedecer ao schema e ainda assim trazer valor errado, e que as regras de negócio que o schema não expressa precisam ser validadas no código. O JSON do extrator é a forma; o catálogo, a evidência literal e a tabela de transições são a verificação.
+3. **O mesmo pedido pode dar respostas diferentes.** A inferência de modelos em produção não é determinística nem com temperatura zero: a saída varia com a carga do servidor, porque os kernels não são invariantes ao tamanho do lote. A garantia não pode vir do prompt; vem da verificação da saída a cada chamada.
+4. **Quanto mais atribuições por chamada, mais erro.** A precisão de seguir instruções cai à medida que elas se acumulam na mesma chamada, mais cedo nos modelos pequenos (IFScale, NeurIPS 2025). Por isso o extrator recebe uma tarefa só, com o schema da posição, e nada mais: nem decidir, nem julgar, nem planejar.
+5. **O histórico contamina a leitura da mensagem atual.** Em conversa de vários turnos os modelos caem em média 39% e ficam muito menos confiáveis; quando erram cedo, não se recuperam (ICLR 2026). O que já foi dito vive no estado da máquina, não no prompt: o extrator lê a mensagem atual contra a última fala do agente e a pergunta aberta.
+6. **O fluxo de controle é do código.** A engenharia de agentes converge nisso: Anthropic recomenda checagens programáticas (gates) entre passos e tarefas menores por chamada; OpenAI recomenda guardrails em camadas, começando por regras determinísticas; a defesa CaMeL do Google DeepMind extrai o fluxo de controle para código, de modo que dado não confiável nunca altera o fluxo; os "12 fatores" de agentes resumem o padrão em "língua natural vira chamada estruturada; o código é dono do fluxo; o agente é um redutor sem estado"; e a tese dos sistemas de IA compostos (Berkeley) é que controle e confiança vêm do sistema, não do modelo.
+7. **Confabulação é risco de gestão, não defeito a corrigir no prompt.** O perfil de IA generativa do NIST (AI 600-1) lista a confabulação entre os riscos próprios da tecnologia e pede medir e tratar no sistema.
+
+Daí os dois corolários que o framework aplica em toda etapa:
+
+- **O extrator é um tradutor.** Converte língua humana no vocabulário que o código entende (atos, campos, evento proposto), com evidência literal. Não julga, não decide, não planeja. Quanto menos atribuições, menos erro. Ele não é IA generativa no sentido do redator: temperatura baixa, schema fechado, uma tarefa.
+- **Verificação é código.** Um modelo verificando outro modelo não é portão: é medida, em amostra, para calibrar (ver "Gold set" e "Medir antes de escolher"). O que decide se a saída segue é uma função determinística, testada pela suíte de erros.
+
+## As fronteiras
+
+Cada linha é um contrato: o que entra, o que o código confere e o que acontece quando reprova. Nenhuma fronteira é opcional; um agente de porte P tem as mesmas fronteiras com menos peças.
+
+| # | Fronteira | O que atravessa | Verificação em código | Reprovou |
+| --- | --- | --- | --- | --- |
+| F1 | Canal → Entrada | Evento do webhook | Schema do provedor; tenant resolvido; id da mensagem inédito (dedup); tipo suportado; tamanho | Tipo não suportado recebe resposta fixa; duplicata é descartada; o resto vai à fila de falha |
+| F2 | Entrada → Carregar Contexto | Mensagem consolidada | Texto presente e de origem marcada (texto, transcrição, leitura de imagem); trava do ticket obtida | Sem texto: pedir reenvio; sem trava: esperar ou descartar |
+| F3 | Carregar Contexto → extrator | Envelope de contexto | Posição pertence ao enum; pergunta aberta coerente com a posição; schema da posição montado e fechado; blocos obrigatórios presentes; estado só com campos validados; tamanho dentro do teto; nada de histórico além da janela definida | É erro de infraestrutura, não do cliente: o modelo não é chamado; registro do turno marca a causa; transferência ou texto de escape |
+| F4 | Extrator → máquina | Evento proposto | Schema e enums da posição; cada `trecho` existe literalmente na mensagem atual; cada id ou valor aponta para entrada do catálogo permitida nesta posição; evidência determinística (parser) vence a do modelo; `fora_da_lista` é saída válida | Um reparo com o erro; de novo: esclarecer (a posição não muda). Trecho inventado: evento descartado. Id fora do catálogo: `fora_da_lista` |
+| F5 | Máquina → estado | Evento aceito | Tabela de transições; invariantes do estado depois de aplicar (campo só muda por evento aceito, posição só muda por transição) | Evento fora da tabela é recusado; a posição fica onde estava |
+| F6 | Investigar → máquina | Evidência (ferramenta, busca, modelo de síntese) | Contrato de evidência: fonte, data, autoridade, tenant; com modelo no meio, cada afirmação traz o id do trecho de origem; trecho precisa existir no resultado da busca | Sem fonte: esclarecer ou transferir; afirmação sem trecho: descartada |
+| F7 | Máquina → redator | Orientação | Movimento pertence ao enum; ids de `resposta_base` existem na tabela de respostas; `precisa` e `opcoes` coerentes com a posição; nada de instrução vinda do cliente | É bug da máquina: cai na suíte de erros; texto de escape |
+| F8 | Redator → saída | Texto | Fatos (ids, números, valores, prazos) só da orientação ou da confirmação da ação; nada de bastidor; nada de dado pessoal fora da orientação; tamanho; réguas de tom e de cópia de frase | Um retry; de novo: texto de escape determinístico |
+| F9 | Saída → canal | Mensagem pronta | Turno obsoleto (mensagem nova chegou); humano assumiu; idempotência do envio; janela e horário do canal | Descarta ou refaz; nada sai depois de um humano assumir |
+| F10 | Mídia → texto | Transcrição de áudio, leitura de imagem | Schema; marca de origem; limite de tamanho; campo "não entendi" como saída válida | Pedir reenvio no formato que o canal aceita |
+
+Três regras cruzam a tabela:
+
+- **Só a mensagem atual é evidência do extrator.** Histórico entra como contexto de leitura (última fala do agente, pergunta aberta), nunca como fonte de trecho. Isso impede que a reclamação do turno anterior vire "irritação" no número do pedido.
+- **Catálogo antes de modelo.** Todo id, código, opção e valor que o modelo devolve é conferido contra o catálogo do cliente e contra o que a posição permite. O modelo propõe; o catálogo confirma.
+- **Reparo é um; depois é esclarecer.** Uma segunda chamada corrige formato, não leitura. Se a leitura não cabe no schema da posição, a resposta certa é perguntar, não insistir.
+
+## Onde cada fronteira está no documento
+
+F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "1 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "2 Investigar"; F7 e F8 em "3 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
 
 # Máquina de estados da conversa — o código é dono da posição
 
@@ -5022,6 +5087,20 @@ Nenhuma ferramenta, conector ou servidor MCP novo recebe acesso a dados ou execu
 - [ ] Qual reserva por papel entra primeiro, e qual teto de custo diário por cliente?
 
 # Fontes
+
+Abertas na revisão de 02/12/2026 (fronteiras de verificação, extrator como tradutor):
+
+- [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/) — LLM10:2026 Improper Output Handling (saída do modelo que chega a outro componente sem validação) e LLM03:2026 Excessive Agency (modelo com poder de agir sem supervisão); lista 2026 confirmada em [Real Python](https://realpython.com/ref/ai-coding-glossary/owasp-llm-top-10/) e [Invicti](https://www.invicti.com/blog/web-security/owasp-llm-top-10-2026-whats-new); a edição 2025 dizia o mesmo em LLM05 e LLM06 ([genai.owasp.org/llmrisk/llm05](https://genai.owasp.org/llmrisk/llm05))
+- [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), Anthropic, 2024 — checagens programáticas ("gate") entre passos; tarefas menores por chamada; fluxos com código predefinido antes de agentes
+- [A practical guide to building agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf), OpenAI, 2025 — guardrails como defesa em camadas, começando por regras determinísticas; validação de saída
+- [Introducing Structured Outputs in the API](https://openai.com/index/introducing-structured-outputs-in-the-api/), OpenAI, 2024, e a documentação de Structured Outputs — o schema garante a forma; regras de negócio que o schema não expressa são validadas no código
+- [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), Thinking Machines Lab (Horace He), 2025 — a inferência em produção varia com a carga do servidor (falta de invariância ao lote), mesmo com temperatura zero
+- [How Many Instructions Can LLMs Follow at Once? (IFScale)](https://arxiv.org/abs/2507.11538), Jaroslawicz et al., NeurIPS 2025 — a precisão cai com a densidade de instruções; modelos menores caem antes; viés para as primeiras instruções
+- [LLMs Get Lost In Multi-Turn Conversation](https://arxiv.org/abs/2505.06120), Laban et al., ICLR 2026 (melhor artigo) — queda média de 39% em conversas de vários turnos; o modelo que erra cedo não se recupera
+- [Defeating Prompt Injections by Design (CaMeL)](https://arxiv.org/abs/2503.18813), Debenedetti et al., Google DeepMind, 2025 — fluxo de controle e de dados extraído para código; dado não confiável nunca altera o fluxo; capacidades por dado
+- [12-Factor Agents](https://github.com/humanlayer/12-factor-agents), HumanLayer (Dex Horthy), 2025 — fator 1 (língua natural vira chamada estruturada), fator 8 (o código é dono do fluxo de controle), fator 12 (agente como redutor sem estado)
+- [The Shift from Models to Compound AI Systems](https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/), Zaharia et al., Berkeley AI Research, 2024 — controle e confiança vêm do sistema composto, não do modelo
+- [NIST AI 600-1 — Generative AI Profile](https://doi.org/10.6028/NIST.AI.600-1), NIST, 2024 — confabulação como risco próprio da IA generativa; medir e tratar no sistema
 
 Abertas na revisão de 26/11/2026 (contexto e extrator, construção conversacional, Etapa 0):
 

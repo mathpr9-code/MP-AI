@@ -86,15 +86,22 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
 
 `intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". O schema de cada turno é montado a partir da posição da conversa, e a saída é uma proposta: o código só aceita o evento se ele for uma transição permitida (ver "Máquina de estados da conversa"). O extrator não ganha campo de posição, de resposta nem de transferência. No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
 
-## O que o código faz com a saída
+## O que o código verifica antes e depois do extrator
 
-1. Valida schema e enums.
-2. Confere se cada `trecho` existe literalmente no turno indicado.
-3. Confronta com evidência determinística (CPF, data, código por regex). Em divergência, a determinística vence.
-4. Aceita o evento só se a tabela de transições permitir; senão recusa, e a posição não muda.
-5. Aplica o evento aceito ao estado, nunca por sobrescrita, e a Decisão escolhe a conduta.
+Antes da chamada (fronteira F3): o envelope é validado em código. Posição pertence ao enum; pergunta aberta coerente com a posição; schema da posição montado e fechado; blocos obrigatórios presentes; estado só com campos validados; tamanho dentro do teto. Envelope inválido é erro de infraestrutura: o modelo não é chamado, o registro do turno marca a causa, e sai transferência ou texto de escape.
 
-Precedência de autoridade: evidência determinística explícita, depois estado, depois interpretação do LLM com evidência literal, depois abstenção. Não use a confiança declarada pelo modelo como portão; use `ambiguidades` preenchido, falha de validação e, em campos de alto risco, discordância entre duas execuções.
+Depois da chamada (fronteira F4), nesta ordem:
+
+1. Valida schema e enums da posição. Campo fora do schema reprova.
+2. Confere se cada `trecho` existe literalmente na mensagem atual. Trecho que não existe descarta o elemento inteiro; o modelo nunca cita o histórico como evidência.
+3. Confere contra o catálogo: cada id, código, opção e valor devolvido aponta para uma entrada que existe e que esta posição permite. Id fora do catálogo vira `fora_da_lista`.
+4. Confronta com evidência determinística (CPF, data, código por regex, botão do canal). Em divergência, a determinística vence.
+5. Aceita o evento só se a tabela de transições permitir (fronteira F5); senão recusa, e a posição não muda.
+6. Aplica o evento aceito ao estado, nunca por sobrescrita, e a Decisão escolhe a conduta.
+
+Reprovou em 1: um reparo, com o erro; de novo, esclarecer. Reprovou em 2, 3 ou 5: sem reparo, porque não é erro de formato, é leitura que não cabe; a resposta certa é perguntar.
+
+Precedência de autoridade: evidência determinística explícita, depois estado, depois interpretação do modelo com evidência literal, depois abstenção. Não use a confiança declarada pelo modelo como portão; use `fora_da_lista`, falha de validação e divergência com o parser como gatilhos de esclarecimento.
 
 ## Sintoma → alavanca
 
@@ -110,30 +117,34 @@ Precedência de autoridade: evidência determinística explícita, depois estado
 
 ## Responsabilidades do extrator
 
-O extrator não é um classificador de intenção nem um conversor de texto para JSON. A interpretação é uma hipótese estruturada e rastreável; o código posterior valida invariantes, origem, permissões e impacto.
+O extrator é um tradutor. Converte a língua humana no vocabulário que o código entende, porque o código não entende língua e o modelo entende. É só isso, e é de propósito: quanto menos atribuições, menos chance de erro (ver "Fronteiras de verificação"). Ele não julga e não decide. A saída dele é uma hipótese de leitura, com evidência, que o código verifica contra a mensagem, contra o catálogo e contra a posição da conversa antes de qualquer coisa acontecer.
 
-O extrator pode:
+O extrator faz:
 
-- Interpretar a mensagem atual com o histórico relevante.
-- Identificar um ou mais atos comunicativos: pergunta, solicitação, confirmação, negação, correção, resposta, agradecimento, encerramento.
-- Identificar intenções explicitamente comunicadas e distinguir inferência de declaração.
-- Extrair entidades e menções sem inventar IDs canônicos.
-- Identificar referências como "a segunda", "naquele dia", "esse pedido" e apontar possíveis âncoras.
-- Preservar polaridade, negação, modalidade, condição, temporalidade e restrições.
-- Identificar correções e indicar qual afirmação anterior parece ser substituída.
-- Reconhecer quem falou, para quem e sobre quem, quando o contexto permite.
-- Declarar ambiguidades, contradições, contexto insuficiente e desconhecidos.
-- Vincular cada elemento relevante às evidências de origem.
+- Ler a mensagem atual, contra a última fala do agente e a pergunta aberta. Só isso é contexto de leitura; o que já foi dito vive no estado da máquina.
+- Nomear os atos comunicativos presentes: pergunta, solicitação, confirmação, negação, correção, resposta, agradecimento, encerramento.
+- Nomear a intenção dentro do enum fechado da posição, ou `fora_da_lista`. Nunca inferir intenção que o cliente não disse.
+- Extrair valores e menções como o cliente escreveu, sem inventar id canônico: o catálogo e o parser convertem.
+- Apontar referências ("a segunda", "esse pedido") e os candidatos a âncora entre as opções que o envelope trouxe.
+- Preservar negação, condição, tempo e restrição como ditos.
+- Marcar correção: qual valor anterior parece substituído, com o trecho.
+- Vincular cada elemento a um trecho literal da mensagem atual.
+- Abster-se: `fora_da_lista`, leitura ambígua ou campo não informado são saídas válidas e esperadas.
 
-O extrator não deve:
+O extrator não faz:
 
-- Escolher a próxima ação operacional.
-- Alterar diretamente o estado persistido.
+- Escolher a próxima ação, o movimento ou o próximo bloco.
+- Dizer em que posição a conversa está ou para onde vai.
+- Alterar o estado.
 - Autorizar ferramenta, consulta ou transação.
-- Declarar como verdadeiro um fato operacional não fornecido pela conversa ou por fonte autorizada.
-- Transformar automaticamente uma menção em uma entidade canônica.
-- Decidir transferência, elegibilidade, aprovação ou política de negócio.
+- Afirmar fato operacional que não está na mensagem.
+- Transformar menção em entidade canônica (isso é o catálogo).
+- Decidir transferência, elegibilidade, aprovação ou política.
+- Julgar se o contexto é suficiente: a cobertura é do código (bloco 8 do envelope).
+- Identificar quem falou: autor e canal são metadados, do código.
 - Tratar score de confiança como autorização.
+
+Para o extrator, temperatura baixa, schema fechado da posição e uma tarefa por chamada. Ele não é a IA generativa do agente; essa é o redator.
 
 ## O contexto que o extrator precisa receber
 
@@ -142,7 +153,7 @@ O envelope de contexto é composto conforme a tarefa, sem despejar todo o histó
 | Parte do contexto | Conteúdo |
 | --- | --- |
 | Turno atual | Texto original, ID, sequência, canal e metadados confiáveis |
-| Histórico conversacional | Turnos anteriores selecionados, com texto original, autor e ordem |
+| Contexto de leitura | A última fala do agente e a pergunta aberta. Mais histórico só por decisão medida no gold set, e nunca como fonte de trecho: o que já foi dito vive no estado |
 | Contexto de domínio | Vocabulário, conceitos, entidades e distinções relevantes ao negócio |
 | Estado anterior | Snapshot de leitura: pendências, valores confirmados, tópicos e fatos de conversa |
 | Esquema da tarefa | Campos e conceitos que podem ser interpretados nesta chamada |
@@ -183,7 +194,6 @@ Não substituir o histórico original por um resumo irreversível. A ordem e o c
 | evidence | Trecho, turno, autor e localização | citação literal e turn\_id |
 | ambiguities | Leituras concorrentes | referência sem âncora única |
 | unknowns | Informação necessária não informada | número do pedido ausente |
-| context\_status | Suficiência do contexto | sufficient, partial, insufficient |
 
 ```json
 {
@@ -208,8 +218,7 @@ Não substituir o histórico original por um resumo irreversível. A ordem e o c
     }
   ],
   "ambiguities": [],
-  "unknowns": [],
-  "context_status": "sufficient"
+  "unknowns": []
 }
 ```
 

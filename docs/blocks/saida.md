@@ -24,7 +24,7 @@
 
 **Depende de:** Resolver, Esclarecer ou Transferir.
 
-**Regras:** Nada é enviado sem passar pelo verificador. Conteúdo de conversa no trace segue o prazo de retenção.
+**Regras:** Nada é enviado sem passar pelo verificador (F8) e pela checagem de turno obsoleto e humano (F9). Conteúdo de conversa no trace segue o prazo de retenção.
 
 **Erros previstos:** Envio falhou → outbox tenta de novo; depois, falha técnica.
 

@@ -27,6 +27,20 @@
 
 # Fontes
 
+Abertas na revisão de 02/12/2026 (fronteiras de verificação, extrator como tradutor):
+
+- [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/) — LLM10:2026 Improper Output Handling (saída do modelo que chega a outro componente sem validação) e LLM03:2026 Excessive Agency (modelo com poder de agir sem supervisão); lista 2026 confirmada em [Real Python](https://realpython.com/ref/ai-coding-glossary/owasp-llm-top-10/) e [Invicti](https://www.invicti.com/blog/web-security/owasp-llm-top-10-2026-whats-new); a edição 2025 dizia o mesmo em LLM05 e LLM06 ([genai.owasp.org/llmrisk/llm05](https://genai.owasp.org/llmrisk/llm05))
+- [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), Anthropic, 2024 — checagens programáticas ("gate") entre passos; tarefas menores por chamada; fluxos com código predefinido antes de agentes
+- [A practical guide to building agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf), OpenAI, 2025 — guardrails como defesa em camadas, começando por regras determinísticas; validação de saída
+- [Introducing Structured Outputs in the API](https://openai.com/index/introducing-structured-outputs-in-the-api/), OpenAI, 2024, e a documentação de Structured Outputs — o schema garante a forma; regras de negócio que o schema não expressa são validadas no código
+- [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), Thinking Machines Lab (Horace He), 2025 — a inferência em produção varia com a carga do servidor (falta de invariância ao lote), mesmo com temperatura zero
+- [How Many Instructions Can LLMs Follow at Once? (IFScale)](https://arxiv.org/abs/2507.11538), Jaroslawicz et al., NeurIPS 2025 — a precisão cai com a densidade de instruções; modelos menores caem antes; viés para as primeiras instruções
+- [LLMs Get Lost In Multi-Turn Conversation](https://arxiv.org/abs/2505.06120), Laban et al., ICLR 2026 (melhor artigo) — queda média de 39% em conversas de vários turnos; o modelo que erra cedo não se recupera
+- [Defeating Prompt Injections by Design (CaMeL)](https://arxiv.org/abs/2503.18813), Debenedetti et al., Google DeepMind, 2025 — fluxo de controle e de dados extraído para código; dado não confiável nunca altera o fluxo; capacidades por dado
+- [12-Factor Agents](https://github.com/humanlayer/12-factor-agents), HumanLayer (Dex Horthy), 2025 — fator 1 (língua natural vira chamada estruturada), fator 8 (o código é dono do fluxo de controle), fator 12 (agente como redutor sem estado)
+- [The Shift from Models to Compound AI Systems](https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/), Zaharia et al., Berkeley AI Research, 2024 — controle e confiança vêm do sistema composto, não do modelo
+- [NIST AI 600-1 — Generative AI Profile](https://doi.org/10.6028/NIST.AI.600-1), NIST, 2024 — confabulação como risco próprio da IA generativa; medir e tratar no sistema
+
 Abertas na revisão de 26/11/2026 (contexto e extrator, construção conversacional, Etapa 0):
 
 - [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), Anthropic, 2025 — publicação técnica de fornecedor
