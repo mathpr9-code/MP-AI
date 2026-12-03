@@ -8,8 +8,8 @@ Todo commit deste repositório sai com a identidade do Matheus:
 - autor e committer: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>
 - antes do primeiro commit da sessão, conferir com git config user.name e git config user.email;
   se estiver diferente, configurar no repositório com git config user.name e git config user.email
-- a linha de co-autoria do agente (Co-Authored-By) se mantém; sem link de sessão e sem
-  assinatura de ferramenta na mensagem de commit nem na descrição de PR;
+- sem linha de co-autoria (Co-Authored-By), sem link de sessão e sem assinatura de
+  ferramenta na mensagem de commit nem na descrição de PR; o único nome no commit é o do autor;
 - mensagem de commit em português, dizendo o que mudou e por quê.
 
 ## Regras do framework — uma por etapa
@@ -43,8 +43,8 @@ Este repositório é o framework, não um agente; o bloco abaixo é o modelo que
 10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
     `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
-12. Commits: autor Matheus Pereira Ribeiro; co-autoria do agente na linha
-    Co-Authored-By; sem link de sessão; mensagem em português dizendo o que e por quê.
+12. Commits: autor Matheus Pereira Ribeiro; sem co-autoria (Co-Authored-By) e sem link de
+    sessão; mensagem em português dizendo o que e por quê.
 13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
     "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
     posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.

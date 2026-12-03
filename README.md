@@ -282,7 +282,7 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 
 1. Crie o repositório do agente e copie [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md) para `docs/FRAMEWORK.md` dele.
 2. Copie os quadros [`canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) e [`fluxo-agente.excalidraw.json`](docs/architecture/diagrams/fluxo-agente.excalidraw.json) para `docs/architecture/diagrams/` do projeto, com os mesmos nomes, e os READMEs de [`docs/blocks/`](docs/blocks/README.md) para `docs/blocks/`.
-3. Crie o `CLAUDE.md` do projeto com as regras de segredos e de commits (todo commit no nome do autor; a co-autoria do agente fica na linha Co-Authored-By), como este repositório faz em [`CLAUDE.md`](CLAUDE.md).
+3. Crie o `CLAUDE.md` do projeto com as regras de segredos e de commits (todo commit só no nome do autor, sem co-autoria), como este repositório faz em [`CLAUDE.md`](CLAUDE.md).
 4. Abra um agente de código (Claude Code, por exemplo) e cole o **prompt de partida** da seção "Como usar este documento" ([parte 00](docs/partes/00-como-usar-e-como-funciona.md)), preenchendo cliente, canal, objetivo, material e onde roda.
 5. O agente conduz a Etapa 0 um passo por vez e para em cada saída para aprovação. Nada de prompt ou código antes do gate.
 6. Depois do gate, uma etapa do turno por vez, com o contrato em `docs/stages/` lido antes e a suíte rodada depois.
