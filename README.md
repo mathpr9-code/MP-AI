@@ -1,10 +1,42 @@
 # MP-AI — Framework de Arquitetura para Agentes Conversacionais
 
-**Um método para levar o problema de um cliente até um agente de IA no WhatsApp desenhado, testado e publicado, em que o modelo lê e redige e o código decide e executa.**
+**A framework for WhatsApp AI agents where the LLM only reads and writes, and every decision is testable code.**
 
-> **In English.** MP-AI is a framework for building production conversational AI agents on WhatsApp (DeskRio helpdesk, n8n or a Python service, models through OpenRouter). It answers two questions in order. First, *how does the agent work?* Every message runs through the same six stages with fixed contracts (Entry, Interpret, Investigate, Resolve, Clarify, Transfer): LLMs read messages into structured, quote-backed JSON and write replies, while deterministic code validates, decides and executes. Where the conversation stands is owned by code, as a state machine: context is loaded before the extractor and fixes the schema for the current position; predictable replies (yes/no, numbered options, IDs, dates, buttons) are resolved in code without an LLM; the extractor only translates the message, and its proposed event is accepted only if the transition table allows it; answers come from a per-intent answer table, and with no entry the agent says it doesn't know and hands off instead of guessing; a fact verifier and a stale-turn check run before sending. Second, *how is an agent built?* Every project starts with a mandatory discovery and design stage (Etapa 0) that ends in a signed gate before any prompt or code: client discovery, data map, two Excalidraw boards (architecture and flow), channel decisions (official WhatsApp API vs. mirrored number, 24-hour window, business hours, handoff, state expiry, data retention), a test plan and a security review. Then the agent is built one stage at a time, released through shadow and canary, and improved through an error cycle: every error is reproduced from the turn log, traced to the layer where it was born (entry, context, extractor, validation, decision or writer), written as a failing test case before the fix, and fixed at the cause, never patched in the prompt. The repository holds the complete framework as a single document, the board templates, block READMEs and a small runnable Python reference.
+## At a glance
 
-**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 02/12/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
+**Problem.** AI agents on WhatsApp fail in the same ways: they answer what was not asked, invent facts, lose track of where the conversation is, and the same bug comes back after a prompt "fix", because nothing was designed up front, measured or traced to its cause.
+
+**Solution.** Every message runs through six stages with fixed contracts. An LLM translates the message into structured data backed by the customer's literal words; code verifies every model output, a state machine owns where the conversation is, measured signals decide in three bands, and the writer composes the reply from guidance instead of canned text. Every project starts with a design stage (Etapa 0) that ends in a signed gate before any prompt or code.
+
+**Pre-production validation.** Nothing reaches a customer before passing Python test suites and measurements with criteria written beforehand.
+
+| What is validated | How | Result |
+| --- | --- | --- |
+| Decision layer, state machine, verification boundaries, three-band decisions | Reference implementation in this repository, pytest | 41 tests green; architecture tests fail the build if the extractor gains a decision field |
+| Guardrails for the AI coding agent | Claude Code hooks and a Git pre-commit hook (pytest, Bandit) | Blocking proof: 7 of 7 forbidden actions blocked |
+| Finding the right business answer, in the [porte P chatbot](https://github.com/mathpr9-code/framework-chatbot) built on this framework | 969 test questions across 3 business types, production code path | 95.3% correct |
+| Not inventing answers (same run) | Wrong answer given when the right one was "I don't know" | 0.7% |
+| That chatbot's state machine | pytest suite (conversation cases, verifiers, transitions) | 970+ tests, green before every commit |
+| Cost (same chatbot) | Model usage per turn, measured in the same runs | ≈ US$ 0.35 per 1,000 turns |
+
+**Stack.** Python (FastAPI) · n8n · DeskRio (WhatsApp) · PostgreSQL + pgvector · LLMs via OpenRouter, chosen by measurement · embeddings + reranker · Langfuse · Docker · pytest · Bandit · Excalidraw
+
+**My role.** I designed this framework and wrote it end to end (method, boards, reference code, measurement and coding-agent locks), and I apply it to the WhatsApp agents I build and maintain at DeskRio. The porte P chatbot built on it is deployed and in pre-production validation with its first client.
+
+### Key ideas
+
+- **The LLM translates; code verifies, decides and executes.** Every model output crosses a verification boundary in code before it moves on.
+- **Code owns where the conversation is.** A state machine with a transition table; answers come from a per-intent table, and with no entry the agent says it does not know and hands off.
+- **Three-band decisions.** Measured signals decide: clear yes executes, clear no discards, ambiguous follows a predefined safe path, so the same reading always gives the same outcome.
+- **Guidance, not canned text.** The writer receives what happened, what is needed and why, and the authorized facts, and composes the reply in the brand's voice.
+- **Measure before choosing.** No model, prompt, embedding or reranker ships without a recorded run against a gold set split into development, regression and holdout.
+- **Every error becomes a test case, fixed at the cause.** Locks (active plan file, hooks, pre-commit, architecture tests) keep the coding agent inside the approved plan.
+
+---
+
+**Em português.** Um método para levar o problema de um cliente até um agente de IA no WhatsApp desenhado, testado e publicado, em que o modelo lê e redige e o código decide e executa. O documento completo, os quadros, os READMEs de bloco e a implementação de referência estão neste repositório; o conteúdo técnico começa no sumário abaixo.
+
+**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 04/12/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
 
 ---
 
