@@ -8,20 +8,9 @@
 
 **Solution.** Every message runs through six stages with fixed contracts. An LLM translates the message into structured data backed by the customer's literal words; code verifies every model output, a state machine owns where the conversation is, measured signals decide in three bands, and the writer composes the reply from guidance instead of canned text. Every project starts with a design stage (Etapa 0) that ends in a signed gate before any prompt or code.
 
-**Pre-production validation.** Nothing reaches a customer before passing Python test suites and measurements with criteria written beforehand.
-
-| What is validated | How | Result |
-| --- | --- | --- |
-| Decision layer, state machine, verification boundaries, three-band decisions | Reference implementation in this repository, pytest | 41 tests green; architecture tests fail the build if the extractor gains a decision field |
-| Guardrails for the AI coding agent | Claude Code hooks and a Git pre-commit hook (pytest, Bandit) | Blocking proof: 7 of 7 forbidden actions blocked |
-| Finding the right business answer, in the [porte P chatbot](https://github.com/mathpr9-code/framework-chatbot) built on this framework | 969 test questions across 3 business types, production code path | 95.3% correct |
-| Not inventing answers (same run) | Wrong answer given when the right one was "I don't know" | 0.7% |
-| That chatbot's state machine | pytest suite (conversation cases, verifiers, transitions) | 970+ tests, green before every commit |
-| Cost (same chatbot) | Model usage per turn, measured in the same runs | ≈ US$ 0.35 per 1,000 turns |
-
 **Stack.** Python (FastAPI) · n8n · DeskRio (WhatsApp) · PostgreSQL + pgvector · LLMs via OpenRouter, chosen by measurement · embeddings + reranker · Langfuse · Docker · pytest · Bandit · Excalidraw
 
-**My role.** I designed this framework and wrote it end to end (method, boards, reference code, measurement and coding-agent locks), and I apply it to the WhatsApp agents I build and maintain at DeskRio. The porte P chatbot built on it is deployed and in pre-production validation with its first client.
+**My role.** I designed this framework and wrote it end to end (method, boards, reference code, measurement method and coding-agent locks), and I apply it to the WhatsApp agents I build and maintain at DeskRio.
 
 ### Key ideas
 
