@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# T3 — instalar com: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# Recusa o commit com teste vermelho ou achado de segurança. --no-verify é bloqueado pelo T2.
+set -e
+python -m pytest -q || { echo "T3: pytest vermelho; commit recusado" >&2; exit 1; }
+python -m bandit -q -lll -r src || { echo "T3: bandit encontrou problema de severidade alta; commit recusado" >&2; exit 1; }
+bash .claude/hooks/prova.sh >/dev/null || { echo "T3: uma trava deixou de bloquear; commit recusado" >&2; exit 1; }

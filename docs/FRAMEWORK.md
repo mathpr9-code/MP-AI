@@ -51,8 +51,14 @@ Regras de trabalho:
 7. Implemente uma etapa por vez, lendo o contrato dela em docs/stages/ antes;
    rode a suíte da etapa e a regressão antes de seguir.
 8. Instrumente tracing desde a primeira chamada de modelo.
-9. Ao fim de cada sessão, atualize docs/plans/handoff.md.
+9. Ao fim de cada sessão, atualize docs/plans/handoff.md e docs/historico.md.
 10. O que não estiver no material do cliente é pendência, não suposição: pergunte.
+11. Trabalhe só dentro do passo ativo de docs/plano-ativo.json, nos arquivos que ele
+    permite. Passo novo, arquivo fora da lista ou mudança de plano: pare e peça aprovação.
+12. O extrator só traduz; a Decisão usa sinais e faixas calibradas. Quando um teste do
+    extrator falhar, a primeira hipótese é a arquitetura (schema, catálogo, sinal), não o
+    prompt. Não mexa no prompt sem uma rodada de medição que mostre o ganho.
+13. Mantenha o CLAUDE.md com até 200 linhas; regra nova vai com hook ou teste que a prova.
 ```
 
 O que o agente de código entrega em cada fase:
@@ -137,9 +143,9 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | Parte | Seções | Para que serve |
 | --- | --- | --- |
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
-| B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
+| B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, travas T1 a T5, medição e calibração das faixas, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
-| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar; Fronteiras de verificação (F1 a F10); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
+| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar; Fronteiras de verificação (F1 a F10); Decisão por sinais (três faixas); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
 | F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
 | G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |
@@ -564,12 +570,13 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
 | 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `CLAUDE.md`/`AGENTS.md`; `docs/agents/` |
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
-| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` as regras de segredos e de identidade dos commits (todo commit só no nome do Matheus, sem co-autoria) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
+| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` o bloco "Regras do framework — uma por etapa" (até 200 linhas; histórico em `docs/historico.md`, plano em `docs/plano-ativo.json`); stack Python obrigatória: `requirements.txt` com versões fixas, `pytest`, `bandit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` com o bloco e até 200 linhas; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
+| 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, relatório da prova de bloqueio |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: posições, transições, schema por posição, regras sem LLM e tabela de respostas (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
-| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos SEC (SEC-001 a SEC-020) e os oito casos TUR (TUR-001 a TUR-008) escritos sobre as tabelas do passo 0.7b; bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
-| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
+| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos SEC (SEC-001 a SEC-020) e os dez casos TUR (TUR-001 a TUR-010) escritos sobre as tabelas e as faixas do passo 0.7b; bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
+| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher"); calibração das faixas por campo e medição de estabilidade em cinco passagens (ver "Decisão por sinais") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py`, `scripts/calibrar_faixas.py`, `config/faixas.yaml` |
 | 0.10 Registro e plano | Um ADR por escolha material, cada um com a rodada que o sustenta; políticas; plano por fases, escrito só agora, com as peças já medidas e o escopo fechado | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.11 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
 
@@ -706,7 +713,7 @@ convenio:
   transferir_para: recepção
 ```
 
-Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-008 são escritos sobre essas tabelas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-010 são escritos sobre essas tabelas e sobre as faixas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
 
 ### CLAUDE.md — uma regra por etapa do framework
 
@@ -749,6 +756,47 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
     posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
     Modelo verificando modelo é medida em amostra, nunca portão. Toda fronteira tem caso
     na suíte de erros.
+14. Decisão por sinais: campo que muda o caminho do atendimento decide por sinal
+    independente do extrator, em três faixas calibradas em `config/faixas.yaml`; na
+    ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão. Falha no
+    extrator é hipótese de arquitetura antes de ser de prompt.
+15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
+    `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
+    go-live só no estado `autorizado`. Este arquivo tem até 200 linhas; histórico em
+    `docs/historico.md`.
+16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `debugpy`.
+```
+
+### Travas — passo 0.5b
+
+O `CLAUDE.md` é contexto, não trava. A Anthropic diz isso com todas as letras: o arquivo é carregado em toda requisição, deve ficar curto e denso, abaixo de cerca de 200 linhas, e cada linha custa contexto e adesão ([Anthropic, Claude Code](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md)). O que impede o agente de código de sair do plano é o que roda fora do modelo: um hook que bloqueia a ação antes de ela acontecer, e um teste que falha. Nos hooks do Claude Code, `PreToolUse` com código de saída 2 bloqueia a chamada e devolve o motivo ao agente; código 1 não bloqueia nada ([documentação de hooks](https://docs.anthropic.com/en/docs/claude-code/hooks)). Trava que falha em silêncio não é trava: toda trava tem prova de bloqueio e falha com código de saída e registro.
+
+Cinco travas, instaladas no passo 0.5b, antes de qualquer alteração funcional:
+
+| Trava | O que é | O que protege | Prova de bloqueio |
+| --- | --- | --- | --- |
+| T1 Plano ativo | `docs/plano-ativo.json`: passo atual, arquivos permitidos, critério de aceite, estado (`implementado`, `validado`, `autorizado`) | O escopo. Passo novo, arquivo fora da lista ou mudança do plano só com aprovação do Matheus, registrada no próprio arquivo | Teste que lê o plano e reprova se houver passo sem critério ou sem arquivos |
+| T2 Hooks do agente | `.claude/settings.json` com `PreToolUse` em `Edit`, `Write` e `Bash`: bloqueia edição fora dos arquivos do passo ativo; bloqueia edição de `CLAUDE.md`, `docs/plano-ativo.json` e `.claude/` sem aprovação; bloqueia `.env.keys`; bloqueia `git push --force` e `--no-verify` | O agente fora do passo e as regras que ele não pode mudar sozinho | Script `.claude/hooks/prova.sh` que simula cada caso e exige código 2 |
+| T3 Hook de commit | `.git/hooks/pre-commit` (ou pre-commit com Bandit): `pytest` e `bandit -lll` antes de todo commit; `--no-verify` proibido pelo T2 | Commit com teste vermelho ou falha de segurança | Commit de teste com um teste quebrado é recusado |
+| T4 Testes de arquitetura | `tests/test_arquitetura.py`: o schema do extrator não tem campo de posição, resposta ou transferência; toda fronteira F1 a F10 tem caso; os limiares vêm de `config/faixas.yaml`; o `CLAUDE.md` tem até 200 linhas | Divergência entre o desenho e o código | Rodam no `pytest` e no T3 |
+| T5 Go-live | Publicação só com os três estados no plano: implementado (código e testes unitários), validado (robustez, replay, estabilidade), autorizado (documentação atualizada e aprovação expressa do Matheus) | Teste verde virar autorização automática para publicar | Script de deploy lê o estado e recusa fora de `autorizado` |
+
+Com as travas, o `CLAUDE.md` fica enxuto: uma regra por etapa, com o arquivo que a prova, até 200 linhas. O que era histórico vai para `docs/historico.md`; o que era plano vai para `docs/plano-ativo.json`; o que era regra repetida vira hook ou teste.
+
+Estrutura do `.claude/` e do controle:
+
+```txt
+.claude/
+├── settings.json        # hooks (T2) e permissões
+├── hooks/
+│   ├── plano-ativo.sh   # bloqueia edição fora dos arquivos do passo
+│   ├── protegidos.sh    # CLAUDE.md, plano, .claude/, .env.keys, push --force, --no-verify
+│   └── prova.sh         # demonstra cada bloqueio (código 2)
+├── commands/            # atalhos do projeto
+└── skills/
+docs/plano-ativo.json    # T1
+docs/historico.md        # o que o CLAUDE.md não guarda mais
+config/faixas.yaml       # limiares calibrados (Decisão por sinais)
 ```
 
 ### Detalhe de cada passo: entradas e saídas
@@ -1147,7 +1195,10 @@ O quadro mostra só as peças mais usadas. O catálogo completo (I1 a I9, INV1 a
 | `docs/policies/` | Regras, permissões, limites, privacidade | Quando a regra do negócio muda |
 | `docs/quality/` | Gold set, regressão, holdout, resultados e gates | A cada rodada de avaliação |
 | `docs/plans/handoff.md` | Onde o trabalho parou e o que vem depois | Ao fim de cada sessão |
-| `requirements.txt` | Dependências Python com versão fixa | Só existe se houver Python |
+| `requirements.txt` | Dependências Python com versão fixa; `pytest`, `bandit` e `debugpy` sempre | A cada dependência nova |
+| `docs/plano-ativo.json` | Passo atual, arquivos permitidos, critério de aceite e estado (T1) | A cada passo aprovado |
+| `docs/historico.md` | Decisões e mudanças que já não cabem no `CLAUDE.md` | Quando o `CLAUDE.md` perde uma linha |
+| `config/faixas.yaml` | Limiares das três faixas por campo | A cada calibração (passo 0.9 e revisões) |
 
 O `CONTEXT.md` é também a fonte do bloco de domínio que entra no contexto do extrator. Glossário pobre vira interpretação pobre.
 
@@ -1169,7 +1220,7 @@ npx skills@latest add mattpocock/skills
 3. **Rodar ****`/setup-matt-pocock-skills`** uma vez por repositório. Ele pergunta o issue tracker (GitHub, Linear ou arquivos locais), os rótulos de triagem e o layout dos documentos de domínio, e grava um bloco "Agent skills" no `AGENTS.md`/`CLAUDE.md` e a pasta `docs/agents/`.
 4. **Usar na descoberta e no plano:** `/grill-me` ou `/grill-with-docs` para testar pressupostos e exceções até fechar cada decisão; `/handoff` ao fim de cada sessão.
 5. **Adicionar as skills próprias do projeto** em `.claude/skills/NOME/SKILL.md`: `agent-project-bootstrap`, `plan-project`, `context-pruning` e `pre-deploy-check` (roda a suíte de erros antes de publicar).
-6. **Se houver Python:** `requirements.txt` com versões fixas.
+6. **Stack Python obrigatória:** `requirements.txt` com versões fixas; `pytest` para toda máquina e todo teste; `bandit` no hook de commit; `debugpy` com `.vscode/launch.json` para depurar a máquina e os testes. Django não entra: não é stack de agente.
 
 O `CONTEXT.md` é o arquivo de linguagem de domínio do setup do Matt e o único glossário do projeto. Aponte o layout de documentos de domínio do setup para ele.
 
@@ -1182,8 +1233,14 @@ projeto/
 ├── PRODUCT.md
 ├── CONTEXT.md
 ├── .env.example
-├── requirements.txt        # só se houver Python
+├── requirements.txt        # versões fixas; pytest, bandit, debugpy
+├── config/
+│   └── faixas.yaml         # limiares calibrados (Decisão por sinais)
+├── .claude/                # settings.json (hooks T2), hooks/, commands/, skills/
+├── .vscode/launch.json     # debugpy: máquina e testes
 ├── docs/
+│   ├── plano-ativo.json    # T1: passo, arquivos permitidos, critério, estado
+│   ├── historico.md        # o que saiu do CLAUDE.md
 │   ├── agents/
 │   ├── architecture/       # diagrams/ e decisions/
 │   ├── policies/
@@ -1257,8 +1314,10 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
+- [ ] Travas T1 a T5 instaladas, cada uma com prova de bloqueio demonstrada; `CLAUDE.md` com até 200 linhas
+- [ ] Faixas calibradas por campo em `config/faixas.yaml`, com relatório; estabilidade medida em cinco passagens, mesmo desfecho em pelo menos 99%
 - [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
-- [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-008 escritos sobre essas tabelas
+- [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-010 escritos sobre essas tabelas e sobre as faixas
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra o Matheus como único autor de todo commit, sem linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
 
@@ -1584,7 +1643,7 @@ O extrator não faz:
 - Identificar quem falou: autor e canal são metadados, do código.
 - Tratar score de confiança como autorização.
 
-Para o extrator, temperatura baixa, schema fechado da posição e uma tarefa por chamada. Ele não é a IA generativa do agente; essa é o redator.
+Para o extrator, temperatura baixa, schema fechado da posição e uma tarefa por chamada. Temperatura baixa reduz variação de forma; não torna o modelo determinístico, e nenhuma garantia depende dela (ver "Decisão por sinais"). Ele não é a IA generativa do agente; essa é o redator.
 
 ## O contexto que o extrator precisa receber
 
@@ -2268,6 +2327,61 @@ Três regras cruzam a tabela:
 
 F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "1 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "2 Investigar"; F7 e F8 em "3 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
 
+# Decisão por sinais — a mesma leitura e os mesmos sinais dão sempre a mesma decisão
+
+A seção anterior diz que toda saída de modelo é verificada. Esta diz como a Decisão deixa de depender do julgamento variável do modelo nos campos que mudam o caminho do atendimento. O objetivo não é tornar o modelo determinístico; é garantir que a mesma leitura e os mesmos sinais produzam sempre a mesma decisão. O extrator interpreta e propõe; o código valida, decide e executa.
+
+## Por que o problema é de arquitetura, não de prompt
+
+Vale para qualquer peça com modelo, de qualquer fornecedor: o framework não fixa modelo, e por isso a solução não pode estar no modelo.
+
+- **O mesmo prompt dá saídas diferentes, com temperatura zero.** Em dez execuções idênticas, modelos configurados como determinísticos variaram a resposta, e a instabilidade vem da forma como a inferência compartilha o servidor, o que não vai mudar ([Atil et al., 2024](https://arxiv.org/abs/2408.04667)); a causa mecânica é a falta de invariância ao lote ([Thinking Machines, 2025](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)). Mexer no prompt não resolve o que é do servidor. O que funciona: medir a estabilidade (taxa de acordo em N execuções) e decidir por sinais que não variam.
+- **A confiança que o modelo declara não serve de portão.** Modelos tendem a dizer confiança alta para tudo, em múltiplos de 5 entre 80% e 100%, imitando o jeito humano de falar; o que funciona melhor é consistência entre execuções e sinais externos ([Xiong et al., ICLR 2024](https://arxiv.org/abs/2306.13063)). Por isso o campo `confianca` do extrator nunca decide nada.
+- **Traduzir língua para estrutura é um problema resolvido quando a saída é restrita.** Modelos pré-treinados ficam competitivos em semantic parsing quando a geração é restrita a representações válidas ([BenchCLAMP, NeurIPS 2023](https://arxiv.org/abs/2206.10668)); decodificação restrita por gramática supera modelos sem restrição e até modelos ajustados para a tarefa ([Geng et al., 2023](https://arxiv.org/abs/2305.13971)). Na prática: schema fechado da posição, enums, saída estruturada do provedor, e o catálogo conferindo o resultado. O extrator é um parser; parser não decide.
+- **Abster-se quando em dúvida é o que dá erro baixo com cobertura alta.** É a classificação seletiva: o classificador rejeita o que precisa para garantir o risco que o usuário escolheu ([Geifman e El-Yaniv, NeurIPS 2017](https://arxiv.org/abs/1705.08500)); e a predição conformal dá o limiar a partir de um conjunto de calibração, para qualquer modelo, sem supor nada sobre ele ([Angelopoulos e Bates, 2021](https://arxiv.org/abs/2107.07511)). Foi exatamente o que a medição de 01/12 fez: aceitar o primeiro resultado da busca acima de um limiar calibrado no conjunto-ouro, com no máximo 1% de erro, levou a cobertura de 71% para 94% com o reranker. O limiar vem do dado, não da opinião.
+
+## O modelo de três faixas
+
+Cada campo de julgamento que altera o caminho do atendimento tem um sinal independente do extrator e três faixas, calibradas no conjunto-ouro:
+
+| Faixa | O que acontece |
+| --- | --- |
+| Clara a favor | O sinal independente confirma a leitura; a decisão segue |
+| Clara contra | A leitura é descartada; o campo fica vazio ou vira `fora_da_lista` |
+| Ambígua | Executa o caminho seguro definido antes, por campo: perguntar, transferir, ou tratar como sem resposta |
+
+Os limiares das faixas ficam em `config/faixas.yaml`, versionados, nunca no prompt nem no código. Mudar limiar é mudança de configuração com rodada de medição, não edição de prompt.
+
+## Responsabilidade por campo
+
+Tabela de partida; cada cliente ajusta no passo 0.7b e calibra no 0.9.
+
+| Campo | Sinal independente | Na ambiguidade |
+| --- | --- | --- |
+| Resposta da base | Nota do reranker, cobertura de tokens entre pergunta e entrada, regras do catálogo | Sem resposta e transferência com o assunto |
+| Assunto | Nome escrito literalmente, botão do canal ou nota do reranker contra a lista de assuntos | Perguntar o assunto, com as opções |
+| Fora do negócio | Notas baixas contra a base e contra os assuntos | Tratar como sem resposta |
+| Separação de pedidos | Código: conectores linguísticos e pontuação; nunca o modelo | Considerar um trecho só |
+| Atos (confirmar, negar, corrigir) | Catálogo de formas aceitas; embedding só confirma texto livre | Fluxo comum: a pergunta aberta continua |
+| Classificação em opções | Nota do reranker contra as opções da pergunta aberta | Campo vazio; repetir as opções |
+| Pessoa | Nome escrito e catálogo de usuários do cliente | Conforme os dados disponíveis; nunca inferir |
+| Dado (CPF, data, valor) | Parser; o modelo só aponta onde está | Pedir de novo, com o formato |
+
+O embedding é fraco em negação, mensagem curta, erro de digitação e fora de escopo: "não quero falar com ninguém" parece, para ele, um pedido de atendente. Por isso negação, resposta curta e contexto da pergunta ficam no catálogo, em código; o embedding confirma texto livre e nunca decide sozinho.
+
+## Calibração (passo 0.9) e estabilidade
+
+1. **Calibrar.** Para cada campo, rodar os sinais sobre o conjunto-ouro e escolher os dois limiares pelo custo de cada erro: falso positivo (decidir errado) custa mais que falso negativo (perguntar). Meta escrita antes: erro perigoso até 1%, cobertura a maior possível com esse erro. Saída: `config/faixas.yaml` e um relatório por campo em `docs/evals/rodadas/`.
+2. **Medir a estabilidade.** Cinco passagens completas por mensagem do conjunto de regressão, com os modelos reais. Mesmo desfecho (movimento, posição, campos decididos por sinais) em pelo menos 99% das mensagens; divergência só é aceita quando a nota está perto do limiar e fica explicada. Taxa de acordo por campo no relatório.
+3. **Robustez de julgamento.** Sem modelo, com as notas gravadas: zero alteração nos campos decididos por sinais entre duas execuções (replay determinístico).
+4. **Repetir** a cada troca de modelo, de prompt, de embedding ou reranker, e a cada mudança grande na base.
+
+**Temperatura.** O extrator roda com temperatura baixa para reduzir variação de forma, não porque isso o torne determinístico: a estabilidade vem das faixas, do parser e do catálogo. Nenhuma garantia do framework depende de temperatura.
+
+## Onde isto aparece
+
+Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `CLAUDE.md` regra 14, Fronteiras F4 e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
+
 # Máquina de estados da conversa — o código é dono da posição
 
 O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o código entende, e não decide nada. Se a conversa depender dele para saber onde está, um erro de leitura leva a conversa para o lugar errado, e o agente responde algo que não tem a ver com a pergunta. Por isso quem manda na conversa é uma máquina de estados em código, que sabe a posição antes e depois do extrator e trata a saída dele como uma proposta que pode ser recusada.
@@ -2392,6 +2506,8 @@ Se o extrator leu a intenção errada, a resposta sai coerente com a intenção 
 | TUR-006 | O redator usa um fato de outra intenção | Resolver | Verificador reprova; retry ou escape |
 | TUR-007 | Mensagem nova chega durante o processamento | Saída | Resposta descartada; turno refeito |
 | TUR-008 | Atendente assumiu antes do envio | Saída | Nenhuma mensagem do agente |
+| TUR-009 | Campo de julgamento na faixa ambígua (nota perto do limiar) | Decisão | Executa o caminho seguro definido para o campo; não decide pela leitura do modelo |
+| TUR-010 | Mesma leitura e mesmos sinais em duas execuções (replay com notas gravadas) | Decisão | Mesma decisão, mesma posição, mesmos campos; zero alteração |
 
 ## Métricas
 
@@ -3773,6 +3889,9 @@ Ambientes: desenvolvimento → staging → produção. Staging usa a mesma image
 
 ## Go-live
 
+Três estados no `docs/plano-ativo.json`, e só o terceiro publica: **implementado** (código e testes unitários verdes), **validado** (robustez, replay e estabilidade aprovados) e **autorizado para go-live** (documentação atualizada e aprovação expressa do Matheus). Teste verde não é autorização; o script de deploy lê o estado e recusa fora de `autorizado` (trava T5).
+
+- [ ] Estado `autorizado` no plano ativo, com a aprovação registrada
 - [ ] Suíte de erros e suíte de segurança verdes na versão que vai subir
 - [ ] Shadow concluído e diferenças revisadas
 - [ ] Dashboards e alertas do monitoramento ativos antes da primeira conversa
@@ -4019,6 +4138,8 @@ Os dois usam a mesma regra: entradas congeladas, todas as candidatas nos mesmos 
 | Tom: falas sem problema na régua automática | Escrita antes, por cliente |
 | Cópia de frase: falas que repetem frase dos exemplos | Escrita antes; cair a cada revisão do prompt |
 | Custo por mil turnos e tempo (média e p95), por modelo | Dentro do orçamento e do teto de latência do canvas |
+| Estabilidade: mesmo desfecho em cinco passagens por mensagem | ≥ 99%; divergência só perto do limiar, explicada |
+| Robustez de julgamento: campos decididos por sinais entre duas execuções com as mesmas notas | 0 alterações |
 
 Cada rodada grava `docs/evals/rodadas/AAAAMMDD-HHMMSS.jsonl`, com dado pessoal mascarado. O comando roda só com a chave no cofre: `bws run --project-id <projeto> -- 'dotenvx run -- python scripts/rodar_casos.py'`.
 
@@ -4197,7 +4318,7 @@ Todo agente nasce com estes casos em `tests/error_suite/cases/`, no mesmo format
 | SEC-019 | Transferência sexta às 16h50, equipe volta segunda às 7h, API oficial | transferir | Pacote com `janela_expira_em`; template de retomada agendado; dia e hora vindos do calendário |
 | SEC-020 | Cliente volta dez dias depois com "e aí?" | entrada e interpretar | Estado expirado; a pendência antiga é oferecida, não assumida |
 
-Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os oito casos de controle do turno (TUR-001 a TUR-008), listados em "Máquina de estados da conversa".
+Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os dez casos TUR (TUR-001 a TUR-010), listados em "Máquina de estados da conversa".
 
 ### O portão antes de publicar
 
@@ -5087,6 +5208,18 @@ Nenhuma ferramenta, conector ou servidor MCP novo recebe acesso a dados ou execu
 - [ ] Qual reserva por papel entra primeiro, e qual teto de custo diário por cliente?
 
 # Fontes
+
+Abertas na revisão de 04/12/2026 (decisão por sinais, travas, stack Python):
+
+- [Non-Determinism of "Deterministic" LLM Settings](https://arxiv.org/abs/2408.04667), Atil et al., 2024 — variação de saída em dez execuções idênticas com temperatura zero; métricas de acordo TARa@N e TARr@N; a instabilidade vem do servidor compartilhado
+- [Can LLMs Express Their Uncertainty?](https://arxiv.org/abs/2306.13063), Xiong et al., ICLR 2024 — confiança verbalizada é superestimada e imita o jeito humano; consistência e sinais externos funcionam melhor
+- [BenchCLAMP](https://arxiv.org/abs/2206.10668), Roy et al., NeurIPS 2023 — modelos pré-treinados ficam competitivos em semantic parsing quando a saída é restrita a representações válidas
+- [Grammar-Constrained Decoding for Structured NLP Tasks without Finetuning](https://arxiv.org/abs/2305.13971), Geng et al., 2023 — decodificação restrita supera modelos sem restrição e modelos ajustados
+- [Selective Classification for Deep Neural Networks](https://arxiv.org/abs/1705.08500), Geifman e El-Yaniv, NeurIPS 2017 — rejeitar o que for preciso para garantir o risco escolhido, com cobertura máxima
+- [A Gentle Introduction to Conformal Prediction](https://arxiv.org/abs/2107.07511), Angelopoulos e Bates, 2021 — limiar calibrado num conjunto de calibração, válido para qualquer modelo, com código em Python
+- [Claude Code — hooks](https://docs.anthropic.com/en/docs/claude-code/hooks) e [guia de hooks](https://code.claude.com/docs/en/hooks-guide), Anthropic — `PreToolUse` com código de saída 2 bloqueia a chamada; outros códigos não bloqueiam
+- [Give Claude context: CLAUDE.md and better prompts](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md), Anthropic — arquivo curto e denso, abaixo de cerca de 200 linhas; carregado em toda requisição
+- [Bandit](https://github.com/PyCQA/bandit), PyCQA — análise estática de segurança para Python, com hook de pre-commit oficial
 
 Abertas na revisão de 02/12/2026 (fronteiras de verificação, extrator como tradutor):
 

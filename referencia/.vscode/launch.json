@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "pytest (debugpy)", "type": "debugpy", "request": "launch", "module": "pytest", "args": ["-q"], "console": "integratedTerminal", "justMyCode": true },
+    { "name": "máquina: turn_control", "type": "debugpy", "request": "launch", "module": "mp_agent.turn_control", "console": "integratedTerminal", "env": { "PYTHONPATH": "src" } }
+  ]
+}

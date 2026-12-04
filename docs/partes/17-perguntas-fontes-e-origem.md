@@ -27,6 +27,18 @@
 
 # Fontes
 
+Abertas na revisão de 04/12/2026 (decisão por sinais, travas, stack Python):
+
+- [Non-Determinism of "Deterministic" LLM Settings](https://arxiv.org/abs/2408.04667), Atil et al., 2024 — variação de saída em dez execuções idênticas com temperatura zero; métricas de acordo TARa@N e TARr@N; a instabilidade vem do servidor compartilhado
+- [Can LLMs Express Their Uncertainty?](https://arxiv.org/abs/2306.13063), Xiong et al., ICLR 2024 — confiança verbalizada é superestimada e imita o jeito humano; consistência e sinais externos funcionam melhor
+- [BenchCLAMP](https://arxiv.org/abs/2206.10668), Roy et al., NeurIPS 2023 — modelos pré-treinados ficam competitivos em semantic parsing quando a saída é restrita a representações válidas
+- [Grammar-Constrained Decoding for Structured NLP Tasks without Finetuning](https://arxiv.org/abs/2305.13971), Geng et al., 2023 — decodificação restrita supera modelos sem restrição e modelos ajustados
+- [Selective Classification for Deep Neural Networks](https://arxiv.org/abs/1705.08500), Geifman e El-Yaniv, NeurIPS 2017 — rejeitar o que for preciso para garantir o risco escolhido, com cobertura máxima
+- [A Gentle Introduction to Conformal Prediction](https://arxiv.org/abs/2107.07511), Angelopoulos e Bates, 2021 — limiar calibrado num conjunto de calibração, válido para qualquer modelo, com código em Python
+- [Claude Code — hooks](https://docs.anthropic.com/en/docs/claude-code/hooks) e [guia de hooks](https://code.claude.com/docs/en/hooks-guide), Anthropic — `PreToolUse` com código de saída 2 bloqueia a chamada; outros códigos não bloqueiam
+- [Give Claude context: CLAUDE.md and better prompts](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md), Anthropic — arquivo curto e denso, abaixo de cerca de 200 linhas; carregado em toda requisição
+- [Bandit](https://github.com/PyCQA/bandit), PyCQA — análise estática de segurança para Python, com hook de pre-commit oficial
+
 Abertas na revisão de 02/12/2026 (fronteiras de verificação, extrator como tradutor):
 
 - [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/) — LLM10:2026 Improper Output Handling (saída do modelo que chega a outro componente sem validação) e LLM03:2026 Excessive Agency (modelo com poder de agir sem supervisão); lista 2026 confirmada em [Real Python](https://realpython.com/ref/ai-coding-glossary/owasp-llm-top-10/) e [Invicti](https://www.invicti.com/blog/web-security/owasp-llm-top-10-2026-whats-new); a edição 2025 dizia o mesmo em LLM05 e LLM06 ([genai.owasp.org/llmrisk/llm05](https://genai.owasp.org/llmrisk/llm05))

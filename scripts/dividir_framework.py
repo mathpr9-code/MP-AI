@@ -26,7 +26,7 @@ PARTES = [
     ("06-resolver.md", ["3. Resolver"]),
     ("07-esclarecer.md", ["4. Esclarecer"]),
     ("08-transferir-e-fechar.md", ["5. Transferir"]),
-    ("09-fronteiras-maquina-de-estados-e-conduta.md", ["Fronteiras de verificação", "Máquina de estados da conversa", "Conduta conversacional"]),
+    ("09-fronteiras-maquina-de-estados-e-conduta.md", ["Fronteiras de verificação", "Decisão por sinais", "Máquina de estados da conversa", "Conduta conversacional"]),
     ("10-construcao-conversacional.md", ["Construção conversacional"]),
     ("11-construcao-e-stack.md", ["Construção de agentes", "Stack"]),
     ("12-onde-roda-e-deploy.md", ["Onde o agente roda", "Deploy"]),

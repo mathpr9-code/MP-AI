@@ -1,9 +1,11 @@
 # Implementação de referência
 
-Uma implementação pequena, de propósito, em Python, de quatro ideias do framework:
+Uma implementação pequena, de propósito, em Python, de seis ideias do framework:
 
 - **A camada de decisão como função pura** ([`src/mp_agent/decision.py`](src/mp_agent/decision.py)): recebe a interpretação do extrator, o estado e a conversa, e devolve uma conduta. Sem LLM, sem I/O, testável por completo.
 - **A máquina de estados da conversa** ([`src/mp_agent/turn_control.py`](src/mp_agent/turn_control.py)): tabela de transições (evento fora dela é recusado), caminho determinístico para sim/não e opções numeradas, tabela de respostas por intenção com não sei, orientação ao redator (`Guidance`: conteúdo, não frase), fronteiras F3 e F4 (`verify_envelope`, `verify_extraction`: o que entra e o que sai do extrator, contra mensagem, catálogo e posição), verificador de fatos e checagem de turno obsoleto antes de enviar. Testado em [`tests/test_turn_control.py`](tests/test_turn_control.py) (TUR-001 a TUR-008).
+- **A decisão por sinais em três faixas** ([`src/mp_agent/faixas.py`](src/mp_agent/faixas.py)): limiares lidos de [`config/faixas.yaml`](config/faixas.yaml), função pura nota → faixa, caminho seguro na ambígua. Testada em [`tests/test_faixas.py`](tests/test_faixas.py) (TUR-009 e TUR-010).
+- **As travas T1 a T4** ([`docs/plano-ativo.json`](docs/plano-ativo.json), [`.claude/settings.json`](.claude/settings.json) e [`.claude/hooks/`](.claude/hooks/), [`scripts/pre-commit`](scripts/pre-commit), [`tests/test_arquitetura.py`](tests/test_arquitetura.py)): o agente só edita os arquivos do passo ativo; CLAUDE.md, plano, `.claude/`, `.env.keys`, `--no-verify` e `push --force` são bloqueados com código 2; commit só com pytest, bandit e a prova de bloqueio verdes. `bash .claude/hooks/prova.sh` demonstra cada bloqueio.
 - **As regras de canal** ([`src/mp_agent/channel.py`](src/mp_agent/channel.py)): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado. Testadas em [`tests/test_channel.py`](tests/test_channel.py) (SEC-019 e SEC-020).
 - **A suíte de erros como dado** ([`tests/error_suite/`](tests/error_suite/)): cada caso é um arquivo YAML; um único executor roda todos.
 
@@ -13,11 +15,13 @@ Os nomes de campos e condutas no código ficam em inglês (`answer`, `clarify`, 
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -r requirements.txt && pip install -e .
 pytest -v
+bash .claude/hooks/prova.sh                      # prova de bloqueio das travas
+cp scripts/pre-commit .git/hooks/pre-commit      # T3 (na raiz do clone, ajuste o caminho)
 ```
 
-Saída esperada: 30 testes passando.
+Saída esperada: 41 testes passando e a prova de bloqueio com todas as travas bloqueando. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
 
 ## Regras implementadas em `decide()`
 

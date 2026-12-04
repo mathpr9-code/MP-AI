@@ -120,12 +120,13 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | 0.2 Escopo | Dizer o que é o projeto e preencher a faixa do cliente | `PRODUCT.md` v0: objetivo e o que fica fora |
 | 0.3 Skills | Instalar as skills do agente de código e o setup do repositório | `CLAUDE.md` com o bloco de skills |
 | 0.4 Questionamentos | Descoberta com o cliente em sete dimensões: negócio, público, processo, fontes, risco, qualidade, canal e regras externas | `docs/discovery/` com cada resposta classificada (observada, informada, hipótese, pendente); `CONTEXT.md` |
-| 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, e o `CLAUDE.md` com uma regra por etapa do framework (inclusive commits no nome do autor) | Árvore de pastas; inventário de segredos sem valores; `CLAUDE.md` |
+| 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, `CLAUDE.md` com uma regra por etapa (até 200 linhas), stack Python (`requirements.txt`, pytest, bandit, debugpy), `.claude/` mapeado |
+| 0.5b Travas | T1 plano ativo em JSON, T2 hooks do agente, T3 hook de commit com pytest e bandit, T4 testes de arquitetura, T5 go-live por estado; cada uma com prova de bloqueio | Árvore de pastas; inventário de segredos sem valores; `CLAUDE.md` |
 | 0.6 Dados | Mapa de dados e leitura de 50 a 100 conversas reais | `docs/sources/`; intenções e atos; primeiros casos do gold set |
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
 | 0.7b Fluxo e máquina de estados | Desenhar o fluxo em blocos, cada bloco com post-it e README; desenhar a máquina de estados (posições, transições, schema por posição, regras sem LLM, tabela de respostas); decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `dados-estados.md`, `extrator.md`, `respostas.yaml`; `canal.yaml` |
 | 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos de segurança e os oito TUR; bases e perguntas-ouro da busca | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
-| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker) sobre o gold set v0, com critério escrito antes; o arquiteto decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
+| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker) sobre o gold set v0, com critério escrito antes; calibração das faixas por campo e estabilidade em cinco passagens; o arquiteto decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
 | 0.10 Registro e plano | Um ADR por escolha material, com a rodada que o sustenta; políticas; plano por fases, escrito só com as peças medidas e o escopo fechado | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.11 Gate | Revisão do dono e revisão de segurança, em sessões separadas | `docs/plans/gate-0.md` assinado |
 
@@ -194,6 +195,7 @@ Valem para todo agente, sem configuração para desligar. Cada um tem uma prova 
 | A15 | Todo erro vira caso da suíte, corrigido na causa | Qualidade | suíte |
 | A16 | A posição na conversa é do código: evento fora da tabela de transições é recusado; resposta só com fatos da entrada da tabela; sem entrada, não sei com transferência; nada depois de mensagem nova ou de humano assumir | Máquina de estados da conversa | TUR-001 a TUR-008 |
 | A17 | Toda saída de modelo é verificada em código na fronteira antes de seguir: envelope antes do extrator (F3); saída do extrator contra mensagem atual, catálogo e posição (F4); evidência do Investigar com fonte e trecho (F6); texto do redator contra a orientação (F8). Reprovou, não segue | OWASP LLM10:2026 (saída sem validação), LLM03:2026 (agência excessiva); Anthropic, OpenAI, CaMeL | suíte de erros, um caso por fronteira |
+| A18 | Campo que muda o caminho do atendimento decide por sinal independente do extrator, em três faixas calibradas; na ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão (estabilidade ≥ 99% em cinco passagens) | Decisão por sinais | TUR-009, TUR-010, relatório de calibração |
 
 ## 8. Classe de risco
 
@@ -217,7 +219,7 @@ Primeira decisão do desenho. Mede o estrago que um erro pode causar e define on
 
 - **Registro do turno.** Cada turno guarda a entrada, o envelope de contexto, a saída bruta do modelo, a validação e a conduta, para que qualquer erro possa ser reproduzido em replay.
 - **Diagnóstico por camada.** Antes de corrigir, seis perguntas em ordem, parando no primeiro "não": a mensagem chegou inteira? o envelope tinha a pendência e o estado? o extrator acerta no replay? a validação aceitou e rejeitou o que devia? a conduta foi a certa? o texto saiu certo? A resposta diz a camada: entrada, contexto, extrator, validação, decisão ou redator.
-- **Máquina de estados.** Oito casos obrigatórios (TUR-001 a TUR-008) e métricas próprias: posição alterada sem evento aceito (alvo zero), resposta sem entrada na tabela (falha crítica), turnos resolvidos sem extrator, não sei desnecessário e mensagens depois de um humano assumir (alvo zero).
+- **Máquina de estados.** Dez casos obrigatórios (TUR-001 a TUR-010) e métricas próprias: posição alterada sem evento aceito (alvo zero), resposta sem entrada na tabela (falha crítica), turnos resolvidos sem extrator, não sei desnecessário e mensagens depois de um humano assumir (alvo zero).
 - **Suíte de erros.** Cada erro, em produção, em eval ou com o cliente, vira um YAML com a menor conversa que o reproduz, a camada e a conduta esperada. O caso é escrito antes da correção e tem de falhar na versão atual. A suíte inteira roda antes de toda publicação, e casos nunca são apagados.
 - **Causa antes de correção.** A correção muda o contrato, o dado, a regra ou o exemplo da camada onde o erro nasceu. Frase de exceção no prompt, IF solto no fluxo e regra duplicada são proibidos. Se a causa é de desenho, o canvas e o contrato da etapa mudam antes do código.
 - **Medir antes de escolher.** Etapa obrigatória, no passo 0.9: teste de conversa (`rodar_casos.py`, para extrator, redator e instruções) e medição da busca (`medir_rag.py`, para embedding e reranker), critério escrito antes, rodada registrada, decisão do arquiteto olhando a tabela. Nenhuma peça com modelo vai ao ar sem rodada.
@@ -309,7 +311,7 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 [`referencia/`](referencia/) é uma implementação pequena, em Python, de quatro ideias do framework:
 
 - **A Decisão como função pura** (`decide()`): recebe a interpretação, o estado e a conversa e devolve uma conduta. Sem LLM, sem I/O.
-- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, orientação ao redator (conteúdo, não frase), fronteiras F3 e F4 (o que entra e o que sai do extrator, contra mensagem, catálogo e posição), verificador de fatos e turno obsoleto.
+- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, orientação ao redator (conteúdo, não frase), fronteiras F3 e F4 (o que entra e o que sai do extrator, contra mensagem, catálogo e posição), verificador de fatos, decisão por sinais em três faixas (`faixas.py`, limiares em `config/faixas.yaml`) e as travas T1 a T4 com prova de bloqueio e turno obsoleto.
 - **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
 - **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
 
@@ -322,7 +324,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 30 testes passando (suíte de erros e de segurança, os 8 casos TUR da máquina de estados e as regras de canal).
+Saída esperada: 41 testes passando (suíte de erros e de segurança, os casos TUR da máquina de estados e da decisão por sinais e as regras de canal).
 
 ## 14. O que tem aqui
 

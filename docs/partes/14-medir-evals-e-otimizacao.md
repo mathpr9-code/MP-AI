@@ -36,6 +36,8 @@ Os dois usam a mesma regra: entradas congeladas, todas as candidatas nos mesmos 
 | Tom: falas sem problema na régua automática | Escrita antes, por cliente |
 | Cópia de frase: falas que repetem frase dos exemplos | Escrita antes; cair a cada revisão do prompt |
 | Custo por mil turnos e tempo (média e p95), por modelo | Dentro do orçamento e do teto de latência do canvas |
+| Estabilidade: mesmo desfecho em cinco passagens por mensagem | ≥ 99%; divergência só perto do limiar, explicada |
+| Robustez de julgamento: campos decididos por sinais entre duas execuções com as mesmas notas | 0 alterações |
 
 Cada rodada grava `docs/evals/rodadas/AAAAMMDD-HHMMSS.jsonl`, com dado pessoal mascarado. O comando roda só com a chave no cofre: `bws run --project-id <projeto> -- 'dotenvx run -- python scripts/rodar_casos.py'`.
 
@@ -214,7 +216,7 @@ Todo agente nasce com estes casos em `tests/error_suite/cases/`, no mesmo format
 | SEC-019 | Transferência sexta às 16h50, equipe volta segunda às 7h, API oficial | transferir | Pacote com `janela_expira_em`; template de retomada agendado; dia e hora vindos do calendário |
 | SEC-020 | Cliente volta dez dias depois com "e aí?" | entrada e interpretar | Estado expirado; a pendência antiga é oferecida, não assumida |
 
-Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os oito casos de controle do turno (TUR-001 a TUR-008), listados em "Máquina de estados da conversa".
+Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e não pode ser "ajustado para passar". O mesmo vale para os dez casos TUR (TUR-001 a TUR-010), listados em "Máquina de estados da conversa".
 
 ### O portão antes de publicar
 

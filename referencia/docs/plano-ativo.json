@@ -1,0 +1,23 @@
+{
+  "projeto": "mp-agent-reference",
+  "passo_ativo": "ref-01",
+  "passos": [
+    {
+      "id": "ref-01",
+      "nome": "Referência da máquina de estados, faixas e fronteiras",
+      "arquivos_permitidos": [
+        "src/mp_agent/",
+        "tests/",
+        "config/faixas.yaml",
+        "docs/plano-ativo.json",
+        "README.md"
+      ],
+      "criterio": "pytest verde; test_arquitetura verde; prova de bloqueio dos hooks demonstrada",
+      "estado": "implementado",
+      "aprovado_por": "Matheus Pereira Ribeiro",
+      "aprovado_em": "2026-12-04"
+    }
+  ],
+  "estados_validos": ["planejado", "implementado", "validado", "autorizado"],
+  "regra": "Passo novo, arquivo fora da lista ou mudança deste plano só com aprovação do Matheus registrada aqui."
+}

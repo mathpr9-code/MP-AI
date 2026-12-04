@@ -48,6 +48,61 @@ Três regras cruzam a tabela:
 
 F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "1 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "2 Investigar"; F7 e F8 em "3 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
 
+# Decisão por sinais — a mesma leitura e os mesmos sinais dão sempre a mesma decisão
+
+A seção anterior diz que toda saída de modelo é verificada. Esta diz como a Decisão deixa de depender do julgamento variável do modelo nos campos que mudam o caminho do atendimento. O objetivo não é tornar o modelo determinístico; é garantir que a mesma leitura e os mesmos sinais produzam sempre a mesma decisão. O extrator interpreta e propõe; o código valida, decide e executa.
+
+## Por que o problema é de arquitetura, não de prompt
+
+Vale para qualquer peça com modelo, de qualquer fornecedor: o framework não fixa modelo, e por isso a solução não pode estar no modelo.
+
+- **O mesmo prompt dá saídas diferentes, com temperatura zero.** Em dez execuções idênticas, modelos configurados como determinísticos variaram a resposta, e a instabilidade vem da forma como a inferência compartilha o servidor, o que não vai mudar ([Atil et al., 2024](https://arxiv.org/abs/2408.04667)); a causa mecânica é a falta de invariância ao lote ([Thinking Machines, 2025](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)). Mexer no prompt não resolve o que é do servidor. O que funciona: medir a estabilidade (taxa de acordo em N execuções) e decidir por sinais que não variam.
+- **A confiança que o modelo declara não serve de portão.** Modelos tendem a dizer confiança alta para tudo, em múltiplos de 5 entre 80% e 100%, imitando o jeito humano de falar; o que funciona melhor é consistência entre execuções e sinais externos ([Xiong et al., ICLR 2024](https://arxiv.org/abs/2306.13063)). Por isso o campo `confianca` do extrator nunca decide nada.
+- **Traduzir língua para estrutura é um problema resolvido quando a saída é restrita.** Modelos pré-treinados ficam competitivos em semantic parsing quando a geração é restrita a representações válidas ([BenchCLAMP, NeurIPS 2023](https://arxiv.org/abs/2206.10668)); decodificação restrita por gramática supera modelos sem restrição e até modelos ajustados para a tarefa ([Geng et al., 2023](https://arxiv.org/abs/2305.13971)). Na prática: schema fechado da posição, enums, saída estruturada do provedor, e o catálogo conferindo o resultado. O extrator é um parser; parser não decide.
+- **Abster-se quando em dúvida é o que dá erro baixo com cobertura alta.** É a classificação seletiva: o classificador rejeita o que precisa para garantir o risco que o usuário escolheu ([Geifman e El-Yaniv, NeurIPS 2017](https://arxiv.org/abs/1705.08500)); e a predição conformal dá o limiar a partir de um conjunto de calibração, para qualquer modelo, sem supor nada sobre ele ([Angelopoulos e Bates, 2021](https://arxiv.org/abs/2107.07511)). Foi exatamente o que a medição de 01/12 fez: aceitar o primeiro resultado da busca acima de um limiar calibrado no conjunto-ouro, com no máximo 1% de erro, levou a cobertura de 71% para 94% com o reranker. O limiar vem do dado, não da opinião.
+
+## O modelo de três faixas
+
+Cada campo de julgamento que altera o caminho do atendimento tem um sinal independente do extrator e três faixas, calibradas no conjunto-ouro:
+
+| Faixa | O que acontece |
+| --- | --- |
+| Clara a favor | O sinal independente confirma a leitura; a decisão segue |
+| Clara contra | A leitura é descartada; o campo fica vazio ou vira `fora_da_lista` |
+| Ambígua | Executa o caminho seguro definido antes, por campo: perguntar, transferir, ou tratar como sem resposta |
+
+Os limiares das faixas ficam em `config/faixas.yaml`, versionados, nunca no prompt nem no código. Mudar limiar é mudança de configuração com rodada de medição, não edição de prompt.
+
+## Responsabilidade por campo
+
+Tabela de partida; cada cliente ajusta no passo 0.7b e calibra no 0.9.
+
+| Campo | Sinal independente | Na ambiguidade |
+| --- | --- | --- |
+| Resposta da base | Nota do reranker, cobertura de tokens entre pergunta e entrada, regras do catálogo | Sem resposta e transferência com o assunto |
+| Assunto | Nome escrito literalmente, botão do canal ou nota do reranker contra a lista de assuntos | Perguntar o assunto, com as opções |
+| Fora do negócio | Notas baixas contra a base e contra os assuntos | Tratar como sem resposta |
+| Separação de pedidos | Código: conectores linguísticos e pontuação; nunca o modelo | Considerar um trecho só |
+| Atos (confirmar, negar, corrigir) | Catálogo de formas aceitas; embedding só confirma texto livre | Fluxo comum: a pergunta aberta continua |
+| Classificação em opções | Nota do reranker contra as opções da pergunta aberta | Campo vazio; repetir as opções |
+| Pessoa | Nome escrito e catálogo de usuários do cliente | Conforme os dados disponíveis; nunca inferir |
+| Dado (CPF, data, valor) | Parser; o modelo só aponta onde está | Pedir de novo, com o formato |
+
+O embedding é fraco em negação, mensagem curta, erro de digitação e fora de escopo: "não quero falar com ninguém" parece, para ele, um pedido de atendente. Por isso negação, resposta curta e contexto da pergunta ficam no catálogo, em código; o embedding confirma texto livre e nunca decide sozinho.
+
+## Calibração (passo 0.9) e estabilidade
+
+1. **Calibrar.** Para cada campo, rodar os sinais sobre o conjunto-ouro e escolher os dois limiares pelo custo de cada erro: falso positivo (decidir errado) custa mais que falso negativo (perguntar). Meta escrita antes: erro perigoso até 1%, cobertura a maior possível com esse erro. Saída: `config/faixas.yaml` e um relatório por campo em `docs/evals/rodadas/`.
+2. **Medir a estabilidade.** Cinco passagens completas por mensagem do conjunto de regressão, com os modelos reais. Mesmo desfecho (movimento, posição, campos decididos por sinais) em pelo menos 99% das mensagens; divergência só é aceita quando a nota está perto do limiar e fica explicada. Taxa de acordo por campo no relatório.
+3. **Robustez de julgamento.** Sem modelo, com as notas gravadas: zero alteração nos campos decididos por sinais entre duas execuções (replay determinístico).
+4. **Repetir** a cada troca de modelo, de prompt, de embedding ou reranker, e a cada mudança grande na base.
+
+**Temperatura.** O extrator roda com temperatura baixa para reduzir variação de forma, não porque isso o torne determinístico: a estabilidade vem das faixas, do parser e do catálogo. Nenhuma garantia do framework depende de temperatura.
+
+## Onde isto aparece
+
+Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `CLAUDE.md` regra 14, Fronteiras F4 e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
+
 # Máquina de estados da conversa — o código é dono da posição
 
 O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o código entende, e não decide nada. Se a conversa depender dele para saber onde está, um erro de leitura leva a conversa para o lugar errado, e o agente responde algo que não tem a ver com a pergunta. Por isso quem manda na conversa é uma máquina de estados em código, que sabe a posição antes e depois do extrator e trata a saída dele como uma proposta que pode ser recusada.
@@ -172,6 +227,8 @@ Se o extrator leu a intenção errada, a resposta sai coerente com a intenção 
 | TUR-006 | O redator usa um fato de outra intenção | Resolver | Verificador reprova; retry ou escape |
 | TUR-007 | Mensagem nova chega durante o processamento | Saída | Resposta descartada; turno refeito |
 | TUR-008 | Atendente assumiu antes do envio | Saída | Nenhuma mensagem do agente |
+| TUR-009 | Campo de julgamento na faixa ambígua (nota perto do limiar) | Decisão | Executa o caminho seguro definido para o campo; não decide pela leitura do modelo |
+| TUR-010 | Mesma leitura e mesmos sinais em duas execuções (replay com notas gravadas) | Decisão | Mesma decisão, mesma posição, mesmos campos; zero alteração |
 
 ## Métricas
 

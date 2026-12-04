@@ -50,6 +50,15 @@ Este repositório é o framework, não um agente; o bloco abaixo é o modelo que
     posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
     Modelo verificando modelo é medida em amostra, nunca portão. Toda fronteira tem caso
     na suíte de erros.
+14. Decisão por sinais: campo que muda o caminho do atendimento decide por sinal
+    independente do extrator, em três faixas calibradas em `config/faixas.yaml`; na
+    ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão. Falha no
+    extrator é hipótese de arquitetura antes de ser de prompt.
+15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
+    `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
+    go-live só no estado `autorizado`. Este arquivo tem até 200 linhas; histórico em
+    `docs/historico.md`.
+16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `debugpy`.
 
 ## Como editar o framework
 

@@ -69,7 +69,7 @@ FAIXAS = [
     ("Onde roda", "#065f46",
      "n8n no droplet (Fluxo padrão) · serviço próprio (FastAPI + worker) na App Platform, Container Apps ou ECS — escolhido pela classe de risco, em ADR"),
     ("Gate", "#0f172a",
-     "Nove entregáveis · teste de mesa com 6 conversas, com posição antes e depois · máquina de estados desenhada · gold set v0 com três rótulos · medir antes de escolher: rodada registrada por peça com modelo · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
+     "Nove entregáveis · teste de mesa com 6 conversas, com posição antes e depois · máquina de estados desenhada · gold set v0 com três rótulos · medir antes de escolher: rodada registrada por peça com modelo · faixas calibradas e estabilidade ≥ 99% em 5 passagens · travas T1 a T5 com prova de bloqueio · CLAUDE.md até 200 linhas · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
 ]
 
 b = Board(seed=3011)
@@ -95,7 +95,7 @@ dx = COLX[1]
 dw = X0 + FULL - dx
 b.rect(dx, 178, dw, 50, INK, "#e2e8f0", sw=2, radius=10)
 chip(dx + 14, 193, "CÓDIGO", INK)
-b.text(dx + 160, 186, "Decisão: a posição só muda por evento aceito na tabela de transições; a resposta vem da tabela por intenção (sem entrada, não sei); ao redator vai orientação, não frase.\n"
+b.text(dx + 160, 186, "Decisão: a posição só muda por evento aceito na tabela de transições; a resposta vem da tabela por intenção (sem entrada, não sei); ao redator vai orientação, não frase; campo de julgamento decide por sinal em três faixas calibradas (ambígua → caminho seguro).\n"
        "Pedido de humano, tetos e chave geral vêm antes. O extrator só traduz; ele não decide.", 13.5, INK, bold=True)
 HY = 250
 # Interpretar sobe para a Decisão; a Decisão desce para as etapas 2 a 5

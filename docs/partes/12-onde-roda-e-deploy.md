@@ -400,6 +400,9 @@ Ambientes: desenvolvimento → staging → produção. Staging usa a mesma image
 
 ## Go-live
 
+Três estados no `docs/plano-ativo.json`, e só o terceiro publica: **implementado** (código e testes unitários verdes), **validado** (robustez, replay e estabilidade aprovados) e **autorizado para go-live** (documentação atualizada e aprovação expressa do Matheus). Teste verde não é autorização; o script de deploy lê o estado e recusa fora de `autorizado` (trava T5).
+
+- [ ] Estado `autorizado` no plano ativo, com a aprovação registrada
 - [ ] Suíte de erros e suíte de segurança verdes na versão que vai subir
 - [ ] Shadow concluído e diferenças revisadas
 - [ ] Dashboards e alertas do monitoramento ativos antes da primeira conversa

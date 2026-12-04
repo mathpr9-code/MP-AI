@@ -125,12 +125,13 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
 | 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `CLAUDE.md`/`AGENTS.md`; `docs/agents/` |
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
-| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` as regras de segredos e de identidade dos commits (todo commit só no nome do Matheus, sem co-autoria) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` apontando para o framework; `.env` cifrado no Git e inventário de segredos sem valores |
+| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` o bloco "Regras do framework — uma por etapa" (até 200 linhas; histórico em `docs/historico.md`, plano em `docs/plano-ativo.json`); stack Python obrigatória: `requirements.txt` com versões fixas, `pytest`, `bandit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` com o bloco e até 200 linhas; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
+| 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, relatório da prova de bloqueio |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: posições, transições, schema por posição, regras sem LLM e tabela de respostas (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
-| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos SEC (SEC-001 a SEC-020) e os oito casos TUR (TUR-001 a TUR-008) escritos sobre as tabelas do passo 0.7b; bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
-| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
+| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos SEC (SEC-001 a SEC-020) e os dez casos TUR (TUR-001 a TUR-010) escritos sobre as tabelas e as faixas do passo 0.7b; bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
+| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher"); calibração das faixas por campo e medição de estabilidade em cinco passagens (ver "Decisão por sinais") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py`, `scripts/calibrar_faixas.py`, `config/faixas.yaml` |
 | 0.10 Registro e plano | Um ADR por escolha material, cada um com a rodada que o sustenta; políticas; plano por fases, escrito só agora, com as peças já medidas e o escopo fechado | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.11 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
 
@@ -267,7 +268,7 @@ convenio:
   transferir_para: recepção
 ```
 
-Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-008 são escritos sobre essas tabelas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-010 são escritos sobre essas tabelas e sobre as faixas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
 
 ### CLAUDE.md — uma regra por etapa do framework
 
@@ -310,6 +311,47 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
     posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
     Modelo verificando modelo é medida em amostra, nunca portão. Toda fronteira tem caso
     na suíte de erros.
+14. Decisão por sinais: campo que muda o caminho do atendimento decide por sinal
+    independente do extrator, em três faixas calibradas em `config/faixas.yaml`; na
+    ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão. Falha no
+    extrator é hipótese de arquitetura antes de ser de prompt.
+15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
+    `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
+    go-live só no estado `autorizado`. Este arquivo tem até 200 linhas; histórico em
+    `docs/historico.md`.
+16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `debugpy`.
+```
+
+### Travas — passo 0.5b
+
+O `CLAUDE.md` é contexto, não trava. A Anthropic diz isso com todas as letras: o arquivo é carregado em toda requisição, deve ficar curto e denso, abaixo de cerca de 200 linhas, e cada linha custa contexto e adesão ([Anthropic, Claude Code](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md)). O que impede o agente de código de sair do plano é o que roda fora do modelo: um hook que bloqueia a ação antes de ela acontecer, e um teste que falha. Nos hooks do Claude Code, `PreToolUse` com código de saída 2 bloqueia a chamada e devolve o motivo ao agente; código 1 não bloqueia nada ([documentação de hooks](https://docs.anthropic.com/en/docs/claude-code/hooks)). Trava que falha em silêncio não é trava: toda trava tem prova de bloqueio e falha com código de saída e registro.
+
+Cinco travas, instaladas no passo 0.5b, antes de qualquer alteração funcional:
+
+| Trava | O que é | O que protege | Prova de bloqueio |
+| --- | --- | --- | --- |
+| T1 Plano ativo | `docs/plano-ativo.json`: passo atual, arquivos permitidos, critério de aceite, estado (`implementado`, `validado`, `autorizado`) | O escopo. Passo novo, arquivo fora da lista ou mudança do plano só com aprovação do Matheus, registrada no próprio arquivo | Teste que lê o plano e reprova se houver passo sem critério ou sem arquivos |
+| T2 Hooks do agente | `.claude/settings.json` com `PreToolUse` em `Edit`, `Write` e `Bash`: bloqueia edição fora dos arquivos do passo ativo; bloqueia edição de `CLAUDE.md`, `docs/plano-ativo.json` e `.claude/` sem aprovação; bloqueia `.env.keys`; bloqueia `git push --force` e `--no-verify` | O agente fora do passo e as regras que ele não pode mudar sozinho | Script `.claude/hooks/prova.sh` que simula cada caso e exige código 2 |
+| T3 Hook de commit | `.git/hooks/pre-commit` (ou pre-commit com Bandit): `pytest` e `bandit -lll` antes de todo commit; `--no-verify` proibido pelo T2 | Commit com teste vermelho ou falha de segurança | Commit de teste com um teste quebrado é recusado |
+| T4 Testes de arquitetura | `tests/test_arquitetura.py`: o schema do extrator não tem campo de posição, resposta ou transferência; toda fronteira F1 a F10 tem caso; os limiares vêm de `config/faixas.yaml`; o `CLAUDE.md` tem até 200 linhas | Divergência entre o desenho e o código | Rodam no `pytest` e no T3 |
+| T5 Go-live | Publicação só com os três estados no plano: implementado (código e testes unitários), validado (robustez, replay, estabilidade), autorizado (documentação atualizada e aprovação expressa do Matheus) | Teste verde virar autorização automática para publicar | Script de deploy lê o estado e recusa fora de `autorizado` |
+
+Com as travas, o `CLAUDE.md` fica enxuto: uma regra por etapa, com o arquivo que a prova, até 200 linhas. O que era histórico vai para `docs/historico.md`; o que era plano vai para `docs/plano-ativo.json`; o que era regra repetida vira hook ou teste.
+
+Estrutura do `.claude/` e do controle:
+
+```txt
+.claude/
+├── settings.json        # hooks (T2) e permissões
+├── hooks/
+│   ├── plano-ativo.sh   # bloqueia edição fora dos arquivos do passo
+│   ├── protegidos.sh    # CLAUDE.md, plano, .claude/, .env.keys, push --force, --no-verify
+│   └── prova.sh         # demonstra cada bloqueio (código 2)
+├── commands/            # atalhos do projeto
+└── skills/
+docs/plano-ativo.json    # T1
+docs/historico.md        # o que o CLAUDE.md não guarda mais
+config/faixas.yaml       # limiares calibrados (Decisão por sinais)
 ```
 
 ### Detalhe de cada passo: entradas e saídas
@@ -708,7 +750,10 @@ O quadro mostra só as peças mais usadas. O catálogo completo (I1 a I9, INV1 a
 | `docs/policies/` | Regras, permissões, limites, privacidade | Quando a regra do negócio muda |
 | `docs/quality/` | Gold set, regressão, holdout, resultados e gates | A cada rodada de avaliação |
 | `docs/plans/handoff.md` | Onde o trabalho parou e o que vem depois | Ao fim de cada sessão |
-| `requirements.txt` | Dependências Python com versão fixa | Só existe se houver Python |
+| `requirements.txt` | Dependências Python com versão fixa; `pytest`, `bandit` e `debugpy` sempre | A cada dependência nova |
+| `docs/plano-ativo.json` | Passo atual, arquivos permitidos, critério de aceite e estado (T1) | A cada passo aprovado |
+| `docs/historico.md` | Decisões e mudanças que já não cabem no `CLAUDE.md` | Quando o `CLAUDE.md` perde uma linha |
+| `config/faixas.yaml` | Limiares das três faixas por campo | A cada calibração (passo 0.9 e revisões) |
 
 O `CONTEXT.md` é também a fonte do bloco de domínio que entra no contexto do extrator. Glossário pobre vira interpretação pobre.
 
@@ -730,7 +775,7 @@ npx skills@latest add mattpocock/skills
 3. **Rodar ****`/setup-matt-pocock-skills`** uma vez por repositório. Ele pergunta o issue tracker (GitHub, Linear ou arquivos locais), os rótulos de triagem e o layout dos documentos de domínio, e grava um bloco "Agent skills" no `AGENTS.md`/`CLAUDE.md` e a pasta `docs/agents/`.
 4. **Usar na descoberta e no plano:** `/grill-me` ou `/grill-with-docs` para testar pressupostos e exceções até fechar cada decisão; `/handoff` ao fim de cada sessão.
 5. **Adicionar as skills próprias do projeto** em `.claude/skills/NOME/SKILL.md`: `agent-project-bootstrap`, `plan-project`, `context-pruning` e `pre-deploy-check` (roda a suíte de erros antes de publicar).
-6. **Se houver Python:** `requirements.txt` com versões fixas.
+6. **Stack Python obrigatória:** `requirements.txt` com versões fixas; `pytest` para toda máquina e todo teste; `bandit` no hook de commit; `debugpy` com `.vscode/launch.json` para depurar a máquina e os testes. Django não entra: não é stack de agente.
 
 O `CONTEXT.md` é o arquivo de linguagem de domínio do setup do Matt e o único glossário do projeto. Aponte o layout de documentos de domínio do setup para ele.
 
@@ -743,8 +788,14 @@ projeto/
 ├── PRODUCT.md
 ├── CONTEXT.md
 ├── .env.example
-├── requirements.txt        # só se houver Python
+├── requirements.txt        # versões fixas; pytest, bandit, debugpy
+├── config/
+│   └── faixas.yaml         # limiares calibrados (Decisão por sinais)
+├── .claude/                # settings.json (hooks T2), hooks/, commands/, skills/
+├── .vscode/launch.json     # debugpy: máquina e testes
 ├── docs/
+│   ├── plano-ativo.json    # T1: passo, arquivos permitidos, critério, estado
+│   ├── historico.md        # o que saiu do CLAUDE.md
 │   ├── agents/
 │   ├── architecture/       # diagrams/ e decisions/
 │   ├── policies/
@@ -818,7 +869,9 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
+- [ ] Travas T1 a T5 instaladas, cada uma com prova de bloqueio demonstrada; `CLAUDE.md` com até 200 linhas
+- [ ] Faixas calibradas por campo em `config/faixas.yaml`, com relatório; estabilidade medida em cinco passagens, mesmo desfecho em pelo menos 99%
 - [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
-- [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-008 escritos sobre essas tabelas
+- [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-010 escritos sobre essas tabelas e sobre as faixas
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra o Matheus como único autor de todo commit, sem linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data

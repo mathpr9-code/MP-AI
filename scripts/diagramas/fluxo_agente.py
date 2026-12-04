@@ -135,12 +135,13 @@ r1.append(block(
         ("Ação com efeito só com confirmação", "cod"),
         ("Tabela de transições: evento fora da tabela é recusado; a posição não muda", "cod"),
         ("Tabela de respostas por intenção: tem entrada, responde; não tem, não sei e transfere", "cod"),
+        ("Decisão por sinais: campo de julgamento decide por sinal independente (reranker, parser, catálogo) em três faixas de config/faixas.yaml; ambígua → caminho seguro", "cod"),
         ("Orientação ao redator: movimento, aconteceu, precisa (dado e motivo), opções, resposta base — conteúdo, não frase", "cod"),
         ("Conduta + próximo bloco", "cod"),
     ],
     "decisao",
     "A2 pessoa a qualquer momento (SEC-017)\nA7 confirmação antes de ação (SEC-011)\n"
-    "A10 tetos por conversa e por cliente (SEC-018)\nTUR-001 evento recusado · TUR-003/004 não sei · TUR-005\nfunção pura, testada pela suíte de erros",
+    "A10 tetos por conversa e por cliente (SEC-018)\nTUR-001 evento recusado · TUR-003/004 não sei · TUR-005\nTUR-009 ambígua → caminho seguro · TUR-010 mesma leitura, mesma decisão\nfunção pura, testada pela suíte de erros",
 ))
 # notas da coluna 4, linha 1
 nx = COLS[3]
@@ -158,7 +159,7 @@ ny = note(nx, ny, W, ("#495057", "#f8f9fa"),
           "4. Serviço próprio: src/ espelha os blocos. n8n: flows/, prompts/ e src/ com os nós de código, "
           "para a suíte rodar fora do n8n.") + 14
 note(nx, ny, W, ("#6741d9", "#f3f0ff"),
-     "FRONTEIRAS DE VERIFICAÇÃO F1 a F10: toda saída de modelo é verificada em código antes de seguir; o extrator só traduz (não julga, não decide); modelo verificando modelo é medida em amostra, nunca portão.\nMÁQUINA DE ESTADOS: O CÓDIGO É DONO DA POSIÇÃO\nCarregar Contexto → caminho determinístico → extrator (só traduz) → evento aceito pela tabela de transições → tabela de respostas (não sei) → verificador → saída.\nDESENHO (passo 0.7b): posições e transições em dados-estados.md; schema por posição e regras sem LLM em extrator.md; tabela de respostas em respostas.yaml.\nLOOP: Esclarecer grava a pergunta aberta; a próxima mensagem é lida contra ela. Transferir pode vir de qualquer bloco.")
+     "DECISÃO POR SINAIS: a mesma leitura e os mesmos sinais dão sempre a mesma decisão; limiares calibrados no passo 0.9, nunca no prompt. TRAVAS T1 a T5 (passo 0.5b): plano ativo, hooks, commit, testes de arquitetura, go-live por estado.\nFRONTEIRAS DE VERIFICAÇÃO F1 a F10: toda saída de modelo é verificada em código antes de seguir; o extrator só traduz (não julga, não decide); modelo verificando modelo é medida em amostra, nunca portão.\nMÁQUINA DE ESTADOS: O CÓDIGO É DONO DA POSIÇÃO\nCarregar Contexto → caminho determinístico → extrator (só traduz) → evento aceito pela tabela de transições → tabela de respostas (não sei) → verificador → saída.\nDESENHO (passo 0.7b): posições e transições em dados-estados.md; schema por posição e regras sem LLM em extrator.md; tabela de respostas em respostas.yaml.\nLOOP: Esclarecer grava a pergunta aberta; a próxima mensagem é lida contra ela. Transferir pode vir de qualquer bloco.")
 
 for i in range(2):
     x1 = COLS[i] + W
