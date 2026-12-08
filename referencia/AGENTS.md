@@ -1,0 +1,121 @@
+# AGENTS.md — <nome do projeto>
+
+Regras deste repositório para qualquer agente de código (Claude Code, Codex, Cursor e outros). Leia este arquivo
+inteiro antes de qualquer passo. Ele é curto de propósito: junto com o CLAUDE.md, até 200 linhas. O detalhe fica nos
+arquivos do mapa, no fim, que você abre quando o assunto aparece.
+
+Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura Conversacional (`docs/FRAMEWORK.md`).
+
+## Como trabalhar
+
+- Fale sempre em português com o Matheus.
+- O plano em execução é `docs/plano-ativo.json`. Execute só o passo ativo, nos arquivos que ele permite. Fora disso a
+  trava bloqueia: não tente contornar; explique na conversa o que precisa e por quê.
+- Este arquivo, o CLAUDE.md, `.claude/`, o plano aprovado e o plano ativo só o Matheus muda. Mudança de escopo, passo
+  novo ou plano novo: proponha na conversa e espere a aprovação.
+- Toda decisão do Matheus ou do cliente é registrada em `docs/decisoes/` antes de qualquer execução que dependa dela;
+  escolha de peça com medição vira ADR em `docs/architecture/decisions/`. Decisão nunca entra aqui nem no CLAUDE.md.
+- Antes de perguntar, consulte `docs/decisoes/` e o plano: o que já foi decidido não se pergunta de novo.
+- Terminou o passo: mostre a evidência pedida e pare. Quem muda o estado (implementado → validado → autorizado) é o
+  Matheus. Testes verdes não autorizam publicar.
+- Ao fim da sessão: `docs/plans/handoff.md`, `docs/historico.md` e `docs/pendencias.md` atualizados.
+
+## Regras do framework — uma por etapa
+
+0. Etapa 0 antes de código: nenhum prompt, fluxo ou módulo começa antes do gate
+   (`docs/plans/gate-0.md` assinado). Toda mudança termina com a releitura de
+   `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
+1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
+   qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
+2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
+   da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
+   campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
+3. A posição é do código: só muda por evento aceito na tabela de transições; evento
+   fora dela é recusado (`docs/architecture/dados-estados.md`).
+4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
+   (`docs/conversation/respostas.yaml`).
+5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
+   base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
+   antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
+6. Medir antes de escolher: nenhuma peça com modelo (modelo, prompt, embedding,
+   reranker) entra sem rodada registrada em `docs/evals/rodadas/` e ADR. Critério
+   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca.
+7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
+   exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
+   (`docs/quality/gold/`).
+8. Todo erro vira caso em `tests/error_suite/` antes da correção; nada é publicado
+   com a suíte vermelha.
+9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`.
+10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
+    `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
+11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
+12. Commits: autor Matheus Pereira Ribeiro; sem co-autoria (Co-Authored-By) e sem link de
+    sessão; mensagem em português dizendo o que e por quê.
+13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
+    "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
+    posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
+    Modelo verificando modelo é medida em amostra, nunca portão. Toda fronteira tem caso
+    na suíte de erros.
+14. Decisão por sinais: campo que muda o caminho do atendimento decide por sinal
+    independente do extrator, em três faixas calibradas em `config/faixas.yaml`; na
+    ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão. Falha no
+    extrator é hipótese de arquitetura antes de ser de prompt.
+15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
+    `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
+    go-live só no estado `autorizado`.
+16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `debugpy`.
+17. Instruções em três camadas: este arquivo (regras de toda sessão e o mapa), importado
+    pelo CLAUDE.md, até 200 linhas somando o que carrega sempre; regra de uma parte do
+    código em `.claude/rules/` com `paths:`; plano, decisão, histórico e pendências em
+    `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`).
+
+O como de cada regra, para a parte do código em que ela vale, está em `.claude/rules/`.
+
+## Stack e comandos
+
+```
+python -m pip install -r requirements.txt          # dependências, versões fixas (==)
+python -m pytest -q                                # verificação (precisa estar verde)
+python -m bandit -q -lll -r src                    # segurança do código
+python scripts/conferir_instrucoes.py              # três camadas, mapa e plano
+bash .claude/hooks/prova.sh                        # prova de bloqueio das travas
+cp scripts/pre-commit .git/hooks/pre-commit        # uma vez por clone: trava do commit
+```
+
+Dependência nova entra no `requirements.txt` no mesmo commit em que entra no código.
+
+## Commits — regra obrigatória
+
+Todo commit deste repositório sai com a identidade do Matheus:
+- autor e committer: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>
+- antes do primeiro commit da sessão, conferir com git config user.name e git config user.email;
+  se estiver diferente, configurar no repositório com git config user.name e git config user.email
+- sem linha de co-autoria (Co-Authored-By), sem link de sessão e sem assinatura de
+  ferramenta na mensagem de commit nem na descrição de PR; o único nome no commit é o do autor;
+- mensagem de commit em português, dizendo o que mudou e por quê.
+
+## Segredos — regra obrigatória
+
+Este projeto usa .env cifrado com dotenvx. As chaves privadas ficam no Bitwarden Secrets Manager (projeto: <nome-do-projeto>, id: <id-do-projeto>). O id não é segredo.
+
+O agente:
+- pode ler e versionar o .env e o .env.production cifrados (valores "encrypted:");
+- nunca abre, lê, imprime, copia ou resume .env.keys, nem qualquer arquivo com chave privada, token ou senha;
+- nunca roda comandos que exibem segredos: dotenvx decrypt, dotenvx get, bws secret get, bws secret list, printenv, env, Get-ChildItem Env:, echo de variáveis de ambiente;
+- nunca roda bws run nem npm run dev:seguro; quem roda a aplicação com segredos é Matheus, no terminal dele;
+- quando precisar de uma variável secreta nova, informa o nome e pede para Matheus rodar: npx dotenvx set NOME_DA_VARIAVEL
+- se encontrar um segredo em texto (código, log, documento, commit), para, avisa Matheus e não repete o valor.
+
+## Onde está cada coisa (abra quando o assunto aparecer)
+
+| Assunto | Arquivo |
+|---|---|
+| Passo ativo, arquivos permitidos, critério, estado e plano citado | `docs/plano-ativo.json` |
+| Texto inteiro de cada plano aprovado; gate e handoff | `docs/plans/` |
+| Decisões do Matheus e do cliente, uma por arquivo, com data e motivo | `docs/decisoes/` |
+| Passos concluídos, com data e prova (commit, teste) | `docs/historico.md` |
+| O que está em aberto, com responsável | `docs/pendencias.md` |
+| Regras que valem só para uma parte do código | `.claude/rules/` |
+| As travas e o que cada uma bloqueia | `.claude/hooks/` |
+| Limiares das três faixas por campo | `config/faixas.yaml` |
+| Suíte de erros, um caso por arquivo | `tests/error_suite/` |

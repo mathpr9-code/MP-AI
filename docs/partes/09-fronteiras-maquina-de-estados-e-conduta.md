@@ -101,7 +101,7 @@ O embedding é fraco em negação, mensagem curta, erro de digitação e fora de
 
 ## Onde isto aparece
 
-Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `CLAUDE.md` regra 14, Fronteiras F4 e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
+Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `AGENTS.md` regra 14, Fronteiras F4 e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
 
 # Máquina de estados da conversa — o código é dono da posição
 

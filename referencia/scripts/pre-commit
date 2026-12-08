@@ -4,4 +4,5 @@
 set -e
 python -m pytest -q || { echo "T3: pytest vermelho; commit recusado" >&2; exit 1; }
 python -m bandit -q -lll -r src || { echo "T3: bandit encontrou problema de severidade alta; commit recusado" >&2; exit 1; }
+python scripts/conferir_instrucoes.py >/dev/null || { echo "T3: instruções fora das três camadas (rode scripts/conferir_instrucoes.py)" >&2; exit 1; }
 bash .claude/hooks/prova.sh >/dev/null || { echo "T3: uma trava deixou de bloquear; commit recusado" >&2; exit 1; }

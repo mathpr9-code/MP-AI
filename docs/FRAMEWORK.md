@@ -10,7 +10,7 @@ Entrada, Interpretar, Investigar, Resolver, Esclarecer e Transferir são seis et
 
 # Como usar este documento
 
-Este documento é escrito para ser seguido por um agente de código, com o Matheus aprovando cada decisão. Em todo projeto, a página é exportada como `docs/FRAMEWORK.md` no repositório do agente e referenciada no `CLAUDE.md`.
+Este documento é escrito para ser seguido por um agente de código, com o Matheus aprovando cada decisão. Em todo projeto, a página é exportada como `docs/FRAMEWORK.md` no repositório do agente e citada no mapa do `AGENTS.md`, que o `CLAUDE.md` importa.
 
 Regras de uso, válidas para qualquer projeto:
 
@@ -21,6 +21,7 @@ Regras de uso, válidas para qualquer projeto:
 5. O que não estiver no material do cliente é pendência, não suposição.
 6. Todo erro vira caso da suíte de erros, corrigido na causa.
 7. Toda revisão do framework termina com a releitura do documento inteiro, de ponta a ponta, antes de publicar: contagens e números (etapas, fases, entregáveis, casos SEC e TUR), nomes, quadros e fluxo, contratos, exemplos e o README do repositório. O que a mudança deixou incoerente em outra seção é corrigido na mesma revisão; mudança que vale só para uma seção não existe.
+8. As instruções do agente de código ficam em três camadas desde o primeiro arquivo do projeto: `AGENTS.md` com as regras de toda sessão e o mapa, importado pelo `CLAUDE.md`; regras de uma parte do código em `.claude/rules/` com `paths:`; plano, decisões, histórico e pendências em `docs/` (ver "Organização das instruções — passo 0.5").
 
 Prompt de partida (cole no agente de código, preenchendo os campos):
 
@@ -36,29 +37,38 @@ Onde roda: <n8n no droplet | serviço próprio em App Platform, Container Apps o
 Regras de trabalho:
 0. Leia docs/FRAMEWORK.md inteiro antes de qualquer outro passo. Confirme a leitura
    listando as 9 fases do ciclo de vida e as 6 etapas do turno.
-1. Execute a Etapa 0 inteira antes de escrever qualquer prompt ou código, na ordem
+1. Prioridade antes de qualquer outro arquivo: monte as instruções em três camadas
+   (seção "Organização das instruções — passo 0.5"; modelos em referencia/ do MP-AI).
+   AGENTS.md com as regras de toda sessão e o mapa; CLAUDE.md com @AGENTS.md na primeira
+   linha e só o que é do Claude Code; regras de uma parte do código em .claude/rules/
+   com paths:; plano em docs/plans/, decisões em docs/decisoes/, docs/historico.md e
+   docs/pendencias.md. Até 200 linhas somando o que carrega sempre. Decisão minha nunca
+   vai para o AGENTS.md ou o CLAUDE.md: vai para docs/decisoes/ antes de executar.
+2. Execute a Etapa 0 inteira antes de escrever qualquer prompt ou código, na ordem
    do "Passo a passo literal da Etapa 0": pasta e quadro, escopo, skills, descoberta
    (use /grill-me), pastas, dados, desenho da arquitetura, desenho do fluxo, registro,
    testes antes do código, gate.
-2. O quadro é um arquivo .excalidraw.json (JSON no formato do Excalidraw) em
+3. O quadro é um arquivo .excalidraw.json (JSON no formato do Excalidraw) em
    docs/architecture/diagrams/, versionado no Git. Nunca gere SVG ou imagem no lugar dele.
-3. Para cada uma das seis etapas, proponha pelo menos duas peças do catálogo
+4. Para cada uma das seis etapas, proponha pelo menos duas peças do catálogo
    e dois modelos candidatos, com a hipótese e a métrica que decide entre eles.
-4. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
-5. Registre cada decisão como ADR em docs/architecture/decisions/.
-6. Separe core e persona: regra, estado e decisão ficam no core, em código e
+5. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
+6. Registre cada decisão como ADR em docs/architecture/decisions/.
+7. Separe core e persona: regra, estado e decisão ficam no core, em código e
    políticas; a persona só guarda identidade e voz.
-7. Implemente uma etapa por vez, lendo o contrato dela em docs/stages/ antes;
+8. Implemente uma etapa por vez, lendo o contrato dela em docs/stages/ antes;
    rode a suíte da etapa e a regressão antes de seguir.
-8. Instrumente tracing desde a primeira chamada de modelo.
-9. Ao fim de cada sessão, atualize docs/plans/handoff.md e docs/historico.md.
-10. O que não estiver no material do cliente é pendência, não suposição: pergunte.
-11. Trabalhe só dentro do passo ativo de docs/plano-ativo.json, nos arquivos que ele
+9. Instrumente tracing desde a primeira chamada de modelo.
+10. Ao fim de cada sessão, atualize docs/plans/handoff.md, docs/historico.md e
+    docs/pendencias.md.
+11. O que não estiver no material do cliente é pendência, não suposição: pergunte.
+12. Trabalhe só dentro do passo ativo de docs/plano-ativo.json, nos arquivos que ele
     permite. Passo novo, arquivo fora da lista ou mudança de plano: pare e peça aprovação.
-12. O extrator só traduz; a Decisão usa sinais e faixas calibradas. Quando um teste do
+13. O extrator só traduz; a Decisão usa sinais e faixas calibradas. Quando um teste do
     extrator falhar, a primeira hipótese é a arquitetura (schema, catálogo, sinal), não o
     prompt. Não mexa no prompt sem uma rodada de medição que mostre o ganho.
-13. Mantenha o CLAUDE.md com até 200 linhas; regra nova vai com hook ou teste que a prova.
+14. Mantenha AGENTS.md, CLAUDE.md e regras sem paths: com até 200 linhas somados; regra
+    nova vai com hook ou teste que a prova; o que não é regra vai para docs/.
 ```
 
 O que o agente de código entrega em cada fase:
@@ -452,7 +462,7 @@ Nota de seleção:     <total e notas por critério>
 
 | Trabalho | O que entrega | Onde fica registrado |
 | --- | --- | --- |
-| Instalar skills e setup | Repositório pronto para trabalhar com agente de código, com regras e procedimentos carregados | `CLAUDE.md`, `AGENTS.md`, `docs/agents/`, pasta de skills |
+| Instalar skills e setup | Repositório pronto para trabalhar com agente de código, com regras e procedimentos carregados | `AGENTS.md` importado pelo `CLAUDE.md`, `.claude/rules/`, `docs/agents/`, pasta de skills |
 | Mapear os dados | Inventário de fontes e sistemas, mais leitura de conversas reais | `docs/sources/`, `CONTEXT.md`, gold set v0 |
 | Desenhar a arquitetura | Canvas com uma peça por etapa, como hipótese com métrica | `docs/architecture/` e ADRs |
 | Gate | Revisão e aceite antes do primeiro código | `docs/plans/` |
@@ -520,7 +530,7 @@ O desenho só está validado quando estas perguntas têm resposta escrita, sem a
 
 ## Contrato por etapa
 
-Cada etapa tem um contrato de construção, no mesmo espírito do `CLAUDE.md`: o agente de código lê o contrato antes de começar a etapa e não começa etapa sem contrato preenchido. Um arquivo por etapa em `docs/stages/`.
+Cada etapa tem um contrato de construção, no mesmo espírito do `AGENTS.md`: o agente de código lê o contrato antes de começar a etapa e não começa etapa sem contrato preenchido. Um arquivo por etapa em `docs/stages/`.
 
 ```markdown
 # Etapa: <nome>
@@ -569,10 +579,10 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | --- | --- | --- | --- |
 | 0.1 Pasta e quadro | Criar a pasta do projeto, abrir no VS Code, copiar o template do quadro para `docs/architecture/diagrams/` | Matheus | Pasta versionada no Git com o quadro dentro |
 | 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
-| 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `CLAUDE.md`/`AGENTS.md`; `docs/agents/` |
+| 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `AGENTS.md`; `docs/agents/` |
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
-| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); gravar no `CLAUDE.md` o bloco "Regras do framework — uma por etapa" (até 200 linhas; histórico em `docs/historico.md`, plano em `docs/plano-ativo.json`); stack Python obrigatória: `requirements.txt` com versões fixas, `pytest`, `bandit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `CLAUDE.md` com o bloco e até 200 linhas; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
-| 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, relatório da prova de bloqueio |
+| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); montar as instruções em três camadas, antes de qualquer outro arquivo do projeto (ver "Organização das instruções — passo 0.5"): `AGENTS.md` com o bloco "Regras do framework — uma por etapa" e o mapa, `CLAUDE.md` com `@AGENTS.md` na primeira linha, `.claude/rules/` com `paths:`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md` e `docs/pendencias.md`, até 200 linhas somando o que carrega sempre; stack Python obrigatória: `requirements.txt` com versões fixas, `pytest`, `bandit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `AGENTS.md` com o bloco e o mapa, importado pelo `CLAUDE.md`, até 200 linhas somados; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
+| 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, `scripts/conferir_instrucoes.py`, relatório da prova de bloqueio |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais | Matheus mais agente | `docs/sources/`; lista de intenções e atos; primeiros casos do gold set |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: posições, transições, schema por posição, regras sem LLM e tabela de respostas (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
@@ -716,9 +726,46 @@ convenio:
 
 Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-010 são escritos sobre essas tabelas e sobre as faixas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
 
-### CLAUDE.md — uma regra por etapa do framework
+### Organização das instruções — passo 0.5
 
-O framework só vale se o agente de código o seguir a cada sessão, e o agente lê o `CLAUDE.md` antes de tudo. Por isso cada etapa do framework vira uma regra curta no `CLAUDE.md` do projeto, com o arquivo que a prova. O bloco entra no passo 0.5 e é conferido no gate; regra nova no framework é regra nova aqui, no mesmo commit.
+Revisão de 08/12/2026. Em projetos reais, o `CLAUDE.md` passou de 2.000 linhas: plano, decisões, histórico, pendências e regras no mesmo arquivo. O agente de código lia tudo a cada sessão, a regra de hoje ficava enterrada na de ontem, e ele saiu do plano mais de uma vez. O defeito é da arquitetura das instruções, não do modelo. A correção é a mesma do Framework Chatbot (seção 15.1): cada informação no seu lugar, e só o que vale em toda sessão carregando sempre.
+
+O que a documentação de memória do Claude Code diz ([Anthropic, memória do Claude Code](https://code.claude.com/docs/en/memory), conferida em 08/12/2026):
+
+- O `CLAUDE.md` é carregado no início de toda sessão e é contexto, não configuração imposta. Para impedir uma ação, hook e `permissions.deny` (ver "Travas").
+- Mirar menos de 200 linhas por arquivo: arquivo longo consome mais contexto e reduz a obediência. Instruções contraditórias fazem o agente escolher uma ao acaso.
+- `@caminho` importa: o arquivo importado é expandido e carregado na sessão junto do `CLAUDE.md`, até quatro saltos. Importar organiza, mas não reduz o custo: um `CLAUDE.md` de 2.000 linhas quebrado em arquivos importados continua carregando as 2.000.
+- `.claude/rules/*.md` com `paths:` no cabeçalho carrega só quando o agente lê ou edita um arquivo que casa com o padrão; sem `paths:`, carrega sempre.
+- O Claude Code lê o `CLAUDE.md`, não o `AGENTS.md`. Para ter uma fonte só para todos os agentes de código, o `CLAUDE.md` começa com `@AGENTS.md`; abaixo do import, só o que é do Claude Code. Um `CLAUDE.md` que diz em palavras "leia o AGENTS.md" não basta: o agente só vê o arquivo se decidir abri-lo.
+- `@` dentro de crase ou de bloco de código não importa nada. Por isso o mapa cita caminhos entre crases e não pesa na sessão.
+
+Regra do framework: três camadas, cada informação no seu lugar.
+
+| Camada | Arquivo | Carrega | O que vai |
+| --- | --- | --- | --- |
+| 1. Toda sessão | `AGENTS.md` (fonte única, para qualquer agente de código) | Sempre (importado pelo `CLAUDE.md`) | Como trabalhar; o bloco "Regras do framework — uma por etapa"; stack e comandos; segredos; commits; no fim, o mapa "Onde está cada coisa" |
+| | `CLAUDE.md` | Sempre | Primeira linha `@AGENTS.md`; abaixo, só o que é do Claude Code: hooks, regras por caminho, comandos e skills do `.claude/` |
+| 2. Uma parte do código | `.claude/rules/<tema>.md` com `paths:` | Quando o agente lê ou edita os arquivos que casam | O como de cada regra onde ela vale: prompts (`prompts/**`), máquina, decisão e fronteiras (`src/**`, `config/**`, `docs/conversation/**`), testes e suíte de erros (`tests/**`) |
+| 3. Registro | `docs/plano-ativo.json` | Início da sessão e a cada edição (T1 e T2) | Passo ativo, arquivos permitidos, critério, estado, plano citado e `sempre_editaveis` |
+| | `docs/plans/AAAA-MM-DD-<nome>.md` | Quando o agente abre | O texto inteiro de cada plano aprovado, com as mudanças datadas; `gate-0.md` e `handoff.md` também moram aqui |
+| | `docs/decisoes/AAAA-MM-DD-<assunto>.md` | Quando o agente abre, antes de perguntar | Uma decisão do Matheus ou do cliente por arquivo: data, quem, o quê, por quê, o que muda; a substituída aponta a nova |
+| | `docs/architecture/decisions/` | Quando o agente abre | ADR: por que uma peça foi escolhida, com a rodada que sustenta a escolha |
+| | `docs/historico.md`, `docs/pendencias.md` | Quando o agente abre | Passos concluídos com prova (commit, teste); o que está em aberto, com responsável |
+
+- Até 200 linhas somando o que carrega sempre: `CLAUDE.md`, o `AGENTS.md` importado e as regras sem `paths:`.
+- Decisão nunca entra no `AGENTS.md` nem no `CLAUDE.md`. A do Matheus ou do cliente vai para `docs/decisoes/`; a escolha de peça vai para ADR; as duas antes de qualquer execução que dependa delas. `AGENTS.md` e `CLAUDE.md` só mudam quando uma regra muda.
+- Decisão e ADR não se confundem: a decisão diz o que o responsável escolheu (escopo, regra do cliente, mudança de plano, forma de trabalhar); o ADR diz por que uma peça foi escolhida e traz a rodada de medição.
+- O mapa é referência, não import: caminhos entre crases, sem `@`. O agente abre quando o assunto aparece.
+- Regra nova no `AGENTS.md` vem com o hook ou o teste que a prova (ver "Travas").
+- Proteções: `AGENTS.md`, `CLAUDE.md`, `.claude/` (regras e hooks), o plano aprovado citado e o `plano-ativo.json` só o Matheus muda (T2). Decisões, histórico, pendências e `handoff.md` o agente registra a qualquer momento: ficam em `sempre_editaveis` no plano ativo.
+- A T4 confere (`scripts/conferir_instrucoes.py`, no `pytest` e no hook de commit): o `AGENTS.md` existe e é importado na primeira linha do `CLAUDE.md`; cada import existe; o que carrega sempre não passa de 200 linhas; toda regra em `.claude/rules/` tem `paths:`; cada caminho do mapa existe; o plano citado no `plano-ativo.json` existe. Referência quebrada deixa a suíte vermelha.
+- Na primeira sessão depois de montar, `/context` (ou `/memory`) mostra o `CLAUDE.md` e o `AGENTS.md` entre os arquivos de memória, e o hook de início de sessão mostra o passo ativo.
+
+Os modelos estão em `referencia/` deste repositório: `AGENTS.md`, `CLAUDE.md`, `.claude/` (settings, hooks e `rules/`), `docs/plano-ativo.json`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md`, `docs/pendencias.md` e `scripts/conferir_instrucoes.py`. O projeto copia, troca o nome e o cliente e completa o mapa. O próprio repositório do framework segue a mesma organização.
+
+### AGENTS.md — uma regra por etapa do framework
+
+O framework só vale se o agente de código o seguir a cada sessão, e o agente carrega o `CLAUDE.md`, e com ele o `AGENTS.md` importado, antes de tudo. Por isso cada etapa do framework vira uma regra curta no `AGENTS.md` do projeto, com o arquivo que a prova; o como de cada regra, para a parte do código em que ela vale, fica em `.claude/rules/`. O bloco entra no passo 0.5 e é conferido no gate; regra nova no framework é regra nova aqui, no mesmo commit, e no modelo `referencia/AGENTS.md`.
 
 ```markdown
 ## Regras do framework — uma por etapa
@@ -763,40 +810,51 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
     extrator é hipótese de arquitetura antes de ser de prompt.
 15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
     `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
-    go-live só no estado `autorizado`. Este arquivo tem até 200 linhas; histórico em
-    `docs/historico.md`.
+    go-live só no estado `autorizado`.
 16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `debugpy`.
+17. Instruções em três camadas: este arquivo (regras de toda sessão e o mapa), importado
+    pelo CLAUDE.md, até 200 linhas somando o que carrega sempre; regra de uma parte do
+    código em `.claude/rules/` com `paths:`; plano, decisão, histórico e pendências em
+    `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`).
 ```
 
 ### Travas — passo 0.5b
 
-O `CLAUDE.md` é contexto, não trava. A Anthropic diz isso com todas as letras: o arquivo é carregado em toda requisição, deve ficar curto e denso, abaixo de cerca de 200 linhas, e cada linha custa contexto e adesão ([Anthropic, Claude Code](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md)). O que impede o agente de código de sair do plano é o que roda fora do modelo: um hook que bloqueia a ação antes de ela acontecer, e um teste que falha. Nos hooks do Claude Code, `PreToolUse` com código de saída 2 bloqueia a chamada e devolve o motivo ao agente; código 1 não bloqueia nada ([documentação de hooks](https://docs.anthropic.com/en/docs/claude-code/hooks)). Trava que falha em silêncio não é trava: toda trava tem prova de bloqueio e falha com código de saída e registro.
+O `CLAUDE.md`, e o `AGENTS.md` que ele importa, é contexto, não trava. A Anthropic diz isso com todas as letras: o arquivo é carregado em toda requisição, deve ficar curto e denso, abaixo de cerca de 200 linhas, e cada linha custa contexto e adesão ([Anthropic, Claude Code](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md)). O que impede o agente de código de sair do plano é o que roda fora do modelo: um hook que bloqueia a ação antes de ela acontecer, e um teste que falha. Nos hooks do Claude Code, `PreToolUse` com código de saída 2 bloqueia a chamada e devolve o motivo ao agente; código 1 não bloqueia nada ([documentação de hooks](https://docs.anthropic.com/en/docs/claude-code/hooks)). Trava que falha em silêncio não é trava: toda trava tem prova de bloqueio e falha com código de saída e registro.
 
 Cinco travas, instaladas no passo 0.5b, antes de qualquer alteração funcional:
 
 | Trava | O que é | O que protege | Prova de bloqueio |
 | --- | --- | --- | --- |
 | T1 Plano ativo | `docs/plano-ativo.json`: passo atual, arquivos permitidos, critério de aceite, estado (`implementado`, `validado`, `autorizado`) | O escopo. Passo novo, arquivo fora da lista ou mudança do plano só com aprovação do Matheus, registrada no próprio arquivo | Teste que lê o plano e reprova se houver passo sem critério ou sem arquivos |
-| T2 Hooks do agente | `.claude/settings.json` com `PreToolUse` em `Edit`, `Write` e `Bash`: bloqueia edição fora dos arquivos do passo ativo; bloqueia edição de `CLAUDE.md`, `docs/plano-ativo.json` e `.claude/` sem aprovação; bloqueia `.env.keys`; bloqueia `git push --force` e `--no-verify` | O agente fora do passo e as regras que ele não pode mudar sozinho | Script `.claude/hooks/prova.sh` que simula cada caso e exige código 2 |
+| T2 Hooks do agente | `.claude/settings.json` com `PreToolUse` em `Edit`, `Write` e `Bash`: bloqueia edição fora dos arquivos do passo ativo; bloqueia edição de `AGENTS.md`, `CLAUDE.md`, `docs/plano-ativo.json`, do plano aprovado que ele cita e de `.claude/` (regras e hooks) sem aprovação, deixando livres os `sempre_editaveis` (decisões, histórico, pendências, handoff); `SessionStart` mostra o passo ativo no início da sessão; bloqueia `.env.keys`; bloqueia `git push --force` e `--no-verify` | O agente fora do passo e as regras que ele não pode mudar sozinho | Script `.claude/hooks/prova.sh` que simula cada caso e exige código 2 |
 | T3 Hook de commit | `.git/hooks/pre-commit` (ou pre-commit com Bandit): `pytest` e `bandit -lll` antes de todo commit; `--no-verify` proibido pelo T2 | Commit com teste vermelho ou falha de segurança | Commit de teste com um teste quebrado é recusado |
-| T4 Testes de arquitetura | `tests/test_arquitetura.py`: o schema do extrator não tem campo de posição, resposta ou transferência; toda fronteira F1 a F10 tem caso; os limiares vêm de `config/faixas.yaml`; o `CLAUDE.md` tem até 200 linhas | Divergência entre o desenho e o código | Rodam no `pytest` e no T3 |
+| T4 Testes de arquitetura | `tests/test_arquitetura.py`: o schema do extrator não tem campo de posição, resposta ou transferência; toda fronteira F1 a F10 tem caso; os limiares vêm de `config/faixas.yaml`. `scripts/conferir_instrucoes.py`: o `CLAUDE.md` importa o `AGENTS.md` na primeira linha, o que carrega sempre soma até 200 linhas, toda regra de `.claude/rules/` tem `paths:`, cada caminho do mapa e o plano citado existem | Divergência entre o desenho e o código, e instruções que voltam a crescer | Rodam no `pytest` e no T3 |
 | T5 Go-live | Publicação só com os três estados no plano: implementado (código e testes unitários), validado (robustez, replay, estabilidade), autorizado (documentação atualizada e aprovação expressa do Matheus) | Teste verde virar autorização automática para publicar | Script de deploy lê o estado e recusa fora de `autorizado` |
 
-Com as travas, o `CLAUDE.md` fica enxuto: uma regra por etapa, com o arquivo que a prova, até 200 linhas. O que era histórico vai para `docs/historico.md`; o que era plano vai para `docs/plano-ativo.json`; o que era regra repetida vira hook ou teste.
+Com as travas, as instruções ficam enxutas: uma regra por etapa no `AGENTS.md`, com o arquivo que a prova, até 200 linhas somando o que carrega sempre. O que era histórico vai para `docs/historico.md`; o que era plano vai para `docs/plans/` e o passo atual para `docs/plano-ativo.json`; o que era decisão vai para `docs/decisoes/`; o que era regra de uma parte do código vai para `.claude/rules/`; o que era regra repetida vira hook ou teste.
 
 Estrutura do `.claude/` e do controle:
 
 ```txt
+AGENTS.md                # regras de toda sessão e o mapa (fonte única)
+CLAUDE.md                # @AGENTS.md e só o que é do Claude Code
 .claude/
-├── settings.json        # hooks (T2) e permissões
+├── settings.json        # hooks (SessionStart, T2) e permissions.deny
 ├── hooks/
-│   ├── plano-ativo.sh   # bloqueia edição fora dos arquivos do passo
-│   ├── protegidos.sh    # CLAUDE.md, plano, .claude/, .env.keys, push --force, --no-verify
+│   ├── inicio.sh        # SessionStart: mostra o passo ativo
+│   ├── plano-ativo.sh   # bloqueia edição fora dos arquivos do passo e dos sempre_editaveis
+│   ├── protegidos.sh    # AGENTS.md, CLAUDE.md, planos, .claude/, .env.keys, push --force, --no-verify
 │   └── prova.sh         # demonstra cada bloqueio (código 2)
+├── rules/               # regras por caminho, com paths: (prompts, máquina, testes)
 ├── commands/            # atalhos do projeto
 └── skills/
-docs/plano-ativo.json    # T1
-docs/historico.md        # o que o CLAUDE.md não guarda mais
+docs/plano-ativo.json    # T1: passo, arquivos, critério, estado, plano citado, sempre_editaveis
+docs/plans/              # planos aprovados, gate-0.md, handoff.md
+docs/decisoes/           # uma decisão do Matheus ou do cliente por arquivo
+docs/historico.md        # passos concluídos, com prova
+docs/pendencias.md       # o que está em aberto
+scripts/conferir_instrucoes.py  # T4 das instruções
 config/faixas.yaml       # limiares calibrados (Decisão por sinais)
 ```
 
@@ -806,8 +864,8 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 
 | Passo | Quem faz | Entrada | Saída | Onde fica |
 | --- | --- | --- | --- | --- |
-| 0.1 Criar o repositório e instalar | Matheus mais agente de código | Nome do cliente | Repositório com a estrutura de pastas; skills do Matt instaladas; `/setup-matt-pocock-skills` rodado; `CLAUDE.md` com o bloco de skills | Repositório |
-| 0.2 Carregar o framework | Agente de código | Esta página exportada como Markdown | `docs/FRAMEWORK.md` e referência no `CLAUDE.md` | `docs/` |
+| 0.1 Criar o repositório e instalar | Matheus mais agente de código | Nome do cliente | Repositório com a estrutura de pastas; skills do Matt instaladas; `/setup-matt-pocock-skills` rodado; `AGENTS.md` com o bloco de skills, importado pelo `CLAUDE.md` | Repositório |
+| 0.2 Carregar o framework | Agente de código | Esta página exportada como Markdown | `docs/FRAMEWORK.md` e referência no mapa do `AGENTS.md` | `docs/` |
 | 0.3 Descoberta | Matheus com o cliente, usando `/grill-me` | Reunião, documentos, acessos | Respostas das sete dimensões (A a G), classificadas como observada, informada, hipótese ou pendente; `PRODUCT.md` v0 | `PRODUCT.md`, `docs/discovery/` |
 | 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de intenções e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/quality/gold/` |
 | 0.5 Desenhar | Agente desenha, Matheus corrige | Template do quadro (seis colunas mais faixas) e as saídas de 0.3 e 0.4 | Quadro preenchido: uma peça por coluna com hipótese e métrica, modelo por papel, onde roda, segurança por coluna, setas com ponto de autorização | `docs/architecture/diagrams/` (fonte editável) e imagem na página do cliente |
@@ -1188,17 +1246,20 @@ O quadro mostra só as peças mais usadas. O catálogo completo (I1 a I9, INV1 a
 
 | Arquivo | Pergunta que responde | Quando muda |
 | --- | --- | --- |
-| `CLAUDE.md` | Como trabalhar neste projeto: comandos, convenções, limites, índice das fontes de verdade | A cada regra ou limite novo; fica curto e aponta para os outros |
-| `AGENTS.md` | Mesmas regras, neutras, para outros agentes de código | Junto com o `CLAUDE.md` |
+| `AGENTS.md` | Como trabalhar neste projeto, para qualquer agente de código: regras de toda sessão (uma por etapa), stack, comandos, segredos, commits e o mapa de onde está cada coisa | A cada regra nova; fica curto e aponta para os outros; só o Matheus muda |
+| `CLAUDE.md` | `@AGENTS.md` na primeira linha e só o que é do Claude Code (hooks, regras por caminho, skills) | Quando muda algo do Claude Code; junto com o `AGENTS.md`, até 200 linhas |
+| `.claude/rules/` | Regras de uma parte do código, com `paths:`: carregam só quando o agente mexe naqueles arquivos | Quando a regra daquela parte muda |
 | `PRODUCT.md` | O que o agente faz, para quem, o que está fora do escopo, como se mede sucesso | Quando escopo ou critério de aceite muda |
 | `CONTEXT.md` | O que cada termo do cliente significa, apelidos e distinções | A cada termo novo visto em conversa real |
 | `docs/architecture/decisions/` | Por que cada peça foi escolhida (ADR) | A cada troca de peça |
 | `docs/policies/` | Regras, permissões, limites, privacidade | Quando a regra do negócio muda |
 | `docs/quality/` | Gold set, regressão, holdout, resultados e gates | A cada rodada de avaliação |
-| `docs/plans/handoff.md` | Onde o trabalho parou e o que vem depois | Ao fim de cada sessão |
+| `docs/plans/` | O texto inteiro de cada plano aprovado (`AAAA-MM-DD-<nome>.md`), o gate e o handoff (`handoff.md`: onde o trabalho parou e o que vem depois) | Plano: quando o Matheus aprova; handoff: ao fim de cada sessão |
+| `docs/decisoes/` | O que o Matheus ou o cliente decidiu, uma decisão por arquivo, com data, motivo e o que muda | A cada decisão, antes de executar o que depende dela |
 | `requirements.txt` | Dependências Python com versão fixa; `pytest`, `bandit` e `debugpy` sempre | A cada dependência nova |
 | `docs/plano-ativo.json` | Passo atual, arquivos permitidos, critério de aceite e estado (T1) | A cada passo aprovado |
-| `docs/historico.md` | Decisões e mudanças que já não cabem no `CLAUDE.md` | Quando o `CLAUDE.md` perde uma linha |
+| `docs/historico.md` | Passos concluídos, com data e prova (commit, teste) | A cada passo concluído |
+| `docs/pendencias.md` | O que está em aberto, com responsável | Quando algo abre ou fecha |
 | `config/faixas.yaml` | Limiares das três faixas por campo | A cada calibração (passo 0.9 e revisões) |
 
 O `CONTEXT.md` é também a fonte do bloco de domínio que entra no contexto do extrator. Glossário pobre vira interpretação pobre.
@@ -1218,7 +1279,7 @@ claude plugins install mattpocock-skills
 npx skills@latest add mattpocock/skills
 ```
 
-3. **Rodar ****`/setup-matt-pocock-skills`** uma vez por repositório. Ele pergunta o issue tracker (GitHub, Linear ou arquivos locais), os rótulos de triagem e o layout dos documentos de domínio, e grava um bloco "Agent skills" no `AGENTS.md`/`CLAUDE.md` e a pasta `docs/agents/`.
+3. **Rodar ****`/setup-matt-pocock-skills`** uma vez por repositório. Ele pergunta o issue tracker (GitHub, Linear ou arquivos locais), os rótulos de triagem e o layout dos documentos de domínio, e grava um bloco "Agent skills" e a pasta `docs/agents/`. O bloco fica no `AGENTS.md`; se o setup o gravar no `CLAUDE.md`, mova para o `AGENTS.md`, para que o `CLAUDE.md` continue só com `@AGENTS.md` e o que é do Claude Code.
 4. **Usar na descoberta e no plano:** `/grill-me` ou `/grill-with-docs` para testar pressupostos e exceções até fechar cada decisão; `/handoff` ao fim de cada sessão.
 5. **Adicionar as skills próprias do projeto** em `.claude/skills/NOME/SKILL.md`: `agent-project-bootstrap`, `plan-project`, `context-pruning` e `pre-deploy-check` (roda a suíte de erros antes de publicar).
 6. **Stack Python obrigatória:** `requirements.txt` com versões fixas; `pytest` para toda máquina e todo teste; `bandit` no hook de commit; `debugpy` com `.vscode/launch.json` para depurar a máquina e os testes. Django não entra: não é stack de agente.
@@ -1229,26 +1290,29 @@ Estrutura mínima:
 
 ```txt
 projeto/
-├── CLAUDE.md
-├── AGENTS.md
+├── AGENTS.md               # regras de toda sessão e o mapa (fonte única)
+├── CLAUDE.md               # @AGENTS.md e só o que é do Claude Code
 ├── PRODUCT.md
 ├── CONTEXT.md
 ├── .env.example
 ├── requirements.txt        # versões fixas; pytest, bandit, debugpy
 ├── config/
 │   └── faixas.yaml         # limiares calibrados (Decisão por sinais)
-├── .claude/                # settings.json (hooks T2), hooks/, commands/, skills/
+├── .claude/                # settings.json (hooks), hooks/, rules/ (com paths:), commands/, skills/
 ├── .vscode/launch.json     # debugpy: máquina e testes
 ├── docs/
-│   ├── plano-ativo.json    # T1: passo, arquivos permitidos, critério, estado
-│   ├── historico.md        # o que saiu do CLAUDE.md
+│   ├── plano-ativo.json    # T1: passo, arquivos permitidos, critério, estado, plano citado
+│   ├── plans/              # planos aprovados, gate-0.md, handoff.md
+│   ├── decisoes/           # uma decisão do Matheus ou do cliente por arquivo
+│   ├── historico.md        # passos concluídos, com prova
+│   ├── pendencias.md       # o que está em aberto
 │   ├── agents/
 │   ├── architecture/       # diagrams/ e decisions/
 │   ├── policies/
-│   ├── plans/
 │   ├── quality/
 │   └── sources/
-├── .claude/skills/
+├── scripts/
+│   └── conferir_instrucoes.py  # T4 das instruções
 ├── src/
 └── tests/
     └── error_suite/        # um arquivo por erro já visto; roda antes de toda publicação
@@ -1299,7 +1363,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] Plano por fases com critério de aceite
 - [ ] Gold set v0 com os três rótulos em toda conversa, conjuntos separados por conversa, e plano de avaliação por etapa
 - [ ] Rodada de medição registrada em `docs/evals/rodadas/` para cada peça com modelo, com ADR da escolha; nenhuma peça no ar sem rodada
-- [ ] `CLAUDE.md` com o bloco "Regras do framework — uma por etapa"
+- [ ] Instruções em três camadas: `AGENTS.md` com o bloco "Regras do framework — uma por etapa" e o mapa, importado na primeira linha do `CLAUDE.md`; regras por caminho em `.claude/rules/`; `docs/plans/`, `docs/decisoes/`, `docs/historico.md` e `docs/pendencias.md` criados; `python scripts/conferir_instrucoes.py` sem problema
 - [ ] Ficha do caso de uso com nota de seleção e nível de autonomia
 - [ ] Classe de risco do agente (baixo, moderado ou alto) e dificuldades previstas registradas no canvas
 - [ ] Ficha de gatilhos preenchida (reativos e proativos)
@@ -1315,11 +1379,11 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] ADR de stack e de hospedagem (n8n no droplet, ou serviço próprio em App Platform ou Container Apps), ou registro de que o padrão MP foi seguido
 - [ ] Pendências e hipóteses com responsável
 - [ ] Suíte de segurança com os casos obrigatórios escritos
-- [ ] Travas T1 a T5 instaladas, cada uma com prova de bloqueio demonstrada; `CLAUDE.md` com até 200 linhas
+- [ ] Travas T1 a T5 instaladas, cada uma com prova de bloqueio demonstrada; `AGENTS.md`, `CLAUDE.md` e regras sem `paths:` com até 200 linhas somados
 - [ ] Faixas calibradas por campo em `config/faixas.yaml`, com relatório; estabilidade medida em cinco passagens, mesmo desfecho em pelo menos 99%
 - [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
 - [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-010 escritos sobre essas tabelas e sobre as faixas
-- [ ] `CLAUDE.md` com a regra de commits: `git log` mostra o Matheus como único autor de todo commit, sem linha `Co-Authored-By`
+- [ ] `AGENTS.md` com a regra de commits: `git log` mostra o Matheus como único autor de todo commit, sem linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
 
 # 1. Entrada — do webhook ao Interpretar
@@ -2381,7 +2445,7 @@ O embedding é fraco em negação, mensagem curta, erro de digitação e fora de
 
 ## Onde isto aparece
 
-Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `CLAUDE.md` regra 14, Fronteiras F4 e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
+Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `AGENTS.md` regra 14, Fronteiras F4 e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
 
 # Máquina de estados da conversa — o código é dono da posição
 
@@ -4177,7 +4241,7 @@ O teste não escolhe sozinho. Ele mostra, lado a lado, o que cada opção entreg
 - Etapa 0, passo 0.9: a primeira rodada de cada peça, depois do escopo e do desenho e antes do plano, com o gold set v0 e as bases de teste. A ordem é essa de propósito: escopo → arquitetura e nós → medição → plano. O plano só é escrito com as peças medidas; é o que faz o plano ser assertivo e o que faz o teste e o tempo renderem.
 - Gate da Etapa 0: nenhuma peça com modelo sem rodada registrada e ADR.
 - Camada de controle e Otimização contínua: a revisão mensal roda os dois testes de novo; o portão de promoção compara com a rodada anterior.
-- `CLAUDE.md`: regra "medir antes de escolher" (ver o bloco na Etapa 0).
+- `AGENTS.md`: regra "medir antes de escolher" (ver o bloco na Etapa 0); o como fica em `.claude/rules/prompts.md`.
 
 # Evals — gold set, regressão e portões
 
@@ -4883,11 +4947,11 @@ Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, DeskRio),
 
 ### Configuração por projeto (Bitwarden Secrets Manager e bws)
 
-Igual à do Framework de Plataformas (seção 8.1) e detalhada no Guia de senhas e segredos — Bitwarden da MP Studio. Em resumo: uma vez por computador, instalar o `bws` e ter a conta de máquina `dev-local` com token guardado no Password Manager; uma vez por projeto, criar o projeto no Secrets Manager, dar "Pode ler" para `dev-local`, cifrar o `.env`, copiar as linhas do `.env.keys` para segredos de mesmo nome, registrar o id do projeto no `CLAUDE.md` e no script `dev:seguro`, e tirar o `.env.keys` da pasta; toda vez que for rodar, definir `BWS_ACCESS_TOKEN` só no terminal que roda o projeto.
+Igual à do Framework de Plataformas (seção 8.1) e detalhada no Guia de senhas e segredos — Bitwarden da MP Studio. Em resumo: uma vez por computador, instalar o `bws` e ter a conta de máquina `dev-local` com token guardado no Password Manager; uma vez por projeto, criar o projeto no Secrets Manager, dar "Pode ler" para `dev-local`, cifrar o `.env`, copiar as linhas do `.env.keys` para segredos de mesmo nome, registrar o id do projeto no `AGENTS.md` e no script `dev:seguro`, e tirar o `.env.keys` da pasta; toda vez que for rodar, definir `BWS_ACCESS_TOKEN` só no terminal que roda o projeto.
 
-### Regra obrigatória no CLAUDE.md
+### Regra obrigatória no AGENTS.md
 
-Todo projeto de agente leva este bloco no `CLAUDE.md` (ou `AGENTS.md`) desde o passo 0.5 da Etapa 0. A instrução não basta sozinha: a barreira técnica é o `.env.keys` fora da pasta e o token só no terminal de Matheus.
+Todo projeto de agente leva este bloco no `AGENTS.md` (importado pelo `CLAUDE.md`) desde o passo 0.5 da Etapa 0. A instrução não basta sozinha: a barreira técnica é o `.env.keys` fora da pasta e o token só no terminal de Matheus.
 
 ```markdown
 ## Segredos — regra obrigatória
@@ -4905,9 +4969,9 @@ O agente:
 
 No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `{"permissions": {"deny": ["Read(./.env.keys)", "Read(./**/.env.keys)"]}}`, conferindo com `/permissions`.
 
-### Identidade dos commits — regra obrigatória no CLAUDE.md
+### Identidade dos commits — regra obrigatória no AGENTS.md
 
-Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem com o Claude como autor por padrão; por isso a regra entra no `CLAUDE.md` (ou `AGENTS.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
+Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem com o Claude como autor por padrão; por isso a regra entra no `AGENTS.md` (importado pelo `CLAUDE.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
 
 Na máquina do Matheus, uma vez:
 
@@ -4916,7 +4980,7 @@ git config --global user.name "Matheus Pereira Ribeiro"
 git config --global user.email "247633548+mathpr9-code@users.noreply.github.com"
 ```
 
-Bloco do `CLAUDE.md`:
+Bloco do `AGENTS.md`:
 
 ```markdown
 ## Commits — regra obrigatória
@@ -5219,6 +5283,7 @@ Abertas na revisão de 04/12/2026 (decisão por sinais, travas, stack Python):
 - [Selective Classification for Deep Neural Networks](https://arxiv.org/abs/1705.08500), Geifman e El-Yaniv, NeurIPS 2017 — rejeitar o que for preciso para garantir o risco escolhido, com cobertura máxima
 - [A Gentle Introduction to Conformal Prediction](https://arxiv.org/abs/2107.07511), Angelopoulos e Bates, 2021 — limiar calibrado num conjunto de calibração, válido para qualquer modelo, com código em Python
 - [Claude Code — hooks](https://docs.anthropic.com/en/docs/claude-code/hooks) e [guia de hooks](https://code.claude.com/docs/en/hooks-guide), Anthropic — `PreToolUse` com código de saída 2 bloqueia a chamada; outros códigos não bloqueiam
+- [Memória do Claude Code: CLAUDE.md, imports, `.claude/rules/` e AGENTS.md](https://code.claude.com/docs/en/memory), Anthropic, consultada em 08/12/2026 — menos de 200 linhas por arquivo; imports carregam junto e não reduzem o custo, até quatro saltos; regras com `paths:` só carregam com os arquivos que casam; o Claude Code lê o `CLAUDE.md`, e o `AGENTS.md` entra por `@AGENTS.md`
 - [Give Claude context: CLAUDE.md and better prompts](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md), Anthropic — arquivo curto e denso, abaixo de cerca de 200 linhas; carregado em toda requisição
 - [Bandit](https://github.com/PyCQA/bandit), PyCQA — análise estática de segurança para Python, com hook de pre-commit oficial
 

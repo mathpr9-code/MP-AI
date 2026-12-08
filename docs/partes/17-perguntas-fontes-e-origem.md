@@ -36,6 +36,7 @@ Abertas na revisão de 04/12/2026 (decisão por sinais, travas, stack Python):
 - [Selective Classification for Deep Neural Networks](https://arxiv.org/abs/1705.08500), Geifman e El-Yaniv, NeurIPS 2017 — rejeitar o que for preciso para garantir o risco escolhido, com cobertura máxima
 - [A Gentle Introduction to Conformal Prediction](https://arxiv.org/abs/2107.07511), Angelopoulos e Bates, 2021 — limiar calibrado num conjunto de calibração, válido para qualquer modelo, com código em Python
 - [Claude Code — hooks](https://docs.anthropic.com/en/docs/claude-code/hooks) e [guia de hooks](https://code.claude.com/docs/en/hooks-guide), Anthropic — `PreToolUse` com código de saída 2 bloqueia a chamada; outros códigos não bloqueiam
+- [Memória do Claude Code: CLAUDE.md, imports, `.claude/rules/` e AGENTS.md](https://code.claude.com/docs/en/memory), Anthropic, consultada em 08/12/2026 — menos de 200 linhas por arquivo; imports carregam junto e não reduzem o custo, até quatro saltos; regras com `paths:` só carregam com os arquivos que casam; o Claude Code lê o `CLAUDE.md`, e o `AGENTS.md` entra por `@AGENTS.md`
 - [Give Claude context: CLAUDE.md and better prompts](https://support.claude.com/en/articles/14553240-give-claude-context-claude-md-and-better-prompts.md), Anthropic — arquivo curto e denso, abaixo de cerca de 200 linhas; carregado em toda requisição
 - [Bandit](https://github.com/PyCQA/bandit), PyCQA — análise estática de segurança para Python, com hook de pre-commit oficial
 

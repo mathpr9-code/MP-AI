@@ -80,11 +80,11 @@ Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, DeskRio),
 
 ### Configuração por projeto (Bitwarden Secrets Manager e bws)
 
-Igual à do Framework de Plataformas (seção 8.1) e detalhada no Guia de senhas e segredos — Bitwarden da MP Studio. Em resumo: uma vez por computador, instalar o `bws` e ter a conta de máquina `dev-local` com token guardado no Password Manager; uma vez por projeto, criar o projeto no Secrets Manager, dar "Pode ler" para `dev-local`, cifrar o `.env`, copiar as linhas do `.env.keys` para segredos de mesmo nome, registrar o id do projeto no `CLAUDE.md` e no script `dev:seguro`, e tirar o `.env.keys` da pasta; toda vez que for rodar, definir `BWS_ACCESS_TOKEN` só no terminal que roda o projeto.
+Igual à do Framework de Plataformas (seção 8.1) e detalhada no Guia de senhas e segredos — Bitwarden da MP Studio. Em resumo: uma vez por computador, instalar o `bws` e ter a conta de máquina `dev-local` com token guardado no Password Manager; uma vez por projeto, criar o projeto no Secrets Manager, dar "Pode ler" para `dev-local`, cifrar o `.env`, copiar as linhas do `.env.keys` para segredos de mesmo nome, registrar o id do projeto no `AGENTS.md` e no script `dev:seguro`, e tirar o `.env.keys` da pasta; toda vez que for rodar, definir `BWS_ACCESS_TOKEN` só no terminal que roda o projeto.
 
-### Regra obrigatória no CLAUDE.md
+### Regra obrigatória no AGENTS.md
 
-Todo projeto de agente leva este bloco no `CLAUDE.md` (ou `AGENTS.md`) desde o passo 0.5 da Etapa 0. A instrução não basta sozinha: a barreira técnica é o `.env.keys` fora da pasta e o token só no terminal de Matheus.
+Todo projeto de agente leva este bloco no `AGENTS.md` (importado pelo `CLAUDE.md`) desde o passo 0.5 da Etapa 0. A instrução não basta sozinha: a barreira técnica é o `.env.keys` fora da pasta e o token só no terminal de Matheus.
 
 ```markdown
 ## Segredos — regra obrigatória
@@ -102,9 +102,9 @@ O agente:
 
 No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `{"permissions": {"deny": ["Read(./.env.keys)", "Read(./**/.env.keys)"]}}`, conferindo com `/permissions`.
 
-### Identidade dos commits — regra obrigatória no CLAUDE.md
+### Identidade dos commits — regra obrigatória no AGENTS.md
 
-Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem com o Claude como autor por padrão; por isso a regra entra no `CLAUDE.md` (ou `AGENTS.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
+Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem com o Claude como autor por padrão; por isso a regra entra no `AGENTS.md` (importado pelo `CLAUDE.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
 
 Na máquina do Matheus, uma vez:
 
@@ -113,7 +113,7 @@ git config --global user.name "Matheus Pereira Ribeiro"
 git config --global user.email "247633548+mathpr9-code@users.noreply.github.com"
 ```
 
-Bloco do `CLAUDE.md`:
+Bloco do `AGENTS.md`:
 
 ```markdown
 ## Commits — regra obrigatória

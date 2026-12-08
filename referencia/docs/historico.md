@@ -1,0 +1,8 @@
+# Histórico
+
+Passos concluídos, com data e prova. O que sai do AGENTS.md e do CLAUDE.md vem para cá, não para o lixo.
+
+| Data | Passo | O que foi feito | Prova |
+|---|---|---|---|
+| 04/12/2026 | ref-01 | Máquina de estados, faixas, fronteiras F3 a F9 e travas T1 a T4 | pytest verde; `bash .claude/hooks/prova.sh` |
+| 08/12/2026 | ref-02 | Instruções em três camadas; T4 confere imports, linhas, regras por caminho, mapa e plano | `python scripts/conferir_instrucoes.py`; pytest verde |

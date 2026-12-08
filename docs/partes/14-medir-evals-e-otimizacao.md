@@ -74,7 +74,7 @@ O teste não escolhe sozinho. Ele mostra, lado a lado, o que cada opção entreg
 - Etapa 0, passo 0.9: a primeira rodada de cada peça, depois do escopo e do desenho e antes do plano, com o gold set v0 e as bases de teste. A ordem é essa de propósito: escopo → arquitetura e nós → medição → plano. O plano só é escrito com as peças medidas; é o que faz o plano ser assertivo e o que faz o teste e o tempo renderem.
 - Gate da Etapa 0: nenhuma peça com modelo sem rodada registrada e ADR.
 - Camada de controle e Otimização contínua: a revisão mensal roda os dois testes de novo; o portão de promoção compara com a rodada anterior.
-- `CLAUDE.md`: regra "medir antes de escolher" (ver o bloco na Etapa 0).
+- `AGENTS.md`: regra "medir antes de escolher" (ver o bloco na Etapa 0); o como fica em `.claude/rules/prompts.md`.
 
 # Evals — gold set, regressão e portões
 

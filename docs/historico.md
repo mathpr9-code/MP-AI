@@ -1,0 +1,35 @@
+# Histórico
+
+Mudanças concluídas no framework, com data e commit. Tirado do `git log` em 08/12/2026; daqui em diante, cada
+mudança entra aqui no mesmo commit.
+
+| Data | Commit | O que mudou |
+|---|---|---|
+| 23/11/2026 | `eb92429` | MP AI Platform: framework and reference implementation |
+| 23/11/2026 | `5fe4799` | Versão em português com o framework completo |
+| 23/11/2026 | `cc09e6a` | README: remove números de produção |
+| 23/11/2026 | `4e604a3` | README: link para a Matriz de Segurança no Framework de Plataformas |
+| 23/11/2026 | `09aa721` | Canvas com quem faz o quê por etapa; classe de risco no lugar de P/M/G |
+| 23/11/2026 | `9994bb5` | Entrada: o LLM converte áudio e imagem em texto, sem decidir |
+| 30/11/2026 | `b4a7215` | Framework v3 (30/11): export completo, canal e regras externas, licença e README |
+| 30/11/2026 | `dbee880` | Segurança: numeração OWASP LLM 2026 (LLM08 contexto oculto, LLM06 consumo) |
+| 30/11/2026 | `f860a73` | Quadros de 30/11: canvas do agente atualizado, fluxo em blocos e READMEs de bloco |
+| 30/11/2026 | `c0b7715` | Licença CC BY 4.0 com o texto oficial em LICENSE, para todo o repositório |
+| 30/11/2026 | `15001df` | README reescrito em linha de raciocínio: problema, ideia, funcionamento, Etapa 0 passo a passo, fases e operação |
+| 30/11/2026 | `fd4f13c` | README: o problema e a ideia central descritos pelo framework (desenho, decisão em código, ciclo de erro por camada) |
+| 30/11/2026 | `5ae6936` | Etapa 0: regra de identidade dos commits no CLAUDE.md, e CLAUDE.md deste repositório |
+| 30/11/2026 | `f73ca54` | Controle do turno: responder ao que foi perguntado, e só a isso |
+| 30/11/2026 | `267324e` | Posição na conversa passa a ser do código: máquina de estados |
+| 30/11/2026 | `b24bdfd` | Etapa 0 passa a desenhar a máquina de estados |
+| 30/11/2026 | `6e355b2` | Canvas aponta para o desenho da máquina de estados |
+| 30/11/2026 | `61fa6fc` | Regra de commits: co-autoria do agente se mantém |
+| 02/12/2026 | `799953b` | Orientação ao redator, medir antes de escolher e gold set com procedimento |
+| 02/12/2026 | `8b740c2` | Fronteiras de verificação: toda saída de modelo é verificada em código |
+| 03/12/2026 | `6ac674f` | Regra de commits: só o nome do autor, sem co-autoria |
+| 04/12/2026 | `d0bc1f9` | Decisão por sinais, travas T1 a T5 e stack Python obrigatória |
+| 04/12/2026 | `65231be` | README: bloco de abertura para quem lê em 30 segundos |
+| 04/12/2026 | `cb948dd` | README: tira a tabela de validação do topo |
+| 08/12/2026 | `9248df2` | Seis etapas do turno: Entrada como etapa própria; seção 3 do README reescrita (decisão, camada de controle, tratamento de erros) |
+| 08/12/2026 | `f6e7c9c` | Etapas do turno numeradas de 1 a 6: Entrada passa a ser a etapa 1 |
+| 08/12/2026 | `651e642` | Quadros do fluxo e do canvas com as seis etapas numeradas; PNGs regenerados |
+| 08/12/2026 | (este commit) | Instruções do agente de código em três camadas: AGENTS.md importado pelo CLAUDE.md, regras por caminho, planos, decisões, histórico e pendências em docs/; modelos e T4 em referencia/; este repositório reorganizado |

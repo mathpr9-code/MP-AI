@@ -160,10 +160,10 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | --- | --- | --- |
 | 0.1 Pasta e quadro | Criar o repositório e copiar os dois quadros-template | Repositório com `docs/architecture/diagrams/` |
 | 0.2 Escopo | Dizer o que é o projeto e preencher a faixa do cliente | `PRODUCT.md` v0: objetivo e o que fica fora |
-| 0.3 Skills | Instalar as skills do agente de código e o setup do repositório | `CLAUDE.md` com o bloco de skills |
+| 0.3 Skills | Instalar as skills do agente de código e o setup do repositório | `AGENTS.md` com o bloco de skills |
 | 0.4 Questionamentos | Descoberta com o cliente em sete dimensões: negócio, público, processo, fontes, risco, qualidade, canal e regras externas | `docs/discovery/` com cada resposta classificada (observada, informada, hipótese, pendente); `CONTEXT.md` |
-| 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, `CLAUDE.md` com uma regra por etapa (até 200 linhas), stack Python (`requirements.txt`, pytest, bandit, debugpy), `.claude/` mapeado |
-| 0.5b Travas | T1 plano ativo em JSON, T2 hooks do agente, T3 hook de commit com pytest e bandit, T4 testes de arquitetura, T5 go-live por estado; cada uma com prova de bloqueio | Árvore de pastas; inventário de segredos sem valores; `CLAUDE.md` |
+| 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, instruções do agente de código em três camadas: `AGENTS.md` com uma regra por etapa e o mapa, importado pelo `CLAUDE.md` (`@AGENTS.md`), até 200 linhas somando o que carrega sempre; regras por caminho em `.claude/rules/`; plano, decisões, histórico e pendências em `docs/`; stack Python (`requirements.txt`, pytest, bandit, debugpy), `.claude/` mapeado |
+| 0.5b Travas | T1 plano ativo em JSON, T2 hooks do agente, T3 hook de commit com pytest e bandit, T4 testes de arquitetura (incluindo a conferência das três camadas), T5 go-live por estado; cada uma com prova de bloqueio | Árvore de pastas; inventário de segredos sem valores; `AGENTS.md` e `CLAUDE.md` |
 | 0.6 Dados | Mapa de dados e leitura de 50 a 100 conversas reais | `docs/sources/`; intenções e atos; primeiros casos do gold set |
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
 | 0.7b Fluxo e máquina de estados | Desenhar o fluxo em blocos, cada bloco com post-it e README; desenhar a máquina de estados (posições, transições, schema por posição, regras sem LLM, tabela de respostas); decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `dados-estados.md`, `extrator.md`, `respostas.yaml`; `canal.yaml` |
@@ -326,7 +326,7 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 
 1. Crie o repositório do agente e copie [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md) para `docs/FRAMEWORK.md` dele.
 2. Copie os quadros [`canvas-agente.excalidraw.json`](docs/architecture/diagrams/canvas-agente.excalidraw.json) e [`fluxo-agente.excalidraw.json`](docs/architecture/diagrams/fluxo-agente.excalidraw.json) para `docs/architecture/diagrams/` do projeto, com os mesmos nomes, e os READMEs de [`docs/blocks/`](docs/blocks/README.md) para `docs/blocks/`.
-3. Crie o `CLAUDE.md` do projeto com as regras de segredos e de commits (todo commit só no nome do autor, sem co-autoria), como este repositório faz em [`CLAUDE.md`](CLAUDE.md).
+3. Copie de [`referencia/`](referencia/) as instruções do agente de código em três camadas: [`AGENTS.md`](referencia/AGENTS.md) (regras de toda sessão, com segredos, commits só no nome do autor e o mapa), [`CLAUDE.md`](referencia/CLAUDE.md) (`@AGENTS.md` e só o que é do Claude Code), [`.claude/`](referencia/.claude/) (regras por caminho e travas) e [`docs/`](referencia/docs/) (plano ativo, planos, decisões, histórico, pendências). Este repositório segue a mesma organização em [`AGENTS.md`](AGENTS.md).
 4. Abra um agente de código (Claude Code, por exemplo) e cole o **prompt de partida** da seção "Como usar este documento" ([parte 00](docs/partes/00-como-usar-e-como-funciona.md)), preenchendo cliente, canal, objetivo, material e onde roda.
 5. O agente conduz a Etapa 0 um passo por vez e para em cada saída para aprovação. Nada de prompt ou código antes do gate.
 6. Depois do gate, uma etapa do turno por vez, com o contrato em `docs/stages/` lido antes e a suíte rodada depois.
@@ -356,6 +356,7 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 - **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, orientação ao redator (conteúdo, não frase), fronteiras F3 e F4 (o que entra e o que sai do extrator, contra mensagem, catálogo e posição), verificador de fatos, decisão por sinais em três faixas (`faixas.py`, limiares em `config/faixas.yaml`) e as travas T1 a T4 com prova de bloqueio e turno obsoleto.
 - **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
 - **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
+- **As instruções em três camadas** (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `docs/`): o modelo que todo projeto copia, com `scripts/conferir_instrucoes.py` conferindo o import, as 200 linhas, as regras por caminho, o mapa e o plano.
 
 Requisitos: Python 3.10 ou mais novo.
 
@@ -366,13 +367,15 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 41 testes passando (suíte de erros e de segurança, os casos TUR da máquina de estados e da decisão por sinais e as regras de canal).
+Saída esperada: 44 testes passando (suíte de erros e de segurança, os casos TUR da máquina de estados e da decisão por sinais, as regras de canal e a conferência das instruções em três camadas).
 
 ## 14. O que tem aqui
 
 ```txt
 README.md                         este arquivo
-CLAUDE.md                         regras para agentes de código: commits no nome do autor, como editar o framework
+AGENTS.md                         regras deste repositório para qualquer agente de código, e o mapa de onde está cada coisa
+CLAUDE.md                         @AGENTS.md e só o que é do Claude Code
+.claude/rules/                    regras por caminho: edição do framework, referência, quadros
 LICENSE                           CC BY 4.0 (texto oficial), vale para todo o repositório
 docs/
   FRAMEWORK.md                    o framework completo, documento único (fonte de verdade)
@@ -383,10 +386,18 @@ docs/
     fluxo-agente.excalidraw.json  fluxo em blocos, com post-it por bloco (template editável)
     *.png                         prévias para leitura no GitHub
   blocks/                         um README por bloco do fluxo (template)
+  plans/                          planos de mudança do framework, um por arquivo
+  decisoes/                       decisões do autor, uma por arquivo, com data e motivo
+  historico.md                    mudanças concluídas, com data e commit
+  pendencias.md                   o que está em aberto
 scripts/
   dividir_framework.py            gera docs/partes/ a partir do FRAMEWORK.md
   diagramas/                      gera os dois quadros (.excalidraw.json) e as prévias
-referencia/                       implementação de referência em Python
+referencia/                       implementação de referência em Python e modelo de projeto
+  AGENTS.md, CLAUDE.md            modelo das instruções que todo projeto copia (regras 0 a 17 e mapa)
+  .claude/                        hooks das travas, início de sessão e regras por caminho (prompts, máquina, testes)
+  docs/                           plano ativo, planos, decisões, histórico e pendências (modelo)
+  scripts/conferir_instrucoes.py  T4 das instruções
   src/mp_agent/                   contratos, decisão, máquina de estados e regras de canal
   tests/                          suíte de erros em YAML e testes da máquina de estados e das regras de canal
 ```

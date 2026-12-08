@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# T1/T2 — edição só nos arquivos permitidos do passo ativo de docs/plano-ativo.json. Código 2 bloqueia.
+# T1/T2 — edição só nos arquivos permitidos do passo ativo de docs/plano-ativo.json, ou nos sempre_editaveis
+# (decisões, histórico, pendências, handoff), que o agente registra a qualquer momento. Código 2 bloqueia.
 set -u
 input="$(cat)"
 python3 - "$input" <<'PY'
@@ -13,7 +14,8 @@ rel = path.replace("\\", "/")
 root = str(pathlib.Path.cwd()).replace("\\", "/") + "/"
 if rel.startswith(root):
     rel = rel[len(root):]
-if not any(rel.startswith(a) for a in ativo["arquivos_permitidos"]):
+permitidos = ativo["arquivos_permitidos"] + plano.get("sempre_editaveis", [])
+if not any(rel.startswith(a) for a in permitidos):
     print(f"T1: {rel} não está nos arquivos permitidos do passo {ativo['id']}; peça aprovação", file=sys.stderr)
     sys.exit(2)
 sys.exit(0)

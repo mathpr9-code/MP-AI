@@ -40,6 +40,37 @@ def test_hooks_bloqueiam_de_verdade():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_claude_md_do_projeto_tem_ate_200_linhas():
-    claude_md = RAIZ.parent / "CLAUDE.md"
-    assert len(claude_md.read_text(encoding="utf-8").splitlines()) <= 200
+def _conferir():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("conferir_instrucoes", RAIZ / "scripts" / "conferir_instrucoes.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_instrucoes_em_tres_camadas_no_modelo():
+    assert _conferir().conferir(RAIZ) == []
+
+
+def test_instrucoes_em_tres_camadas_no_repositorio_do_framework():
+    assert _conferir().conferir(RAIZ.parent) == []
+
+
+def test_conferir_reprova_claude_md_sem_import_e_mapa_quebrado(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("# regras\nleia o AGENTS.md\n", encoding="utf-8")
+    (tmp_path / "AGENTS.md").write_text("## Onde está cada coisa\n| x | `docs/nao-existe.md` |\n", encoding="utf-8")
+    regras = tmp_path / ".claude" / "rules"
+    regras.mkdir(parents=True)
+    (regras / "sem-paths.md").write_text("# vale sempre\n" + "linha\n" * 199, encoding="utf-8")
+    problemas = "\n".join(_conferir().conferir(tmp_path))
+    assert "primeira linha do CLAUDE.md" in problemas
+    assert "docs/nao-existe.md" in problemas
+    assert "sem paths:" in problemas
+    assert "limite 200" in problemas
+
+
+def test_import_dentro_de_crase_nao_conta(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("@AGENTS.md\nexemplo: `@docs/grande.md`\n", encoding="utf-8")
+    (tmp_path / "AGENTS.md").write_text("# regras\n", encoding="utf-8")
+    assert _conferir().conferir(tmp_path) == []

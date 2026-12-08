@@ -12,7 +12,7 @@ Entrada, Interpretar, Investigar, Resolver, Esclarecer e Transferir são seis et
 
 # Como usar este documento
 
-Este documento é escrito para ser seguido por um agente de código, com o Matheus aprovando cada decisão. Em todo projeto, a página é exportada como `docs/FRAMEWORK.md` no repositório do agente e referenciada no `CLAUDE.md`.
+Este documento é escrito para ser seguido por um agente de código, com o Matheus aprovando cada decisão. Em todo projeto, a página é exportada como `docs/FRAMEWORK.md` no repositório do agente e citada no mapa do `AGENTS.md`, que o `CLAUDE.md` importa.
 
 Regras de uso, válidas para qualquer projeto:
 
@@ -23,6 +23,7 @@ Regras de uso, válidas para qualquer projeto:
 5. O que não estiver no material do cliente é pendência, não suposição.
 6. Todo erro vira caso da suíte de erros, corrigido na causa.
 7. Toda revisão do framework termina com a releitura do documento inteiro, de ponta a ponta, antes de publicar: contagens e números (etapas, fases, entregáveis, casos SEC e TUR), nomes, quadros e fluxo, contratos, exemplos e o README do repositório. O que a mudança deixou incoerente em outra seção é corrigido na mesma revisão; mudança que vale só para uma seção não existe.
+8. As instruções do agente de código ficam em três camadas desde o primeiro arquivo do projeto: `AGENTS.md` com as regras de toda sessão e o mapa, importado pelo `CLAUDE.md`; regras de uma parte do código em `.claude/rules/` com `paths:`; plano, decisões, histórico e pendências em `docs/` (ver "Organização das instruções — passo 0.5").
 
 Prompt de partida (cole no agente de código, preenchendo os campos):
 
@@ -38,29 +39,38 @@ Onde roda: <n8n no droplet | serviço próprio em App Platform, Container Apps o
 Regras de trabalho:
 0. Leia docs/FRAMEWORK.md inteiro antes de qualquer outro passo. Confirme a leitura
    listando as 9 fases do ciclo de vida e as 6 etapas do turno.
-1. Execute a Etapa 0 inteira antes de escrever qualquer prompt ou código, na ordem
+1. Prioridade antes de qualquer outro arquivo: monte as instruções em três camadas
+   (seção "Organização das instruções — passo 0.5"; modelos em referencia/ do MP-AI).
+   AGENTS.md com as regras de toda sessão e o mapa; CLAUDE.md com @AGENTS.md na primeira
+   linha e só o que é do Claude Code; regras de uma parte do código em .claude/rules/
+   com paths:; plano em docs/plans/, decisões em docs/decisoes/, docs/historico.md e
+   docs/pendencias.md. Até 200 linhas somando o que carrega sempre. Decisão minha nunca
+   vai para o AGENTS.md ou o CLAUDE.md: vai para docs/decisoes/ antes de executar.
+2. Execute a Etapa 0 inteira antes de escrever qualquer prompt ou código, na ordem
    do "Passo a passo literal da Etapa 0": pasta e quadro, escopo, skills, descoberta
    (use /grill-me), pastas, dados, desenho da arquitetura, desenho do fluxo, registro,
    testes antes do código, gate.
-2. O quadro é um arquivo .excalidraw.json (JSON no formato do Excalidraw) em
+3. O quadro é um arquivo .excalidraw.json (JSON no formato do Excalidraw) em
    docs/architecture/diagrams/, versionado no Git. Nunca gere SVG ou imagem no lugar dele.
-3. Para cada uma das seis etapas, proponha pelo menos duas peças do catálogo
+4. Para cada uma das seis etapas, proponha pelo menos duas peças do catálogo
    e dois modelos candidatos, com a hipótese e a métrica que decide entre eles.
-4. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
-5. Registre cada decisão como ADR em docs/architecture/decisions/.
-6. Separe core e persona: regra, estado e decisão ficam no core, em código e
+5. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
+6. Registre cada decisão como ADR em docs/architecture/decisions/.
+7. Separe core e persona: regra, estado e decisão ficam no core, em código e
    políticas; a persona só guarda identidade e voz.
-7. Implemente uma etapa por vez, lendo o contrato dela em docs/stages/ antes;
+8. Implemente uma etapa por vez, lendo o contrato dela em docs/stages/ antes;
    rode a suíte da etapa e a regressão antes de seguir.
-8. Instrumente tracing desde a primeira chamada de modelo.
-9. Ao fim de cada sessão, atualize docs/plans/handoff.md e docs/historico.md.
-10. O que não estiver no material do cliente é pendência, não suposição: pergunte.
-11. Trabalhe só dentro do passo ativo de docs/plano-ativo.json, nos arquivos que ele
+9. Instrumente tracing desde a primeira chamada de modelo.
+10. Ao fim de cada sessão, atualize docs/plans/handoff.md, docs/historico.md e
+    docs/pendencias.md.
+11. O que não estiver no material do cliente é pendência, não suposição: pergunte.
+12. Trabalhe só dentro do passo ativo de docs/plano-ativo.json, nos arquivos que ele
     permite. Passo novo, arquivo fora da lista ou mudança de plano: pare e peça aprovação.
-12. O extrator só traduz; a Decisão usa sinais e faixas calibradas. Quando um teste do
+13. O extrator só traduz; a Decisão usa sinais e faixas calibradas. Quando um teste do
     extrator falhar, a primeira hipótese é a arquitetura (schema, catálogo, sinal), não o
     prompt. Não mexa no prompt sem uma rodada de medição que mostre o ganho.
-13. Mantenha o CLAUDE.md com até 200 linhas; regra nova vai com hook ou teste que a prova.
+14. Mantenha AGENTS.md, CLAUDE.md e regras sem paths: com até 200 linhas somados; regra
+    nova vai com hook ou teste que a prova; o que não é regra vai para docs/.
 ```
 
 O que o agente de código entrega em cada fase:
