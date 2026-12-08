@@ -37,7 +37,7 @@ A tabela serve nos dois sentidos: para quem fica no n8n, é a lista do que já v
 | Servidor de webhook | Recebe, valida, grava a mensagem bruta e confirma | O provedor exige resposta rápida; o processamento não pode acontecer aqui |
 | Armazenamento rápido com expiração (ex.: Redis) | Buffer por conversa, trava por conversa, chave de deduplicação | Operações de milissegundos com tempo de vida; banco relacional é lento e pesado para isso |
 | Fila | Separa receber de processar | Pico de mensagens não derruba o agente; falha pode ser reprocessada |
-| Worker | Executa o pipeline do turno | É onde rodam as cinco etapas |
+| Worker | Executa o pipeline do turno | É onde rodam as seis etapas |
 | Banco relacional (ex.: Postgres) | Histórico, estado por evento, pendências, outbox de envio, checkpoints | É a fonte de verdade auditável |
 | Agendador | Follow-up, timeout de transferência, reenvio da outbox | Nem tudo começa com mensagem do cliente |
 | Tracing | Trace por turno, score, custo | Sem ele não há caso para a suíte de erros |

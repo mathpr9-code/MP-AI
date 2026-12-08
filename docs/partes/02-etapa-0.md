@@ -573,7 +573,7 @@ Os números são ponto de partida; o cliente decide, e o valor decidido fica no 
 4. **Audience & Conversation Profile:** padrões linguísticos observados, de preferência em conversas autorizadas e anonimizadas.
 5. **Knowledge & Source Map:** fontes, autoridade, dono, atualização, acesso e conflitos (o mapa de dados abaixo).
 6. **Risk & Authority Matrix:** riscos, ações, permissões, aprovações e responsabilidade humana.
-7. **Capability Selection Matrix:** alternativas consideradas para cada uma das cinco capacidades.
+7. **Capability Selection Matrix:** alternativas consideradas para cada uma das seis etapas.
 8. **Evaluation Plan:** tarefas, casos, métricas, slices, limites e conjuntos de avaliação.
 
 ## Ficha por capacidade

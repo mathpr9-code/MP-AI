@@ -8,7 +8,7 @@
 
 > ⚠️ **Regra de leitura obrigatória.** Este documento é lido inteiro, do início ao fim, antes de qualquer decisão, prompt ou linha de código, por pessoa ou por agente de código. Não vale ler só a seção da etapa ou da fase em que se está trabalhando: as seções se referenciam, e uma decisão em uma fase muda as outras. O agente de código que recebe este arquivo confirma a leitura integral no primeiro relatório da sessão, listando as 9 fases do ciclo de vida e as 6 etapas do turno.
 
-Interpretar, Investigar, Resolver, Esclarecer e Transferir são cinco etapas com contrato fixo e peças intercambiáveis. O contrato não muda de cliente para cliente; as peças mudam, e cada escolha só vale depois de medida.
+Entrada, Interpretar, Investigar, Resolver, Esclarecer e Transferir são seis etapas com contrato fixo e peças intercambiáveis. O contrato não muda de cliente para cliente; as peças mudam, e cada escolha só vale depois de medida.
 
 # Como usar este documento
 
@@ -44,7 +44,7 @@ Regras de trabalho:
    testes antes do código, gate.
 2. O quadro é um arquivo .excalidraw.json (JSON no formato do Excalidraw) em
    docs/architecture/diagrams/, versionado no Git. Nunca gere SVG ou imagem no lugar dele.
-3. Para cada uma das cinco etapas, proponha pelo menos duas peças do catálogo
+3. Para cada uma das seis etapas, proponha pelo menos duas peças do catálogo
    e dois modelos candidatos, com a hipótese e a métrica que decide entre eles.
 4. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
 5. Registre cada decisão como ADR em docs/architecture/decisions/.
@@ -146,7 +146,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
 | B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, travas T1 a T5, medição e calibração das faixas, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
-| D. As cinco etapas | 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar; Fronteiras de verificação (F1 a F10); Decisão por sinais (três faixas); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
+| D. As seis etapas | Entrada, 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar; Fronteiras de verificação (F1 a F10); Decisão por sinais (três faixas); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
 | F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
 | G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |
@@ -172,7 +172,7 @@ Três regras valem para todas as etapas:
 2. **Comece pela peça mais simples que cumpre o contrato.** Só suba de complexidade quando o eval mostrar o teto da peça atual.
 3. **Cada etapa é medida sozinha antes do conjunto.** Sem medida por etapa você não sabe onde consertar.
 
-Cada etapa segue a mesma ordem: papel, contrato, peças, quando cada peça encaixa, como medir e modos de falha. As cinco etapas são responsabilidades, não cinco chamadas de LLM em sequência.
+Cada etapa segue a mesma ordem: papel, contrato, peças, quando cada peça encaixa, como medir e modos de falha. As seis etapas são responsabilidades, não seis chamadas de LLM em sequência.
 
 # Mapa da arquitetura
 
@@ -222,17 +222,18 @@ Nova mensagem / resultado de ferramenta / intervenção humana
 
 Uma saudação simples pode exigir apenas Interpretar e uma resposta. Uma pergunta factual pode exigir Interpretar, Investigar e Resolver. Uma mensagem ambígua pode exigir Esclarecer e reiniciar o ciclo. Uma solicitação com risco, fora do escopo ou dependente de autoridade humana pode exigir Transferir.
 
-## As cinco capacidades
+## As seis etapas
 
-| Capacidade | Pergunta funcional | Papel predominante | Resultado esperado |
+| Etapa | Pergunta funcional | Papel predominante | Resultado esperado |
 | --- | --- | --- | --- |
+| **Entrada** | A mensagem está completa, com mídia convertida e contexto carregado? | Código; LLM só para transcrever áudio, ler imagem ou extrair documento | Envelope de contexto completo e rastreável |
 | **Interpretar** | O que a pessoa está comunicando, considerando linguagem, contexto e domínio? | LLM + contexto + validação de código | Representação estruturada e fundamentada da comunicação |
 | **Investigar** | Que fatos, regras, registros ou evidências precisamos consultar? | Código, conectores, retrieval e, quando necessário, LLM | Conjunto de evidências autorizadas, atuais e rastreáveis |
 | **Resolver** | O que deve ser feito para atender à necessidade, dentro das regras? | LLM + código + ferramentas | Solução fundamentada, resultado operacional ou proposta de ação |
 | **Esclarecer** | O que ainda falta ou está ambíguo, e qual pergunta resolve isso com menor esforço? | LLM + código + estado conversacional | Pergunta objetiva ou confirmação realmente necessária |
 | **Transferir** | Quando e como outra pessoa ou instância deve assumir o caso? | Política + máquina de estados + integração humana | Handoff explícito, contextualizado, rastreável e retomável |
 
-Essas capacidades são responsabilidades, não produtos de software. "Interpretar" não significa obrigatoriamente um único extrator; "Investigar" não significa obrigatoriamente RAG; "Transferir" não significa obrigatoriamente uma biblioteca de grafos.
+Essas etapas são responsabilidades, não produtos de software. "Interpretar" não significa obrigatoriamente um único extrator; "Investigar" não significa obrigatoriamente RAG; "Transferir" não significa obrigatoriamente uma biblioteca de grafos.
 
 ## Três fronteiras que não podem ser confundidas
 
@@ -244,8 +245,8 @@ O nome da biblioteca não substitui a decisão arquitetural.
 
 ## O que este framework é e não é
 
-É: um modelo funcional do atendimento em cinco capacidades; um catálogo de alternativas técnicas para cada uma; um método de seleção e composição baseado nos requisitos do cliente; um sistema de contratos e avaliação que permite trocar uma peça sem reconstruir o agente; uma estrutura para documentar decisões, evidências, riscos e resultados.
+É: um modelo funcional do atendimento em seis etapas; um catálogo de alternativas técnicas para cada uma; um método de seleção e composição baseado nos requisitos do cliente; um sistema de contratos e avaliação que permite trocar uma peça sem reconstruir o agente; uma estrutura para documentar decisões, evidências, riscos e resultados.
 
-Não é: uma sequência fixa de cinco chamadas a LLM; um prompt universal para copiar; uma exigência de usar RAG, agentes autônomos, multiagentes, LangChain ou LangGraph; uma arquitetura montada a partir de um fluxo de produção específico; uma promessa de taxa de acerto.
+Não é: uma sequência fixa de seis chamadas a LLM; um prompt universal para copiar; uma exigência de usar RAG, agentes autônomos, multiagentes, LangChain ou LangGraph; uma arquitetura montada a partir de um fluxo de produção específico; uma promessa de taxa de acerto.
 
 **Regra de evidência:** uma arquitetura entra no catálogo como alternativa possível, não como recomendação automática. A seleção final exige justificativa, protótipo proporcional ao risco e avaliação no domínio e nas conversas do cliente.

@@ -251,7 +251,7 @@ O agente só está pronto para produção quando as implementações passam nas 
 ## Checklist final de arquitetura
 
 - [ ] O objetivo e o resultado de negócio estão claros.
-- [ ] As cinco capacidades foram mapeadas para tarefas reais do atendimento.
+- [ ] As seis etapas foram mapeadas para tarefas reais do atendimento.
 - [ ] O extrator tem contrato, contexto, evidência, incerteza e avaliação definidos.
 - [ ] O tipo de fonte e o padrão de investigação foram escolhidos por requisito, não por moda.
 - [ ] Resolver separa síntese semântica, política, autorização e execução.

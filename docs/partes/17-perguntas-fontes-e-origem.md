@@ -189,6 +189,7 @@ Nenhum número de benchmark é promessa para um cliente. Cada um veio dos dados,
 | Estrutura por cinco etapas, catálogos I, INV, RES, ESC, TR, descoberta, arquivos do repositório | Framework v2.1 |
 | Procedimento do canvas e gate da Etapa 0 | Canvas — Template Mestre, com o quadro de peças móveis no lugar do [draw.io](http://draw.io) estático |
 | Níveis N1 a N3, teste de fronteira, alavancas, escada de Investigar, contexto por etapa, ciclo e estatística de evals, matriz e encaixes | Revisão de 11/11/2026 |
+| Entrada como etapa própria do turno (seis etapas), seção 3 do README reescrita com camada de decisão, camada de controle e tratamento de erros | Revisão de 08/12/2026 |
 | Protocolo do redator, protocolo de entrega, contrato de ação, eventos de estado, envelope de contexto, taxonomia de falhas | Biblioteca Técnica v1.9, seções 5.3, 5.4, 8, 13.1, 26 e 27, condensadas |
 | Conduta conversacional, política de menus, persona, exemplos de comportamento, ficha de versões | Biblioteca Técnica v1.9, seções 3, 4 e 16 |
 | Segurança e limites de confiança | Biblioteca Técnica v1.9, seção 29, quase integral |

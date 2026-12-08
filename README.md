@@ -25,7 +25,7 @@
 
 **Em português.** Um método para levar o problema de um cliente até um agente de IA no WhatsApp desenhado, testado e publicado, em que o modelo lê e redige e o código decide e executa. O documento completo, os quadros, os READMEs de bloco e a implementação de referência estão neste repositório; o conteúdo técnico começa no sumário abaixo.
 
-**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 04/12/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
+**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 08/12/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
 
 ---
 
@@ -72,47 +72,68 @@ O framework responde a cada uma das três faltas:
 
 ## 3. Como o agente funciona: as seis etapas do turno
 
-A cada mensagem, o agente percorre só as etapas que o turno precisa:
+A cada mensagem, o agente percorre as etapas necessárias para atender à solicitação. O fluxo não é uma esteira rígida: pode seguir para investigação, resolver diretamente, pedir esclarecimento, retornar à interpretação em uma nova mensagem ou transferir o atendimento.
+
+As seis etapas representam responsabilidades distintas, com contratos de entrada e saída definidos:
 
 ```mermaid
 flowchart LR
-  M([mensagem]) --> B[Entrada<br/>webhook, mídia, buffer, contexto]
-  B --> I[1 Interpretar<br/>LLM lê, código valida]
-  I --> D{{Decisão<br/>código: regras, estado, política}}
-  D -->|precisa de fato| V[2 Investigar<br/>SQL, API ou RAG]
-  V --> R[3 Resolver<br/>código executa, LLM redige]
-  D -->|sem consulta| R
-  D -->|falta dado| E[4 Esclarecer<br/>lacuna: código, pergunta: LLM]
-  D -->|risco, pedido ou fora do escopo| T[5 Transferir e fechar<br/>gatilho: código, resumo: LLM]
+  M([mensagem]) --> B[Entrada<br/>webhook, mídia, buffer e contexto]
+  B --> I[1 Interpretar<br/>LLM extrai, código valida]
+  I --> D{{Decisão<br/>código, estado e política}}
+  D -->|precisa consultar| V[2 Investigar<br/>SQL, API ou RAG]
+  D -->|pode resolver| R[3 Resolver<br/>código executa, LLM redige]
+  V -->|evidência suficiente| R
+  V -->|falta informação ou evidência| E[4 Esclarecer<br/>código identifica lacuna, LLM pergunta]
+  D -->|falta dado ou ambiguidade| E
+  D -->|pedido humano, risco ou fora do escopo| T[5 Transferir e fechar<br/>código aciona, LLM resume]
   E -->|nova mensagem| I
-  R --> F([Fechar<br/>resposta entregue, estado salvo])
+  R --> F([Saída<br/>resposta entregue, estado salvo])
+  T --> F
 ```
 
-| Etapa do turno | Pergunta que responde | Quem faz o quê | Entrega |
+| Etapa do turno | Responsabilidade | Quem faz o quê | Entrega |
 | --- | --- | --- | --- |
-| Entrada | A mensagem está completa e com contexto? | Código; o LLM só converte áudio e imagem em texto | Envelope de contexto |
-| 1 Interpretar | O que a pessoa está comunicando? | LLM lê, com citação literal; código valida | Interpretação estruturada |
-| 2 Investigar | Que fatos ou registros precisam ser consultados? | Código, conectores e recuperação | Evidência com fonte |
-| 3 Resolver | O que deve ser feito, dentro das regras? | Código executa; LLM redige só com fatos autorizados | Resposta ou ação confirmada |
-| 4 Esclarecer | O que falta, e qual é a pergunta de menor esforço? | Código acha a lacuna; LLM formula | Uma pergunta, registrada |
-| 5 Transferir e fechar | Quando outra pessoa assume, e como? | Política e máquina de estados; LLM resume | Handoff rastreável ou conversa fechada |
+| **Entrada** | Preparar a mensagem completa para interpretação | Código recebe e valida o webhook, deduplica, normaliza mídia, consolida mensagens no buffer, controla concorrência e carrega histórico, estado e pendências. Modelos podem transcrever áudio, ler imagens ou extrair documentos, sempre preservando a origem do conteúdo | Envelope de contexto completo e rastreável |
+| **1. Interpretar** | Compreender o que a pessoa está comunicando | LLM extrai intenção, atos, campos e evidências; código valida schema, trechos literais, catálogo e compatibilidade com o estado | Interpretação estruturada e validada |
+| **2. Investigar** | Localizar fatos necessários para responder | Código consulta SQL, APIs, fontes documentais ou mecanismos de recuperação. Evidências precisam manter fonte, referência e contexto | Evidências verificáveis |
+| **3. Resolver** | Executar a conduta permitida e preparar a resposta | Código aplica regras e executa ações autorizadas; LLM redige com base na orientação e nos fatos validados; verificadores conferem a saída | Resposta fundamentada ou ação confirmada |
+| **4. Esclarecer** | Fechar lacunas ou ambiguidades que impedem a resolução | Código identifica e registra a informação pendente; LLM formula a pergunta necessária. A resposta seguinte é interpretada em relação à pergunta aberta | Pergunta registrada e contexto preparado para a próxima interação |
+| **5. Transferir e fechar** | Encerrar a conversa ou entregar o atendimento a uma pessoa | Código aplica os gatilhos e as regras de estado; LLM prepara o resumo. O handoff reúne histórico relevante, evidências, ações e pendências | Conversa encerrada ou transferência rastreável |
 
-Entre o Interpretar e as demais etapas fica a **Decisão**, em código. Ela aplica uma ordem fixa de autoridade: evidência determinística, depois o estado da conversa, depois a interpretação do LLM com citação literal; na dúvida, esclarecer. Pedido de humano, tetos de consumo e a chave geral vêm antes de tudo.
+### A decisão não é uma sétima etapa
 
-Por baixo das etapas corre a **camada de controle**: estado por evento, registro do turno com replay, contexto por etapa, traces, evals, modelo reserva e tetos.
+Entre a interpretação e os caminhos seguintes existe uma **camada de decisão implementada em código**. Ela considera a interpretação validada, o estado da conversa, as evidências disponíveis e as regras do negócio para escolher a próxima conduta: investigar, resolver, esclarecer ou transferir.
 
-E a posição na conversa é do código, numa **máquina de estados**. O extrator é uma LLM: só traduz a fala do cliente para um formato que o código entende, e nunca decide onde a conversa está nem o que responder.
+A decisão também pode recusar um evento que não esteja previsto na tabela de transições. Assim, o LLM não determina sozinho a posição da conversa nem executa ações por conta própria.
 
-| Peça | Onde | O que evita |
-| --- | --- | --- |
-| Posição, pergunta aberta e schema do estado | Carregar Contexto (antes do extrator) | O agente não saber onde está; o extrator receber um formato aberto |
-| Caminho determinístico | Interpretar, antes do extrator | LLM para o previsível: sim/não a uma pergunta aberta, opção numerada, CPF, data, botão viram evento em código |
-| Tabela de transições | Decisão | Pular etapa ou mudar de assunto sozinho: evento fora da tabela é recusado e a posição não muda |
-| Tabela de respostas por intenção | Decisão | Resposta por aproximação: sem entrada na tabela, o agente diz que não sabe e transfere com o assunto no handoff |
-| Verificador de fatos | Resolver | Fato que não veio da entrada da tabela, repetição da mesma resposta, ação narrada sem confirmação |
-| Turno obsoleto e um escritor só | Saída | Responder a mensagem antiga, ou escrever depois que um atendente assumiu |
+### A camada de controle atravessa as seis etapas
 
-Detalhe: [`docs/partes/03-entrada.md`](docs/partes/03-entrada.md) a [`docs/partes/08-transferir-e-fechar.md`](docs/partes/08-transferir-e-fechar.md), [`docs/partes/09-fronteiras-maquina-de-estados-e-conduta.md`](docs/partes/09-fronteiras-maquina-de-estados-e-conduta.md) e [`docs/partes/13-camada-de-controle.md`](docs/partes/13-camada-de-controle.md).
+Por baixo do fluxo existe uma camada de controle responsável por manter consistência e rastreabilidade durante toda a execução:
+
+- **Estado conversacional:** posição, eventos aceitos, perguntas abertas e pendências.
+- **Registro do turno:** mensagem original, envelope de contexto, saídas do modelo, validações e conduta escolhida.
+- **Observabilidade:** traces por turno e por etapa, duração, custo, falhas e resultado.
+- **Replay:** possibilidade de reproduzir uma interação para localizar onde o comportamento saiu do esperado.
+- **Qualidade contínua:** gold set, avaliações por etapa e suíte de erros e regressão.
+- **Limites operacionais:** tetos de execução e consumo, tentativas controladas, modelo reserva avaliado e portão de promoção.
+
+Essa separação permite investigar não apenas o que o agente respondeu, mas em qual etapa e camada o comportamento foi produzido.
+
+### Como os erros são tratados
+
+Quando uma falha aparece, a correção começa pela investigação, não por uma alteração imediata no prompt:
+
+1. Capturar o turno e preservar os dados necessários para reproduzi-lo.
+2. Reexecutar a interação por replay e localizar a camada responsável.
+3. Registrar a falha como um caso reproduzível na suíte de erros.
+4. Corrigir a causa na camada em que ela surgiu.
+5. Executar a suíte completa e as avaliações de regressão.
+6. Liberar a melhoria somente quando os critérios de validação forem atendidos.
+
+**Regra central:** o LLM interpreta e redige; o código valida, decide e executa. Cada etapa tem uma responsabilidade definida, e cada saída relevante precisa atravessar as verificações previstas antes de seguir.
+
+Detalhe: [Entrada](docs/partes/03-entrada.md), [Interpretar](docs/partes/04-interpretar.md), [Investigar](docs/partes/05-investigar.md), [Resolver](docs/partes/06-resolver.md), [Esclarecer](docs/partes/07-esclarecer.md), [Transferir e fechar](docs/partes/08-transferir-e-fechar.md), [Fronteiras, máquina de estados e conduta](docs/partes/09-fronteiras-maquina-de-estados-e-conduta.md) e [Camada de controle](docs/partes/13-camada-de-controle.md).
 
 ## 4. Como um agente é construído: da Etapa 0 à produção
 

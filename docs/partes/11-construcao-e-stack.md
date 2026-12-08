@@ -2,7 +2,7 @@
 
 # Construção de agentes — o que a documentação oficial diz
 
-Esta seção amarra o framework aos guias oficiais de Anthropic, OpenAI e LangChain/LangGraph. Cada bloco diz a fonte e onde ele entra nas cinco etapas.
+Esta seção amarra o framework aos guias oficiais de Anthropic, OpenAI e LangChain/LangGraph. Cada bloco diz a fonte e onde ele entra nas seis etapas.
 
 ## Workflow ou agente
 
@@ -10,7 +10,7 @@ A Anthropic separa dois tipos de sistema: **workflows**, em que LLMs e ferrament
 
 A OpenAI dá três sinais de que um fluxo pede agente em vez de automação determinística: decisão complexa com julgamento e exceções; regras difíceis de manter; forte dependência de dados não estruturados. Sem esses sinais, uma solução determinística pode bastar ([A practical guide to building agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf)).
 
-No framework: as cinco etapas com decisão em código são um workflow. Agente entra como peça dentro de um nó (RES5, INV7), não como arquitetura inteira.
+No framework: as seis etapas com decisão em código são um workflow. Agente entra como peça dentro de um nó (RES5, INV7), não como arquitetura inteira.
 
 ## Padrões de composição
 
