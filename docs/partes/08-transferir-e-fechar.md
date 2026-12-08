@@ -1,6 +1,6 @@
 > Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
 
-# 5. Transferir e fechar — a máquina de decisão
+# 6. Transferir e fechar — a máquina de decisão
 
 Toda conversa termina em um de três estados, decididos por código: resolvida e fechada, transferida para humano, ou abandonada por tempo.
 

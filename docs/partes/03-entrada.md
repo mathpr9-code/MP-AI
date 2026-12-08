@@ -1,6 +1,6 @@
 > Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
 
-# Entrada — do webhook ao Interpretar
+# 1. Entrada — do webhook ao Interpretar
 
 Boa parte dos erros atribuídos ao extrator nasce antes dele: mensagem picada, áudio não transcrito, estado não carregado, última fala do agente ausente. A entrada é orquestrada por código e é igual para qualquer agente. O LLM entra aqui só para converter mídia em texto (transcrever áudio, descrever ou ler imagem) e não decide nada: o texto derivado segue marcado com a origem, como dado; o que muda por cliente são as peças de mídia e de buffer.
 

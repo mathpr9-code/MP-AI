@@ -198,7 +198,7 @@ O mesmo processo serve aos dois casos: quem começa sem histórico entra em C0; 
 | Alavanca | O que entrega ao modelo | Onde se constrói | Como se mede |
 | --- | --- | --- | --- |
 | 1. Contexto do turno | Onde a conversa está: pendência, estado, horário, termos do cliente | Carregar Contexto | Testes do envelope; suíte do extrator |
-| 2. Conhecimento (insumo) | O fato para responder: convênios, preços, procedimentos, agenda | 2 Investigar: base estruturada, API ou RAG | Mapa de cobertura; taxa de pergunta sem fonte |
+| 2. Conhecimento (insumo) | O fato para responder: convênios, preços, procedimentos, agenda | 3 Investigar: base estruturada, API ou RAG | Mapa de cobertura; taxa de pergunta sem fonte |
 | 3. Orientação por situação | O que fazer em cada caso, inclusive quando não sabe | Políticas, decisão em código, movimentos | Gold set de decisão |
 | 4. Exemplos | Como se fala aqui: falas aprovadas e trechos de boas conversas | Guia de voz, banco de falas, exemplos recuperados | Rubrica de naturalidade |
 | 5. Ciclo de avaliação | A correção do que saiu errado, na causa | Gold set, suíte de erros, diagnóstico por camada | Portão de promoção |

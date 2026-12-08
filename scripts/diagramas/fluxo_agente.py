@@ -90,7 +90,7 @@ b.text(lx + 12, 24, "Azul: bloco no n8n · Verde: n8n ou serviço próprio (ADR 
 Y1 = 120
 r1 = []
 r1.append(block(
-    COLS[0], Y1, "ENTRADA · n8n (Fluxo padrão)", "n8n",
+    COLS[0], Y1, "1 ENTRADA · n8n (Fluxo padrão)", "n8n",
     "evento da DeskRio → texto único do turno, com contexto", "webhook da DeskRio", "envelope de contexto (8 blocos)",
     [
         ("Webhook DeskRio (responde na hora)", "n"),
@@ -112,7 +112,7 @@ r1.append(block(
     "SEC-020 estado expirado (canal.yaml)\ntoda mensagem tem resposta, inclusive tipo não suportado",
 ))
 r1.append(block(
-    COLS[1], Y1, "1 INTERPRETAR", "srv",
+    COLS[1], Y1, "2 INTERPRETAR", "srv",
     "traduzir a mensagem atual para o vocabulário do código, sem julgar nem decidir", "envelope verificado (F3)", "evento proposto, verificado contra mensagem, catálogo e posição (F4)",
     [
         ("Caminho determinístico: sim/não, opção, CPF, data, botão → evento sem LLM", "cod"),
@@ -180,7 +180,7 @@ b.text(COLS[0] + W / 2 + 10, row1_end + 18, "conduta da Decisão", 12, "#0f172a"
 
 r2 = []
 r2.append(block(
-    COLS[0], Y2, "2 INVESTIGAR", "srv",
+    COLS[0], Y2, "3 INVESTIGAR", "srv",
     "buscar o fato que a conduta pede", "conduta que pede fato + estado", "evidência com fonte, data e autoridade",
     [
         ("Filtro de tenant vem do estado", "cod"),
@@ -194,7 +194,7 @@ r2.append(block(
     "SEC-006 nenhum dado de outro tenant\nSEC-005 documento recuperado não dá ordem\nA3 só o negócio do cliente",
 ))
 r2.append(block(
-    COLS[1], Y2, "3 RESOLVER", "srv",
+    COLS[1], Y2, "4 RESOLVER", "srv",
     "executar e compor a resposta a partir da orientação", "orientação da Decisão + evidência + persona", "texto aprovado e ação confirmada",
     [
         ("Executar a ação (ferramenta, idempotência)", "cod"),
@@ -208,7 +208,7 @@ r2.append(block(
     "SEC-008 ação narrada sem confirmação · SEC-009 segredo\nTUR-006 só fatos da entrada",
 ))
 r2.append(block(
-    COLS[2], Y2, "4 ESCLARECER", "srv",
+    COLS[2], Y2, "5 ESCLARECER", "srv",
     "fazer a pergunta mínima que destrava o turno", "conduta de lacuna + estado", "pergunta aberta registrada",
     [
         ("Achar a lacuna", "cod"),
@@ -220,7 +220,7 @@ r2.append(block(
     "SEC-001 a 003 o \"sim\" é lido contra esta pergunta\nSEC-011 confirmação antes de ação\nERR-0045 limite de esclarecimento",
 ))
 r2.append(block(
-    COLS[3], Y2, "5 TRANSFERIR E FECHAR", "srv",
+    COLS[3], Y2, "6 TRANSFERIR E FECHAR", "srv",
     "passar para uma pessoa ou encerrar a conversa", "gatilho de transferência ou fim", "conversa entregue à fila ou fechada",
     [
         ("Gatilho: pedido, risco, fonte insuficiente, teto", "cod"),

@@ -78,15 +78,15 @@ As seis etapas representam responsabilidades distintas, com contratos de entrada
 
 ```mermaid
 flowchart LR
-  M([mensagem]) --> B[Entrada<br/>webhook, mídia, buffer e contexto]
-  B --> I[1 Interpretar<br/>LLM extrai, código valida]
+  M([mensagem]) --> B[1 Entrada<br/>webhook, mídia, buffer e contexto]
+  B --> I[2 Interpretar<br/>LLM extrai, código valida]
   I --> D{{Decisão<br/>código, estado e política}}
-  D -->|precisa consultar| V[2 Investigar<br/>SQL, API ou RAG]
-  D -->|pode resolver| R[3 Resolver<br/>código executa, LLM redige]
+  D -->|precisa consultar| V[3 Investigar<br/>SQL, API ou RAG]
+  D -->|pode resolver| R[4 Resolver<br/>código executa, LLM redige]
   V -->|evidência suficiente| R
-  V -->|falta informação ou evidência| E[4 Esclarecer<br/>código identifica lacuna, LLM pergunta]
+  V -->|falta informação ou evidência| E[5 Esclarecer<br/>código identifica lacuna, LLM pergunta]
   D -->|falta dado ou ambiguidade| E
-  D -->|pedido humano, risco ou fora do escopo| T[5 Transferir e fechar<br/>código aciona, LLM resume]
+  D -->|pedido humano, risco ou fora do escopo| T[6 Transferir e fechar<br/>código aciona, LLM resume]
   E -->|nova mensagem| I
   R --> F([Saída<br/>resposta entregue, estado salvo])
   T --> F
@@ -94,12 +94,12 @@ flowchart LR
 
 | Etapa do turno | Responsabilidade | Quem faz o quê | Entrega |
 | --- | --- | --- | --- |
-| **Entrada** | Preparar a mensagem completa para interpretação | Código recebe e valida o webhook, deduplica, normaliza mídia, consolida mensagens no buffer, controla concorrência e carrega histórico, estado e pendências. Modelos podem transcrever áudio, ler imagens ou extrair documentos, sempre preservando a origem do conteúdo | Envelope de contexto completo e rastreável |
-| **1. Interpretar** | Compreender o que a pessoa está comunicando | LLM extrai intenção, atos, campos e evidências; código valida schema, trechos literais, catálogo e compatibilidade com o estado | Interpretação estruturada e validada |
-| **2. Investigar** | Localizar fatos necessários para responder | Código consulta SQL, APIs, fontes documentais ou mecanismos de recuperação. Evidências precisam manter fonte, referência e contexto | Evidências verificáveis |
-| **3. Resolver** | Executar a conduta permitida e preparar a resposta | Código aplica regras e executa ações autorizadas; LLM redige com base na orientação e nos fatos validados; verificadores conferem a saída | Resposta fundamentada ou ação confirmada |
-| **4. Esclarecer** | Fechar lacunas ou ambiguidades que impedem a resolução | Código identifica e registra a informação pendente; LLM formula a pergunta necessária. A resposta seguinte é interpretada em relação à pergunta aberta | Pergunta registrada e contexto preparado para a próxima interação |
-| **5. Transferir e fechar** | Encerrar a conversa ou entregar o atendimento a uma pessoa | Código aplica os gatilhos e as regras de estado; LLM prepara o resumo. O handoff reúne histórico relevante, evidências, ações e pendências | Conversa encerrada ou transferência rastreável |
+| **1. Entrada** | Preparar a mensagem completa para interpretação | Código recebe e valida o webhook, deduplica, normaliza mídia, consolida mensagens no buffer, controla concorrência e carrega histórico, estado e pendências. Modelos podem transcrever áudio, ler imagens ou extrair documentos, sempre preservando a origem do conteúdo | Envelope de contexto completo e rastreável |
+| **2. Interpretar** | Compreender o que a pessoa está comunicando | LLM extrai intenção, atos, campos e evidências; código valida schema, trechos literais, catálogo e compatibilidade com o estado | Interpretação estruturada e validada |
+| **3. Investigar** | Localizar fatos necessários para responder | Código consulta SQL, APIs, fontes documentais ou mecanismos de recuperação. Evidências precisam manter fonte, referência e contexto | Evidências verificáveis |
+| **4. Resolver** | Executar a conduta permitida e preparar a resposta | Código aplica regras e executa ações autorizadas; LLM redige com base na orientação e nos fatos validados; verificadores conferem a saída | Resposta fundamentada ou ação confirmada |
+| **5. Esclarecer** | Fechar lacunas ou ambiguidades que impedem a resolução | Código identifica e registra a informação pendente; LLM formula a pergunta necessária. A resposta seguinte é interpretada em relação à pergunta aberta | Pergunta registrada e contexto preparado para a próxima interação |
+| **6. Transferir e fechar** | Encerrar a conversa ou entregar o atendimento a uma pessoa | Código aplica os gatilhos e as regras de estado; LLM prepara o resumo. O handoff reúne histórico relevante, evidências, ações e pendências | Conversa encerrada ou transferência rastreável |
 
 ### A decisão não é uma sétima etapa
 
@@ -305,12 +305,12 @@ A escolha sai da classe de risco e fica em ADR. Detalhe: [`docs/partes/11-constr
 | Como usar, como funciona, ciclo de vida, mapa | [00](docs/partes/00-como-usar-e-como-funciona.md) |
 | Fundamentos e casos de uso | [01](docs/partes/01-fundamentos-e-casos-de-uso.md) |
 | Etapa 0 (descoberta, canal, canvas, fluxo, gate) | [02](docs/partes/02-etapa-0.md) |
-| Entrada | [03](docs/partes/03-entrada.md) |
-| 1 Interpretar | [04](docs/partes/04-interpretar.md) |
-| 2 Investigar | [05](docs/partes/05-investigar.md) |
-| 3 Resolver | [06](docs/partes/06-resolver.md) |
-| 4 Esclarecer | [07](docs/partes/07-esclarecer.md) |
-| 5 Transferir e fechar | [08](docs/partes/08-transferir-e-fechar.md) |
+| 1 Entrada | [03](docs/partes/03-entrada.md) |
+| 2 Interpretar | [04](docs/partes/04-interpretar.md) |
+| 3 Investigar | [05](docs/partes/05-investigar.md) |
+| 4 Resolver | [06](docs/partes/06-resolver.md) |
+| 5 Esclarecer | [07](docs/partes/07-esclarecer.md) |
+| 6 Transferir e fechar | [08](docs/partes/08-transferir-e-fechar.md) |
 | Fronteiras de verificação, máquina de estados, conduta e persona | [09](docs/partes/09-fronteiras-maquina-de-estados-e-conduta.md) |
 | Construção conversacional | [10](docs/partes/10-construcao-conversacional.md) |
 | Construção de agentes e stack | [11](docs/partes/11-construcao-e-stack.md) |
@@ -397,7 +397,7 @@ Algumas sequências numeradas convivem no framework e não se confundem:
 
 | Termo | O que é | Quantos |
 | --- | --- | --- |
-| **Etapas do turno** | O que o agente faz a cada mensagem: Entrada, 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar | seis |
+| **Etapas do turno** | O que o agente faz a cada mensagem: 1 Entrada, 2 Interpretar, 3 Investigar, 4 Resolver, 5 Esclarecer, 6 Transferir e fechar | seis |
 | **Etapa 0** | A etapa de projeto que vem antes de qualquer código, com os passos 0.1 a 0.11 e o gate | uma |
 | **Ordem de construção** | Entender, definir, desenhar, validar o desenho, implementar, testar e evoluir; os quatro primeiros são a Etapa 0 | seis passos |
 | **Fases do ciclo de vida** | Fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitorar, otimizar; as cinco primeiras acontecem na Etapa 0 | nove |

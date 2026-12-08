@@ -16,9 +16,9 @@ Todo agente roda o mesmo laço de quatro tempos. No framework, cada tempo tem um
 
 | Tempo | O que acontece | Onde fica no framework |
 | --- | --- | --- |
-| Perceber | Receber a mensagem e entender o que ela quer dizer | Entrada e 1 Interpretar |
+| Perceber | Receber a mensagem e entender o que ela quer dizer | Entrada e 2 Interpretar |
 | Decidir | Escolher a próxima conduta | Máquina de decisão em código |
-| Agir | Consultar, executar, perguntar ou transferir | 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir |
+| Agir | Consultar, executar, perguntar ou transferir | 3 Investigar, 4 Resolver, 5 Esclarecer, 6 Transferir |
 | Observar | Registrar o resultado e atualizar o estado | Estado por evento e tracing |
 
 ## Agente, chatbot e workflow

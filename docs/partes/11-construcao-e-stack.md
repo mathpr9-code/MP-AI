@@ -537,9 +537,9 @@ A divisão vem do NeMo Guardrails: entrada, recuperação, diálogo, execução 
 | Camada | Etapa no framework | O que checa | Determinístico | Por modelo |
 | --- | --- | --- | --- | --- |
 | Entrada | Entrada, antes do extrator | Dado pessoal, injeção e jailbreak, tamanho, idioma, assunto fora do escopo | Regex, listas, limite de tamanho, Presidio | Classificador de injeção (Prompt Shields), self check |
-| Recuperação | 2 Investigar | Fonte autorizada, validade, tenant, instrução escondida em documento | Filtro por tenant e por fonte, data de validade | Detecção de injeção indireta |
+| Recuperação | 3 Investigar | Fonte autorizada, validade, tenant, instrução escondida em documento | Filtro por tenant e por fonte, data de validade | Detecção de injeção indireta |
 | Diálogo | Máquina de decisão | A conduta é permitida neste estado? | Função de decisão em código | — |
-| Execução | 3 Resolver | Argumentos, permissão, valor máximo, confirmação | Validação de schema e de política | — |
+| Execução | 4 Resolver | Argumentos, permissão, valor máximo, confirmação | Validação de schema e de política | — |
 | Saída | Verificador do redator | Fato sem fonte, promessa proibida, dado pessoal, tom, formato | Regras e regex | Groundedness, juiz LLM |
 
 Regras:

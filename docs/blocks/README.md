@@ -4,12 +4,12 @@ Um README por bloco do [fluxo do agente](../architecture/diagrams/fluxo-agente.e
 
 | Bloco | README |
 | --- | --- |
-| Entrada | [entrada.md](entrada.md) |
-| 1 Interpretar | [interpretar.md](interpretar.md) |
+| 1 Entrada | [entrada.md](entrada.md) |
+| 2 Interpretar | [interpretar.md](interpretar.md) |
 | Decisão | [decisao.md](decisao.md) |
-| 2 Investigar | [investigar.md](investigar.md) |
-| 3 Resolver | [resolver.md](resolver.md) |
-| 4 Esclarecer | [esclarecer.md](esclarecer.md) |
-| 5 Transferir e fechar | [transferir.md](transferir.md) |
+| 3 Investigar | [investigar.md](investigar.md) |
+| 4 Resolver | [resolver.md](resolver.md) |
+| 5 Esclarecer | [esclarecer.md](esclarecer.md) |
+| 6 Transferir e fechar | [transferir.md](transferir.md) |
 | Saída | [saida.md](saida.md) |
 | Falha | [falha.md](falha.md) |

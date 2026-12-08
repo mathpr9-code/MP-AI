@@ -126,7 +126,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 
 ## Matriz fase × etapa
 
-| Fase | Entrada | 1 Interpretar | 2 Investigar | 3 Resolver | 4 Esclarecer | 5 Transferir |
+| Fase | 1 Entrada | 2 Interpretar | 3 Investigar | 4 Resolver | 5 Esclarecer | 6 Transferir |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. Fundamentos | Reativo (mensagem) ou proativo (agenda, evento) | O LLM lê; o código decide (N1 é o padrão) | Busca fixa (N1) ou busca autônoma (N2 a N3) | Ação disparada por código ou ferramenta escolhida pelo LLM em lista fechada | Pergunta mínima, nunca planejamento aberto | A autonomia acaba onde começa o risco |
 | 2. Casos de uso | Canal, volume e horário do caso | Intenções e campos do domínio | Fontes de fato do caso | Ações que geram o valor do caso | Lacunas típicas do caso | Casos de tolerância zero |
@@ -145,7 +145,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
 | B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, travas T1 a T5, medição e calibração das faixas, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
-| D. As seis etapas | Entrada, 1 Interpretar, 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir e fechar; Fronteiras de verificação (F1 a F10); Decisão por sinais (três faixas); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
+| D. As seis etapas | 1 Entrada, 2 Interpretar, 3 Investigar, 4 Resolver, 5 Esclarecer, 6 Transferir e fechar; Fronteiras de verificação (F1 a F10); Decisão por sinais (três faixas); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
 | F. Construção de agentes | Workflow ou agente, padrões, multiagente, modelos por etapa, runtime e framework, LangGraph, ferramentas, instruções, guardrails; Stack — fichas (frameworks, vetores, memória, ações, guardrails, testes) | O que a documentação oficial diz e onde entra |
 | G. Onde o agente roda | n8n, serviço próprio, componentes, caminho de saída do n8n; Deploy (DigitalOcean, Azure, rollout, go-live) | A decisão que condiciona buffer, estado, fila e deploy |
@@ -179,14 +179,14 @@ O LLM lê e redige; o código decide e executa.
 
 ```mermaid
 flowchart LR
-  M([mensagem]) --> B[Entrada<br/>webhook, midia, buffer, contexto]
-  B --> I[1 Interpretar<br/>LLM le, codigo valida]
+  M([mensagem]) --> B[1 Entrada<br/>webhook, midia, buffer, contexto]
+  B --> I[2 Interpretar<br/>LLM le, codigo valida]
   I --> D{{Decisao<br/>codigo: regras, estado, politica}}
-  D -->|precisa de fato| V[2 Investigar<br/>SQL, API ou RAG]
-  V --> R[3 Resolver<br/>codigo executa, LLM redige]
+  D -->|precisa de fato| V[3 Investigar<br/>SQL, API ou RAG]
+  V --> R[4 Resolver<br/>codigo executa, LLM redige]
   D -->|sem consulta| R
-  D -->|falta dado| E[4 Esclarecer<br/>lacuna: codigo, pergunta: LLM]
-  D -->|risco ou fora do escopo| T[5 Transferir<br/>gatilho: codigo, resumo: LLM]
+  D -->|falta dado| E[5 Esclarecer<br/>lacuna: codigo, pergunta: LLM]
+  D -->|risco ou fora do escopo| T[6 Transferir<br/>gatilho: codigo, resumo: LLM]
   E -->|nova mensagem| I
   R --> F([Fechar<br/>resposta entregue, estado salvo])
 ```
@@ -225,7 +225,7 @@ Uma saudação simples pode exigir apenas Interpretar e uma resposta. Uma pergun
 
 | Etapa | Pergunta funcional | Papel predominante | Resultado esperado |
 | --- | --- | --- | --- |
-| **Entrada** | A mensagem está completa, com mídia convertida e contexto carregado? | Código; LLM só para transcrever áudio, ler imagem ou extrair documento | Envelope de contexto completo e rastreável |
+| **1. Entrada** | A mensagem está completa, com mídia convertida e contexto carregado? | Código; LLM só para transcrever áudio, ler imagem ou extrair documento | Envelope de contexto completo e rastreável |
 | **Interpretar** | O que a pessoa está comunicando, considerando linguagem, contexto e domínio? | LLM + contexto + validação de código | Representação estruturada e fundamentada da comunicação |
 | **Investigar** | Que fatos, regras, registros ou evidências precisamos consultar? | Código, conectores, retrieval e, quando necessário, LLM | Conjunto de evidências autorizadas, atuais e rastreáveis |
 | **Resolver** | O que deve ser feito para atender à necessidade, dentro das regras? | LLM + código + ferramentas | Solução fundamentada, resultado operacional ou proposta de ação |
@@ -266,9 +266,9 @@ Todo agente roda o mesmo laço de quatro tempos. No framework, cada tempo tem um
 
 | Tempo | O que acontece | Onde fica no framework |
 | --- | --- | --- |
-| Perceber | Receber a mensagem e entender o que ela quer dizer | Entrada e 1 Interpretar |
+| Perceber | Receber a mensagem e entender o que ela quer dizer | Entrada e 2 Interpretar |
 | Decidir | Escolher a próxima conduta | Máquina de decisão em código |
-| Agir | Consultar, executar, perguntar ou transferir | 2 Investigar, 3 Resolver, 4 Esclarecer, 5 Transferir |
+| Agir | Consultar, executar, perguntar ou transferir | 3 Investigar, 4 Resolver, 5 Esclarecer, 6 Transferir |
 | Observar | Registrar o resultado e atualizar o estado | Estado por evento e tracing |
 
 ## Agente, chatbot e workflow
@@ -820,8 +820,8 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 ```txt
 Desenhe a arquitetura deste agente no quadro do framework.
 
-O quadro tem seis colunas fixas, nesta ordem: 0 Entrada, 1 Interpretar, 2 Investigar,
-3 Resolver, 4 Esclarecer, 5 Transferir. Em cima, a faixa do cliente e do canal e a Decisão
+O quadro tem seis colunas fixas, nesta ordem: 1 Entrada, 2 Interpretar, 3 Investigar,
+4 Resolver, 5 Esclarecer, 6 Transferir. Em cima, a faixa do cliente e do canal e a Decisão
 em código. Embaixo, as faixas: Core e persona, Canal e regras, Classe de risco, Segredos e
 dados, Controle, Modelos por papel, Onde roda, Gate. Não invente colunas.
 
@@ -1322,7 +1322,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] `CLAUDE.md` com a regra de commits: `git log` mostra o Matheus como único autor de todo commit, sem linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
 
-# Entrada — do webhook ao Interpretar
+# 1. Entrada — do webhook ao Interpretar
 
 Boa parte dos erros atribuídos ao extrator nasce antes dele: mensagem picada, áudio não transcrito, estado não carregado, última fala do agente ausente. A entrada é orquestrada por código e é igual para qualquer agente. O LLM entra aqui só para converter mídia em texto (transcrever áudio, descrever ou ler imagem) e não decide nada: o texto derivado segue marcado com a origem, como dado; o que muda por cliente são as peças de mídia e de buffer.
 
@@ -1500,7 +1500,7 @@ O controle da conversa não depende de o extrator ter rodado bem. Enquanto o tur
 
 Regras: o registro só recebe acréscimos, nunca edição; quem escreve é o código, nunca o modelo; ele alimenta o trace do Langfuse e a suíte de erros. Com ele dá para fazer o **replay do turno**: rodar de novo o extrator com o mesmo envelope, quantas vezes for preciso, para saber se o erro é estável ou aleatório.
 
-# 1. Interpretar — o extrator
+# 2. Interpretar — o extrator
 
 O extrator deve ter o máximo de inteligência para ler e zero autoridade para decidir. O dilema "node burro ou node inteligente" mistura dois eixos.
 
@@ -1827,7 +1827,7 @@ Regras:
 - Erro corrigido na camada errada volta. Prompt de extrator não conserta contexto ausente.
 - **Causa antes de correção.** Nenhuma correção entra sem a camada e a causa registradas. Remendo é proibido: frase de exceção no prompt para um caso específico, IF solto no fluxo, regra duplicada. A correção válida muda o contrato, o dado, a regra ou o exemplo da camada onde o erro nasceu, e vem com o caso na suíte de erros. Se a causa mostra falha de desenho, o canvas e o contrato da etapa são atualizados antes do código.
 
-# 2. Investigar — código mais recuperação
+# 3. Investigar — código mais recuperação
 
 Investigar é mais amplo que RAG. A escolha começa pela pergunta "onde mora o fato?" e só chega em RAG quando o fato mora em texto grande demais para caber no contexto.
 
@@ -2008,7 +2008,7 @@ RAG não é uma escala de maturidade: GraphRAG não é "melhor que" híbrido, Ag
 | Uso da evidência | Resolver realmente utilizou a evidência recuperada? |
 | Custo e latência | Qual o custo por consulta e por tarefa concluída? |
 
-# 3. Resolver — código decide, LLM redige
+# 4. Resolver — código decide, LLM redige
 
 Resolver são quatro passos com donos diferentes.
 
@@ -2118,7 +2118,7 @@ Nunca narrar como concluída uma ação que apenas foi proposta, solicitada ou i
 - Redação: aderência ao ato, taxa de retry e de escape
 - Portão próprio: nenhuma ação narrada como feita sem confirmação da fonte
 
-# 4. Esclarecer — a pergunta mínima
+# 5. Esclarecer — a pergunta mínima
 
 Quem decide que falta algo é o código; o LLM só formula a pergunta.
 
@@ -2183,7 +2183,7 @@ A decisão de perguntar considera a consequência de seguir com uma suposição,
 - Sucesso da tarefa após a pergunta
 - Esforço do usuário e qualidade da continuidade
 
-# 5. Transferir e fechar — a máquina de decisão
+# 6. Transferir e fechar — a máquina de decisão
 
 Toda conversa termina em um de três estados, decididos por código: resolvida e fechada, transferida para humano, ou abandonada por tempo.
 
@@ -2326,7 +2326,7 @@ Três regras cruzam a tabela:
 
 ## Onde cada fronteira está no documento
 
-F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "1 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "2 Investigar"; F7 e F8 em "3 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
+F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "2 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "3 Investigar"; F7 e F8 em "4 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
 
 # Decisão por sinais — a mesma leitura e os mesmos sinais dão sempre a mesma decisão
 
@@ -2826,7 +2826,7 @@ O mesmo processo serve aos dois casos: quem começa sem histórico entra em C0; 
 | Alavanca | O que entrega ao modelo | Onde se constrói | Como se mede |
 | --- | --- | --- | --- |
 | 1. Contexto do turno | Onde a conversa está: pendência, estado, horário, termos do cliente | Carregar Contexto | Testes do envelope; suíte do extrator |
-| 2. Conhecimento (insumo) | O fato para responder: convênios, preços, procedimentos, agenda | 2 Investigar: base estruturada, API ou RAG | Mapa de cobertura; taxa de pergunta sem fonte |
+| 2. Conhecimento (insumo) | O fato para responder: convênios, preços, procedimentos, agenda | 3 Investigar: base estruturada, API ou RAG | Mapa de cobertura; taxa de pergunta sem fonte |
 | 3. Orientação por situação | O que fazer em cada caso, inclusive quando não sabe | Políticas, decisão em código, movimentos | Gold set de decisão |
 | 4. Exemplos | Como se fala aqui: falas aprovadas e trechos de boas conversas | Guia de voz, banco de falas, exemplos recuperados | Rubrica de naturalidade |
 | 5. Ciclo de avaliação | A correção do que saiu errado, na causa | Gold set, suíte de erros, diagnóstico por camada | Portão de promoção |
@@ -3451,9 +3451,9 @@ A divisão vem do NeMo Guardrails: entrada, recuperação, diálogo, execução 
 | Camada | Etapa no framework | O que checa | Determinístico | Por modelo |
 | --- | --- | --- | --- | --- |
 | Entrada | Entrada, antes do extrator | Dado pessoal, injeção e jailbreak, tamanho, idioma, assunto fora do escopo | Regex, listas, limite de tamanho, Presidio | Classificador de injeção (Prompt Shields), self check |
-| Recuperação | 2 Investigar | Fonte autorizada, validade, tenant, instrução escondida em documento | Filtro por tenant e por fonte, data de validade | Detecção de injeção indireta |
+| Recuperação | 3 Investigar | Fonte autorizada, validade, tenant, instrução escondida em documento | Filtro por tenant e por fonte, data de validade | Detecção de injeção indireta |
 | Diálogo | Máquina de decisão | A conduta é permitida neste estado? | Função de decisão em código | — |
-| Execução | 3 Resolver | Argumentos, permissão, valor máximo, confirmação | Validação de schema e de política | — |
+| Execução | 4 Resolver | Argumentos, permissão, valor máximo, confirmação | Validação de schema e de política | — |
 | Saída | Verificador do redator | Fato sem fonte, promessa proibida, dado pessoal, tom, formato | Regras e regex | Groundedness, juiz LLM |
 
 Regras:

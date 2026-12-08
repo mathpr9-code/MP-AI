@@ -1,6 +1,6 @@
 > Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
 
-# 1. Interpretar — o extrator
+# 2. Interpretar — o extrator
 
 O extrator deve ter o máximo de inteligência para ler e zero autoridade para decidir. O dilema "node burro ou node inteligente" mistura dois eixos.
 

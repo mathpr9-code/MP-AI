@@ -1,4 +1,4 @@
-# Bloco: 1 Interpretar
+# Bloco: 2 Interpretar
 
 > Template do framework MP-AI. Copie para `docs/blocks/` do projeto e ajuste ao cliente. O post-it do bloco está em [`fluxo-agente.excalidraw.json`](../architecture/diagrams/fluxo-agente.excalidraw.json).
 

@@ -75,7 +75,7 @@ class Correction:
 
 @dataclass
 class Interpretation:
-    """Saída da etapa 1. Interpretar (extrator, nível N2).
+    """Saída da etapa 2. Interpretar (extrator, nível N2).
 
     Inteligência máxima para ler, zero autoridade para decidir: de propósito,
     não existe campo de "próximo passo" ou "transferir" aqui.
@@ -103,10 +103,10 @@ class ConversationState:
 Conduct = Literal[
     "answer",          # responder / seguir o fluxo
     "ask_what_else",   # cliente quer continuar
-    "clarify",         # 4. Esclarecer: fazer a pergunta mínima
+    "clarify",         # 5. Esclarecer: fazer a pergunta mínima
     "confirm",         # ESC4: confirmar antes de ação com consequência
-    "execute",         # 3. Resolver: executar uma ação aprovada
-    "transfer",        # 5. Transferir: passar para um humano
+    "execute",         # 4. Resolver: executar uma ação aprovada
+    "transfer",        # 6. Transferir: passar para um humano
     "close",           # encerrar a conversa
     "none",            # só recebimento, nada a fazer
 ]

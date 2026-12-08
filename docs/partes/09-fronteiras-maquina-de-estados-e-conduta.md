@@ -46,7 +46,7 @@ Três regras cruzam a tabela:
 
 ## Onde cada fronteira está no documento
 
-F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "1 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "2 Investigar"; F7 e F8 em "3 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
+F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "2 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "3 Investigar"; F7 e F8 em "4 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
 
 # Decisão por sinais — a mesma leitura e os mesmos sinais dão sempre a mesma decisão
 

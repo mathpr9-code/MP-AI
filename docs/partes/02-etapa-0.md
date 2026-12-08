@@ -374,8 +374,8 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 ```txt
 Desenhe a arquitetura deste agente no quadro do framework.
 
-O quadro tem seis colunas fixas, nesta ordem: 0 Entrada, 1 Interpretar, 2 Investigar,
-3 Resolver, 4 Esclarecer, 5 Transferir. Em cima, a faixa do cliente e do canal e a Decisão
+O quadro tem seis colunas fixas, nesta ordem: 1 Entrada, 2 Interpretar, 3 Investigar,
+4 Resolver, 5 Esclarecer, 6 Transferir. Em cima, a faixa do cliente e do canal e a Decisão
 em código. Embaixo, as faixas: Core e persona, Canal e regras, Classe de risco, Segredos e
 dados, Controle, Modelos por papel, Onde roda, Gate. Não invente colunas.
 

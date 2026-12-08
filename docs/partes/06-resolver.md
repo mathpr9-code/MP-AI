@@ -1,6 +1,6 @@
 > Parte do [framework MP-AI](../../README.md). Gerada de [`docs/FRAMEWORK.md`](../FRAMEWORK.md), o documento único: edite lá, não aqui.
 
-# 3. Resolver — código decide, LLM redige
+# 4. Resolver — código decide, LLM redige
 
 Resolver são quatro passos com donos diferentes.
 
