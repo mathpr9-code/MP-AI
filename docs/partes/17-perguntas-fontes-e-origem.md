@@ -27,6 +27,14 @@
 
 # Fontes
 
+Abertas na revisão de 09/12/2026 (temperatura e requisição nos modelos atuais, saída codificada para o destino), consultadas em 09/12/2026:
+
+- [Claude Haiku 5.5 migration guide](https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide), Anthropic — omitir `temperature`, `top_p` e `top_k` e guiar pelo prompt; valor fora do padrão, `top_k` ou os dois juntos dão 400; prefill dá 400; `tool_choice` automático para o modelo pensar antes da ferramenta
+- [Claude Sonnet 5.5 migration guide](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide), Anthropic — cinco configurações que dão 400: orçamento de thinking, parâmetros de amostragem, prefill, ferramenta forçada e thinking desligado
+- [Gemini 3 developer guide](https://ai.google.dev/gemini-api/docs/gemini-3) e [Gemini 3 prompting guide](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/start/gemini-3-prompting-guide), Google — temperatura no padrão 1,0; abaixo disso, loop ou queda de desempenho no raciocínio; `thinking_level` padrão `high`
+- [Model migration: Claude Sonnet 5](https://openrouter.ai/docs/cookbook/evaluate-and-optimize/model-migrations/sonnet-5.md), OpenRouter — `temperature`, `top_p` e `top_k` deixam de ser suportados e são ignorados
+- [LLM05:2025 Improper Output Handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/), OWASP — codificação da saída conforme o destino (HTML, SQL) e consulta parametrizada; hoje LLM10:2026
+
 Abertas na revisão de 04/12/2026 (decisão por sinais, travas, stack Python):
 
 - [Non-Determinism of "Deterministic" LLM Settings](https://arxiv.org/abs/2408.04667), Atil et al., 2024 — variação de saída em dez execuções idênticas com temperatura zero; métricas de acordo TARa@N e TARr@N; a instabilidade vem do servidor compartilhado

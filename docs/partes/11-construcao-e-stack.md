@@ -181,7 +181,7 @@ Um modelo só entra como candidato no canvas depois de ter uma skill na [página
 | Skill Gemini 3.8 Flash | Faixa intermediária do Google; regras da família 3.x | Nova, 12/11/2026 |
 | Skill Gemini 3.6 Flash | Faixa intermediária do Google; redator e extrator N2 | Nova, 12/11/2026 |
 | Skill Gemini 3.5 Flash-Lite | Faixa barata do Google; classificador, extrator N1, verificador | Nova, 12/11/2026 |
-| Skill Haiku 4.5 | Família Claude 4.5, XML, prefilled descontinuado | Histórica; prompts migram sem mudança para 5.5 |
+| Skill Haiku 4.5 | Família Claude 4.5, XML, prefilled descontinuado | Histórica; os prompts migram para 5.5, as requisições não: saem `temperature`, `top_p`, `top_k` e o prefill (erro 400), e ferramenta forçada desliga o pensamento |
 | Skill Haiku 5.5 | Effort, JSON com ferramentas, injeção, recusas | Nova, 12/11/2026; candidato a extrator e verificador |
 | Skill Claude Sonnet 5.5 | Juiz com JSON, between\_tools, recusas | Nova, 12/11/2026; teto: juiz da suíte, fora do turno |
 | Skill Qwen3.8 Flash | Região e escopo, raciocínio desligado, structured output, cache | Nova, 12/11/2026 |

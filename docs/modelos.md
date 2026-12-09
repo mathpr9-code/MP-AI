@@ -88,8 +88,8 @@ Restrições de cada modelo no formato Chat Completions (n8n e OpenRouter):
 | GPT 6 Luna | só com effort `none` | json_schema strict | 3 a 5 de cada 100 chamadas no `none` trazem uma mensagem a mais junto do JSON; ler o primeiro JSON válido |
 | GPT 6.1 Terra | **não**; só Responses API (o OpenRouter diz que aceita: testar) | json_schema strict | nó com ferramenta copiado do Luna quebra |
 | GPT 6.1 Sol | não; só Responses | json_schema strict | — |
-| Haiku 5.5 | sim | json_schema | com pensamento desligado, pode pular ferramenta necessária; texto do usuário dentro de `tool_result` pode ser ignorado |
-| Sonnet 5.5 | sim, mas forçar ferramenta dá erro | json_schema | JSON com raciocínio em `low` e `medium` às vezes sai sem pensar; `max_tokens` com JSON válido é falha |
+| Haiku 5.5 | sim | json_schema | com pensamento desligado, pode pular ferramenta necessária; texto do usuário dentro de `tool_result` pode ser ignorado; `temperature`, `top_p`, `top_k` fora do padrão e prefill dão 400 (pela OpenRouter, a temperatura pode ser ignorada sem aviso) |
+| Sonnet 5.5 | sim, mas forçar ferramenta dá erro | json_schema | JSON com raciocínio em `low` e `medium` às vezes sai sem pensar; `max_tokens` com JSON válido é falha; parâmetros de amostragem e prefill dão 400 |
 | Qwen3.8 Flash | sim | json_schema (doc do modelo) | doc geral diz que modo de raciocínio não suporta JSON; desligar o raciocínio |
 | Gemini 3.x | sim | schema | a resposta de cada função precisa devolver o mesmo `id` e `name` da chamada; enviar `thinking_level` e `thinking_budget` juntos dá erro; sampling e prefill descontinuados (prefill já dá 400) |
 | Grok 4.3 | sim | json_schema | prompt a partir de 200K dobra o preço do pedido inteiro |

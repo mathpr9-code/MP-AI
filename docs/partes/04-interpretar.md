@@ -144,7 +144,7 @@ O extrator não faz:
 - Identificar quem falou: autor e canal são metadados, do código.
 - Tratar score de confiança como autorização.
 
-Para o extrator, temperatura baixa, schema fechado da posição e uma tarefa por chamada. Temperatura baixa reduz variação de forma; não torna o modelo determinístico, e nenhuma garantia depende dela (ver "Decisão por sinais"). Ele não é a IA generativa do agente; essa é o redator.
+Para o extrator, schema fechado da posição, esforço de pensamento fixo por chamada e uma tarefa por chamada. Temperatura não se configura: os modelos atuais recusam o parâmetro (Claude 5.x) ou pedem o padrão (Gemini 3.x), e nenhuma garantia depende dela (ver "Decisão por sinais" e o parágrafo "Temperatura" na calibração). Ele não é a IA generativa do agente; essa é o redator.
 
 ## O contexto que o extrator precisa receber
 

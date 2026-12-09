@@ -8,7 +8,7 @@ Este é o princípio de engenharia que sustenta o framework inteiro, e por isso 
 
 Cada afirmação abaixo tem fonte na seção Fontes.
 
-1. **A saída do modelo é entrada não confiável para o resto do sistema.** O OWASP Top 10 para aplicações com LLM (edição 2026) trata a saída não validada que chega a outro componente como risco próprio (LLM10:2026, *Improper Output Handling*) e o modelo com poder de agir sem supervisão como o risco que mais subiu (LLM03:2026, *Excessive Agency*). A orientação é a de qualquer sistema: validar antes de usar, e manter a autorização nos sistemas de destino, nunca no modelo.
+1. **A saída do modelo é entrada não confiável para o resto do sistema.** O OWASP Top 10 para aplicações com LLM (edição 2026) trata a saída não validada que chega a outro componente como risco próprio (LLM10:2026, *Improper Output Handling*) e o modelo com poder de agir sem supervisão como o risco que mais subiu (LLM03:2026, *Excessive Agency*). A orientação é a de qualquer sistema: validar antes de usar, e manter a autorização nos sistemas de destino, nunca no modelo. Validar o conteúdo não basta quando a saída vai para outro formato: ela é codificada para o destino (escape de HTML numa página ou num relatório, consulta parametrizada num banco, Markdown sem HTML cru), porque texto vindo do modelo ou do cliente pode carregar código.
 2. **Formato válido não é conteúdo correto.** Saída estruturada com schema garante a forma do JSON; a própria documentação dos provedores diz que a resposta pode obedecer ao schema e ainda assim trazer valor errado, e que as regras de negócio que o schema não expressa precisam ser validadas no código. O JSON do extrator é a forma; o catálogo, a evidência literal e a tabela de transições são a verificação.
 3. **O mesmo pedido pode dar respostas diferentes.** A inferência de modelos em produção não é determinística nem com temperatura zero: a saída varia com a carga do servidor, porque os kernels não são invariantes ao tamanho do lote. A garantia não pode vir do prompt; vem da verificação da saída a cada chamada.
 4. **Quanto mais atribuições por chamada, mais erro.** A precisão de seguir instruções cai à medida que elas se acumulam na mesma chamada, mais cedo nos modelos pequenos (IFScale, NeurIPS 2025). Por isso o extrator recebe uma tarefa só, com o schema da posição, e nada mais: nem decidir, nem julgar, nem planejar.
@@ -18,7 +18,7 @@ Cada afirmação abaixo tem fonte na seção Fontes.
 
 Daí os dois corolários que o framework aplica em toda etapa:
 
-- **O extrator é um tradutor.** Converte língua humana no vocabulário que o código entende (atos, campos, evento proposto), com evidência literal. Não julga, não decide, não planeja. Quanto menos atribuições, menos erro. Ele não é IA generativa no sentido do redator: temperatura baixa, schema fechado, uma tarefa.
+- **O extrator é um tradutor.** Converte língua humana no vocabulário que o código entende (atos, campos, evento proposto), com evidência literal. Não julga, não decide, não planeja. Quanto menos atribuições, menos erro. Ele não é IA generativa no sentido do redator: schema fechado, esforço de pensamento fixo, uma tarefa.
 - **Verificação é código.** Um modelo verificando outro modelo não é portão: é medida, em amostra, para calibrar (ver "Gold set" e "Medir antes de escolher"). O que decide se a saída segue é uma função determinística, testada pela suíte de erros.
 
 ## As fronteiras
@@ -97,7 +97,7 @@ O embedding é fraco em negação, mensagem curta, erro de digitação e fora de
 3. **Robustez de julgamento.** Sem modelo, com as notas gravadas: zero alteração nos campos decididos por sinais entre duas execuções (replay determinístico).
 4. **Repetir** a cada troca de modelo, de prompt, de embedding ou reranker, e a cada mudança grande na base.
 
-**Temperatura.** O extrator roda com temperatura baixa para reduzir variação de forma, não porque isso o torne determinístico: a estabilidade vem das faixas, do parser e do catálogo. Nenhuma garantia do framework depende de temperatura.
+**Temperatura.** Não é parâmetro do extrator nem de nenhum papel. Na família Claude 5.x, `temperature`, `top_p` e `top_k` saem da requisição: valor fora do padrão dá erro 400, e o comportamento é guiado pelo prompt. Na família Gemini 3.x, a temperatura fica no padrão 1,0: abaixo disso o Google avisa que o modelo pode entrar em loop ou piorar no raciocínio. Pela OpenRouter, o parâmetro pode ser ignorado sem aviso. A estabilidade vem do schema fechado, do esforço de pensamento fixo por chamada (`effort` no Claude, `thinking_level` no Gemini), das faixas, do parser e do catálogo, e é medida pela taxa de acordo em cinco passagens (item 2 acima). Nenhuma garantia do framework depende de temperatura.
 
 ## Onde isto aparece
 

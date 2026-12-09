@@ -32,4 +32,5 @@ mudança entra aqui no mesmo commit.
 | 08/12/2026 | `9248df2` | Seis etapas do turno: Entrada como etapa própria; seção 3 do README reescrita (decisão, camada de controle, tratamento de erros) |
 | 08/12/2026 | `f6e7c9c` | Etapas do turno numeradas de 1 a 6: Entrada passa a ser a etapa 1 |
 | 08/12/2026 | `651e642` | Quadros do fluxo e do canvas com as seis etapas numeradas; PNGs regenerados |
-| 08/12/2026 | (este commit) | Instruções do agente de código em três camadas: AGENTS.md importado pelo CLAUDE.md, regras por caminho, planos, decisões, histórico e pendências em docs/; modelos e T4 em referencia/; este repositório reorganizado |
+| 08/12/2026 | `1371cfe` | Instruções do agente de código em três camadas: AGENTS.md importado pelo CLAUDE.md, regras por caminho, planos, decisões, histórico e pendências em docs/; modelos e T4 em referencia/; este repositório reorganizado |
+| 09/12/2026 | (este commit) | Temperatura sai do framework (Claude 5.x recusa, Gemini 3.x no padrão 1,0); estabilidade por schema, esforço fixo e cinco passagens; saída codificada para o destino; restrições do Haiku 5.5 e do Sonnet 5.5 em modelos.md; Notion atualizado no mesmo dia |
