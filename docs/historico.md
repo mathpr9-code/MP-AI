@@ -37,3 +37,4 @@ mudança entra aqui no mesmo commit.
 | 09/12/2026 | (este commit) | Dois modelos de texto (Claude Haiku 5.5 e Gemini 3.5 Flash-Lite): "Escolha de modelo por etapa" reescrita, saem os modelos que não se usam; comparativo de embeddings e rerankers em 3 Investigar; material do Google e da Anthropic na página de Skills como consulta obrigatória (regra 6, prompt de partida, regra de prompts da referência); fine-tuning só no Gemini pela Vertex; modelos.md reescrita; faixa do canvas; Notion no mesmo dia |
 | 09/12/2026 | (este commit) | Regra de commits: autor e co-autor no nome do Matheus |
 | 09/12/2026 | (framework-plataformas `94b7725`) | Framework de Plataformas e Matriz passam para as três camadas: pendência de 08/12 fechada |
+| 09/12/2026 | (este commit) | Organização das instruções e Fontes: o Claude Code lê o `AGENTS.md` direto só sem `CLAUDE.md` e não em todas as sessões; a regra `@AGENTS.md` continua (Notion e regenerar IA no mesmo dia) |

@@ -280,7 +280,7 @@ O que a documentação de memória do Claude Code diz ([Anthropic, memória do C
 - Mirar menos de 200 linhas por arquivo: arquivo longo consome mais contexto e reduz a obediência. Instruções contraditórias fazem o agente escolher uma ao acaso.
 - `@caminho` importa: o arquivo importado é expandido e carregado na sessão junto do `CLAUDE.md`, até quatro saltos. Importar organiza, mas não reduz o custo: um `CLAUDE.md` de 2.000 linhas quebrado em arquivos importados continua carregando as 2.000.
 - `.claude/rules/*.md` com `paths:` no cabeçalho carrega só quando o agente lê ou edita um arquivo que casa com o padrão; sem `paths:`, carrega sempre.
-- O Claude Code lê o `CLAUDE.md`, não o `AGENTS.md`. Para ter uma fonte só para todos os agentes de código, o `CLAUDE.md` começa com `@AGENTS.md`; abaixo do import, só o que é do Claude Code. Um `CLAUDE.md` que diz em palavras "leia o AGENTS.md" não basta: o agente só vê o arquivo se decidir abri-lo.
+- O Claude Code lê o `AGENTS.md` sozinho só quando não existe `CLAUDE.md` (versão 2.1.277 em diante), e não em todas as sessões: em versão anterior, com o plugin que lê o `AGENTS.md` desligado ou na primeira sessão depois de atualizar, ele lê só o `CLAUDE.md` (revisão de 09/12/2026). Para ter uma fonte só, que vale em todas as sessões e para todos os agentes de código, o `CLAUDE.md` começa com `@AGENTS.md`; abaixo do import, só o que é do Claude Code. Um `CLAUDE.md` que diz em palavras "leia o AGENTS.md" não basta: o agente só vê o arquivo se decidir abri-lo.
 - `@` dentro de crase ou de bloco de código não importa nada. Por isso o mapa cita caminhos entre crases e não pesa na sessão.
 
 Regra do framework: três camadas, cada informação no seu lugar.
