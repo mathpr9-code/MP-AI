@@ -54,7 +54,7 @@ Provedor cai, devolve 429 ou demora. O agente não pode depender da sorte do pro
 
 | Peça | Regra | Onde fica |
 | --- | --- | --- |
-| Modelo reserva por papel | Extrator, redator, transcrição e visão têm cada um um principal e um reserva, de preferência de outro provedor. Na OpenRouter, o array `models` tenta em ordem em caso de 429, indisponibilidade, moderação ou contexto estourado | `config/modelos.yaml` |
+| Modelo reserva por papel | Extrator, redator, transcrição e visão têm cada um um principal e um reserva. Nos papéis de texto e de imagem, o reserva é o outro modelo da dupla (Haiku 5.5 ou Gemini 3.5 Flash-Lite), que é de outro provedor. Na OpenRouter, o array `models` tenta em ordem em caso de 429, indisponibilidade, moderação ou contexto estourado | `config/modelos.yaml` |
 | Reserva testado | O reserva passa pelo mesmo gold set e pela suíte de segurança antes de entrar. Reserva não testado não é reserva | Portão de promoção |
 | Nova tentativa | 429 e 5xx: uma nova tentativa com espera curta, depois o reserva. Schema inválido não é erro de provedor: segue os padrões de reparo | Código do cliente do modelo |
 | Orçamento de latência | Contado a partir do fechamento do buffer. Ponto de partida: interpretar 2 s, investigar 2 s, redigir 3 s, envio 1 s; p95 do turno até 8 s. Calibrar com duas semanas de dados | Trace, por span |

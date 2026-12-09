@@ -52,8 +52,10 @@ Regras de trabalho:
    testes antes do código, gate.
 3. O quadro é um arquivo .excalidraw.json (JSON no formato do Excalidraw) em
    docs/architecture/diagrams/, versionado no Git. Nunca gere SVG ou imagem no lugar dele.
-4. Para cada uma das seis etapas, proponha pelo menos duas peças do catálogo
-   e dois modelos candidatos, com a hipótese e a métrica que decide entre eles.
+4. Para cada uma das seis etapas, proponha pelo menos duas peças do catálogo;
+   onde houver modelo de texto, os candidatos são o Claude Haiku 5.5 e o Gemini 3.5
+   Flash-Lite, com a hipótese e a métrica que decide entre eles. Antes de escrever
+   prompt ou chamada, leia o material do modelo na página de Skills do Notion.
 5. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set.
 6. Registre cada decisão como ADR em docs/architecture/decisions/.
 7. Separe core e persona: regra, estado e decisão ficam no core, em código e

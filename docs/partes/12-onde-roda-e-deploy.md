@@ -160,7 +160,7 @@ Região: a DigitalOcean não tem região na América do Sul (datacenters na Amé
 
 A DigitalOcean tem uma plataforma de IA com inferência serverless (uma API compatível com OpenAI para vários modelos, com prompt caching em preview e custo ao vivo por chave) e agentes gerenciados com base de conhecimento, roteamento entre agentes, guardrails e avaliações. No framework:
 
-- A inferência serverless é um provedor de modelo a mais, comparável ao OpenRouter. Entra pela tabela de providers, com a mesma regra de comparação no gold set.
+- A inferência serverless é uma rota a mais, comparável à OpenRouter. Serve se oferecer um dos dois modelos do framework, com a mesma regra de comparação no gold set e a retenção conferida.
 - O agente gerenciado serve para caso simples e informativo (N0 a N1, sem ação). A decisão em código e a suíte de erros continuam exigidas; se não couberem na plataforma, o agente vai para serviço próprio.
 
 ### Docker Compose no droplet
@@ -270,7 +270,7 @@ Regra para webhook: a api fica com no mínimo uma réplica, porque o tempo de pa
 
 Quando escolher Azure:
 
-- O modelo roda no Azure OpenAI, como no plano de fine-tuning pelo Azure.
+- O cliente quer o modelo dentro do Azure: o Haiku 5.5 roda no Microsoft Foundry.
 - O cliente exige Azure, Entra ID, rede privada ou dado no Brasil.
 - Muitos agentes de baixo volume, onde escala a zero paga a diferença.
 - Publicação em Teams ou Microsoft 365.
@@ -307,7 +307,7 @@ Vale só para agente em serviço próprio. Padrão: DigitalOcean App Platform. T
 | --- | --- | --- | --- |
 | Conta, banco e rede | Mesma conta do droplet e do Postgres e Valkey gerenciados | Conta nova, Postgres e Redis do Azure | Conta nova, RDS e ElastiCache |
 | Cobrança | Por container, previsível no mês | Por segundo de uso, com franquia grátis; escala a zero | Por recurso do Fargate e do load balancer, por uso |
-| Modelo de linguagem | Qualquer provedor (OpenRouter, inferência serverless da DigitalOcean) | Melhor quando o modelo está no Azure OpenAI, como no plano de fine-tuning | Melhor quando o modelo está no Bedrock |
+| Modelo de linguagem | Os dois modelos por API direta ou pela OpenRouter | Haiku 5.5 pelo Microsoft Foundry; o Gemini por API | Haiku 5.5 pelo Bedrock; o Gemini por API |
 | Região no Brasil | Não; usa Nova York | Sim (Brazil South) | Sim (São Paulo, sa-east-1) |
 | Volume | Agentes com tráfego contínuo | Muitos agentes de baixo volume, onde escalar a zero paga | Tráfego contínuo e escala alta |
 | Cliente | PME, sem exigência de nuvem | Cliente corporativo com Entra ID, rede privada ou Teams | Cliente corporativo que já está na AWS |

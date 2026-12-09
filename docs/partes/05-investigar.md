@@ -152,6 +152,34 @@ Sobre o LangGraph: o índice atual da documentação lista um tutorial de RAG ag
 - Cache com invalidação e escopo explícitos
 - Fallback entre fontes aprovadas e registro de indisponibilidade
 
+## Modelos de embedding e reranker
+
+Revisão de 09/12/2026. O RAG tem modelos próprios, que não são os dois modelos de texto do framework e que passam pela mesma regra: rodada em `medir_rag.py` antes de entrar. A OpenAI fica aqui, nos embeddings; a Anthropic não tem embedding próprio e indica a Voyage. Preços em US\$ por milhão de tokens de entrada, conferidos em 09/12/2026; "terceiro" marca o que veio de listagem e não da página do provedor.
+
+| Embedding | Provedor | Contexto | Dimensões | Preço | O que pesa |
+| --- | --- | --- | --- | --- | --- |
+| `text-embedding-3-small` | OpenAI | 8.192 | 1.536, ajustável por `dimensions` | 0,02 | O mais barato; MIRACL multilíngue 44,0 (terceiro). Chegou a aparecer numa lista de descontinuação da OpenAI e saiu dela: acompanhar |
+| `text-embedding-3-large` | OpenAI | 8.192 | 3.072, reduzir para 1.536 ou guardar como `halfvec` | 0,13 | MIRACL multilíngue 54,9 (terceiro): bem melhor fora do inglês |
+| `gemini-embedding-001` | Google | 2.048 | 3.072; MRL em 1.536 ou 768 | 0,15 (0,075 no Batch) | `task_type` assimétrico (`RETRIEVAL_DOCUMENT` na ingestão, `RETRIEVAL_QUERY` na busca); abaixo de 3.072 dimensões o vetor vem sem normalização L2 e o código normaliza |
+| `voyage-4` | Voyage AI, indicada pela Anthropic | 32 mil | 1.024 (256 a 2.048) | 0,06 (terceiro) | Multilíngue; a família tem `voyage-4-large` (qualidade) e `voyage-4-lite` (custo) |
+
+| Reranker | Idiomas | Contexto por documento | Cobrança | O que pesa |
+| --- | --- | --- | --- | --- |
+| Cohere Rerank 4 Pro e 4 Fast | Mais de 100 | 32 mil tokens | Por busca (uma consulta com até 100 documentos) | Favorito: já ganhou num projeto anterior. Desde 01/08/2026 os pedidos ao `rerank-3.5` são atendidos pelo 4 Fast |
+| Cohere Rerank 5 Pro e 5 Fast | Multilíngue | 32 mil tokens | Conferir na Cohere | Geração de novembro de 2026; medir contra o 4 |
+| Voyage `rerank-2.5` e `rerank-2.5-lite` | Multilíngue | 32 mil tokens | 0,05 e 0,02 por milhão de tokens (terceiro) | Aceitam instrução em linguagem natural para orientar a relevância |
+| Vertex AI Ranking | Multilíngue | — | Página do Google | Opção do ecossistema Google (`semantic-ranker-default-004`) |
+
+Regras:
+
+- Uma coluna por modelo no pgvector durante a rodada (`emb_te3s`, `emb_gemini768`, `emb_voyage4`), para medir os candidatos sobre os mesmos trechos sem refazer a ingestão. Trocar de embedding depois obriga a reindexar tudo: os espaços vetoriais não se misturam.
+- O índice HNSW padrão do pgvector vai até 2.000 dimensões. Acima disso, reduzir a dimensão (MRL ou `dimensions`) ou usar `halfvec`.
+- Medir em camadas: só a busca (Recall@5, MRR), depois com contextual retrieval, depois com reranker. Cada camada fica só se ganhar.
+- Contextual retrieval: o modelo de texto escreve de 50 a 100 tokens de contexto para cada trecho, com o documento inteiro em cache, e o contexto vai para o embedding e para o índice lexical. O documento passa pelo mascaramento antes. É chamada de modelo e tem verificação em código como as outras (tamanho, nenhum dado pessoal, nenhuma afirmação fora do documento), e a saída do reranker também (ids devolvidos existem entre os candidatos, nota no intervalo).
+- A retenção de cada provedor de embedding e de rerank é conferida em contrato, não em listagem.
+
+O exemplo real de 01/12/2026, em "Medir antes de escolher", é uma rodada desse tipo.
+
 ## Perguntas para escolher o padrão
 
 1. A informação existe em documento, banco, API ou mais de uma fonte?

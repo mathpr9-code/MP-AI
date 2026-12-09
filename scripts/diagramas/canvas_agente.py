@@ -65,7 +65,7 @@ FAIXAS = [
     ("Controle", "#334155",
      "Estado por evento · registro do turno com replay · fronteiras de verificação F1 a F10 (toda saída de modelo verificada em código antes de seguir) · máquina de estados da conversa, desenhada no passo 0.7b (posições e transições em dados-estados.md, schema por posição e regras sem LLM em extrator.md, tabela de respostas em respostas.yaml, não sei, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
     ("Modelos por papel", "#1e40af",
-     "Extrator · redator · verificador · transcrição e visão — cada um com reserva testado, versão fixa e teto de preço, comparados no mesmo gold set"),
+     "Texto: Claude Haiku 5.5 ou Gemini 3.5 Flash-Lite por papel (extrator, redator, juiz, imagem), um como candidato e reserva do outro · áudio: transcrição dedicada · RAG: embedding e reranker medidos · material de cada modelo na página de Skills · versão fixa e teto de preço"),
     ("Onde roda", "#065f46",
      "n8n no droplet (Fluxo padrão) · serviço próprio (FastAPI + worker) na App Platform, Container Apps ou ECS — escolhido pela classe de risco, em ADR"),
     ("Gate", "#0f172a",

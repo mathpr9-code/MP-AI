@@ -361,7 +361,7 @@ Quando cada um roda: o bootset nunca é usado para medir; o conjunto de desenvol
 | Recuperação de exemplos | Há muitos exemplos e só uma pequena parte é relevante por chamada |
 | DSPy / otimização de programa | Métrica reproduzível, dataset de desenvolvimento e orçamento de otimização |
 | Classificador auxiliar | Subproblema delimitado e de alto volume |
-| Fine-tuning supervisionado | Dados rotulados consistentes e tarefa suficientemente estável |
+| Fine-tuning supervisionado | Dados rotulados consistentes e tarefa suficientemente estável; no framework, só no Gemini, pela Vertex AI |
 | Destilação | Necessidade de reduzir custo e latência preservando comportamento |
 | DPO / otimização por preferência | Há pares de preferência bem curados e objetivo de qualidade definido |
 | RFT / RL | Existe recompensa confiável, ambiente e segurança para otimização por feedback |

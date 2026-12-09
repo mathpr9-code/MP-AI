@@ -3,8 +3,8 @@
 # Perguntas em aberto
 
 - [ ] Qual issue tracker o setup usa por padrão nos projetos de agente: GitHub, Linear ou arquivos locais?
-- [ ] Quais versões exatas entram como candidatas por papel na primeira rodada de comparação, e qual é o id de API do GPT-6 Luna?
-- [ ] Ordem das skills dos novos providers: Grok 4.3, Qwen3.8 Flash, DeepSeek V4.1 Flash ou Kimi K2.6? E para os chineses, API direta ou pesos abertos hospedados nos EUA pelo OpenRouter?
+- [ ] Na primeira rodada, qual dos dois modelos (Haiku 5.5 ou Gemini 3.5 Flash-Lite) fica com cada papel, em que esforço de pensamento e por qual rota (API direta ou OpenRouter)?
+- [ ] Qual embedding e qual reranker ganham a primeira medição da busca, e em que dimensão?
 - [ ] Documentar aqui os nós de tratamento de mídia e de buffer dos fluxos atuais em n8n, como referência das peças M e B.
 - [ ] Subir o primeiro agente em serviço próprio na App Platform e medir custo e latência antes de comparar com Azure Container Apps. (Regra de hospedagem registrada em "Deploy" em 23/11/2026.)
 - [ ] Modelo de cláusula para o contrato com o cliente sobre dado hospedado em Nova York (a DigitalOcean não tem região na América do Sul).
@@ -23,9 +23,18 @@
 - [ ] Quais clientes atuais estão em API oficial e quais em espelhamento? A DeskRio expõe o envio de template e o sinal de "digitando" pela API?
 - [ ] Algum cliente atual é regulado pelo Executivo federal ou oferece serviço financeiro (plano de saúde, financeira, telefonia)? Se sim, revisar o desenho contra o Decreto 13.135/2026.
 - [ ] Prazos de retenção padrão e cláusula de eliminação para o contrato, revisados por advogado.
-- [ ] Qual reserva por papel entra primeiro, e qual teto de custo diário por cliente?
+- [ ] Qual teto de custo diário por cliente?
 
 # Fontes
+
+Abertas na revisão de 09/12/2026 (dois modelos de texto, modelos de RAG, fine-tuning só no Gemini), consultadas em 09/12/2026:
+
+- [Gemini 3.5 Flash-Lite](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite), [Batch API](https://ai.google.dev/gemini-api/docs/batch-mode), [Batch na Vertex](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini), [Otimização](https://ai.google.dev/gemini-api/docs/optimization), [Retenção zero na Gemini API](https://ai.google.dev/gemini-api/docs/zdr), [Retenção zero na Vertex](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance) e [Controles de segurança por modelo](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/security-controls), Google — documentação oficial
+- [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing), [Apagar um lote](https://platform.claude.com/docs/en/api/messages/batches/delete), [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), [API e retenção de dados](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) e [Embeddings](https://platform.claude.com/docs/en/build-with-claude/embeddings), Anthropic — documentação oficial
+- [Contextual retrieval](https://www.anthropic.com/engineering/contextual-retrieval), Anthropic — 49% menos buscas falhas com embeddings e BM25 contextuais, 67% com reranking
+- [Fim do Claude 3 Haiku com fine-tuning na Bedrock](https://aws.amazon.com/blogs/machine-learning/fine-tune-anthropics-claude-3-haiku-in-amazon-bedrock-to-boost-model-accuracy-and-quality), AWS — a única rota de fine-tuning de modelo Anthropic que existia
+- [Voyage — preços](http://docs.voyageai.com/docs/pricing) e [Cohere Rerank 4](https://docs.oracle.com/en-us/iaas/Content/generative-ai/cohere-rerank-4-0.htm) — documentação de fornecedor
+- Preços por terceiros: [Haiku 5.5](https://ppc.land/anthropic-haiku-5-5-costs-90-less-than-4-5-for-prompts-to-100-000-tokens/) e [Gemini 3.5 Flash-Lite](https://artificialanalysis.ai/models/gemini-3-5-flash-lite)
 
 Abertas na revisão de 09/12/2026 (temperatura e requisição nos modelos atuais, saída codificada para o destino), consultadas em 09/12/2026:
 
@@ -94,7 +103,6 @@ Abertas na revisão de 23/11/2026 (ciclo de vida, stack, deploy, monitoramento e
 Abertas nesta revisão:
 
 - [Task-Oriented Dialogue with In-Context Learning](https://arxiv.org/abs/2402.12234), Bocklisch et al., 2024 — preprint de fornecedor (Rasa)
-- [OpenAI — Using GPT-5.4](https://developers.openai.com/api/docs/guides/latest-model/gpt-5.4) e [GPT-5.4 mini](https://developers.openai.com/docs/models/gpt-5.4-mini) — documentação de provedor
 - [Let Me Speak Freely?](https://arxiv.org/abs/2408.02442), Tam et al., 2024 — preprint
 - [Introducing Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval), Anthropic, 2024 — publicação técnica de fornecedor
 - [RAG vs. GraphRAG: A Systematic Evaluation](https://arxiv.org/abs/2502.11371v2), Han et al., 2025 — preprint
@@ -102,7 +110,6 @@ Abertas nesta revisão:
 - [A statistical approach to model evaluations](https://www.anthropic.com/research/statistical-approach-to-model-evals), Anthropic, 2024
 - [AI-Skills-for-Real-Engineeres](https://github.com/mathpr9-code/AI-Skills-for-Real-Engineeres) — repositório (fork dos exercícios do curso)
 - [mattpocock/skills](https://github.com/mattpocock/skills) e [catálogo de skills do AI Hero](https://www.aihero.dev/skills-catalog) — instalação e setup das skills
-- [xAI — Grok Models & Pricing](https://docs.x.ai/developers/models) — documentação de provedor, lida na íntegra em 12/11/2026
 - [Rasa — Dialogue understanding](https://rasa.com/docs/learn/concepts/dialogue-understanding) — documentação de produto
 - OWASP Top 10 for Agentic Applications 2026 (OWASP GenAI Security Project, 9/12/2025) — [página oficial do recurso](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) aberta em 12/11/2026 (título, data, autoria e link de download confirmados); o PDF bloqueia acesso automatizado, então o conteúdo dos dez riscos vem de resumos de terceiros coerentes entre si
 - [OWASP MCP Top 10](https://owasp.org/projects/mcp-top-10) — página oficial do projeto, lida na íntegra em 12/11/2026

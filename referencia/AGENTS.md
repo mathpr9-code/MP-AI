@@ -39,7 +39,9 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
    antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
 6. Medir antes de escolher: nenhuma peça com modelo (modelo, prompt, embedding,
    reranker) entra sem rodada registrada em `docs/evals/rodadas/` e ADR. Critério
-   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca.
+   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca. Modelos
+   de texto: Claude Haiku 5.5 e Gemini 3.5 Flash-Lite; antes de prompt, chamada ou
+   parâmetro, consultar o material do modelo na página de Skills do Notion.
 7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
    exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
    (`docs/quality/gold/`).

@@ -123,7 +123,7 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | --- | --- | --- | --- |
 | 0.1 Pasta e quadro | Criar a pasta do projeto, abrir no VS Code, copiar o template do quadro para `docs/architecture/diagrams/` | Matheus | Pasta versionada no Git com o quadro dentro |
 | 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
-| 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as skills de modelo e as próprias do projeto | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `AGENTS.md`; `docs/agents/` |
+| 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as próprias do projeto e apontar no `AGENTS.md` o material dos dois modelos de texto na página de Skills do Notion (ver "Material de referência dos modelos") | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `AGENTS.md`; `docs/agents/` |
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
 | 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); montar as instruções em três camadas, antes de qualquer outro arquivo do projeto (ver "Organização das instruções — passo 0.5"): `AGENTS.md` com o bloco "Regras do framework — uma por etapa" e o mapa, `CLAUDE.md` com `@AGENTS.md` na primeira linha, `.claude/rules/` com `paths:`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md` e `docs/pendencias.md`, até 200 linhas somando o que carrega sempre; stack Python obrigatória: `requirements.txt` com versões fixas, `pytest`, `bandit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `AGENTS.md` com o bloco e o mapa, importado pelo `CLAUDE.md`, até 200 linhas somados; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
 | 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, `scripts/conferir_instrucoes.py`, relatório da prova de bloqueio |
@@ -331,7 +331,9 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
    antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
 6. Medir antes de escolher: nenhuma peça com modelo (modelo, prompt, embedding,
    reranker) entra sem rodada registrada em `docs/evals/rodadas/` e ADR. Critério
-   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca.
+   escrito antes; `rodar_casos.py` para conversa, `medir_rag.py` para busca. Modelos
+   de texto: Claude Haiku 5.5 e Gemini 3.5 Flash-Lite; antes de prompt, chamada ou
+   parâmetro, consultar o material do modelo na página de Skills do Notion.
 7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
    exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
    (`docs/quality/gold/`).

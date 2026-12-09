@@ -45,152 +45,104 @@ No framework: Transferir entre setores humanos é TR4. Handoff entre agentes é 
 
 ## Escolha de modelo por etapa
 
-Nenhum modelo é fixo no framework. Cada papel tem um modelo escolhido por comparação, e o canvas registra o escolhido e o candidato.
+Revisão de 09/12/2026. O framework trabalha com dois modelos de texto: o **Claude Haiku 5.5** (Anthropic) e o **Gemini 3.5 Flash-Lite** (Google). Cada papel escolhe entre os dois por comparação no mesmo gold set, e o canvas registra o escolhido e o outro como candidato e reserva. A OpenAI sai dos modelos de texto e fica só no RAG, nos embeddings (ver "Modelos de embedding e reranker", em 3 Investigar). Modelo fora da dupla só entra com decisão do Matheus registrada em `docs/decisoes/`, skill no padrão e rodada medida.
 
-O método da OpenAI: montar o protótipo com o modelo mais capaz em todas as tarefas para estabelecer a linha de base; depois trocar por modelos menores e ver se o resultado continua aceitável. Em resumo: evals para a linha de base, atingir a meta de acerto com o melhor modelo, otimizar custo e latência substituindo por menores onde der. A mesma fonte nota que nem toda tarefa precisa do modelo mais inteligente: recuperação simples ou classificação de intenção pode ir para um modelo menor e mais rápido.
+O método continua o da OpenAI, aplicado à dupla: os dois modelos rodam a mesma tarefa no mesmo gold set, primeiro com esforço de pensamento suficiente para atingir a meta de acerto, depois com o menor esforço que ainda passa. Nem todo papel precisa pensar: classificação simples e redação a partir de fatos prontos costumam passar no esforço mínimo.
 
-| Papel | O que o modelo precisa fazer bem | Como comparar candidatos |
+| Papel | O que o modelo precisa fazer bem | Como comparar os dois |
 | --- | --- | --- |
-| Extrator | Seguir schema, ler contexto multi-turno, abster-se | Suíte do extrator por slice; custo e latência por turno |
-| Redator | Naturalidade na voz da persona sem sair dos fatos do ato | Afirmações sem suporte, taxa de retry e de escape |
-| Juiz | Concordar com o rótulo humano; ser outro modelo que não o redator | Concordância com amostra rotulada à mão |
+| Extrator | Seguir schema, ler a mensagem contra a pergunta aberta, abster-se | Suíte do extrator por slice; estabilidade em cinco passagens; custo e latência por turno |
+| Redator | Naturalidade na voz da persona sem sair dos fatos do ato | Afirmações sem suporte, taxa de retry e de escape, réguas de tom e de cópia de frase |
+| Juiz | Concordar com o rótulo humano; ser da outra família que não a do redator | Concordância com amostra rotulada à mão |
 | Agente de investigação | Escolher ferramenta e argumentos, saber parar | Acerto de ferramenta e argumentos, número de passos |
 | Guardrail | Classificação rápida e barata | Precisão e recall no conjunto de entradas indevidas |
 
 Regras: comparar sempre no mesmo gold set e por diferença pareada; fixar a versão exata do modelo, não o apelido; rodar a regressão quando o provedor atualizar; registrar a troca como ADR.
 
-### Providers e faixas de modelo
+### Os dois modelos
 
-O framework trabalha com três providers e deixa espaço para testar outros. Cada provider tem faixas, e a comparação é entre faixas, não entre marcas.
+Preços em US\$ por milhão de tokens, conferidos em 09/12/2026.
 
-Preços em US\$ por milhão de tokens (entrada / saída), conferidos em 12/11/2026.
-
-| Provider | Barata | Intermediária | Teto: só com ganho medido ou fora do turno | Fora do orçamento de atendimento | Situação no framework |
-| --- | --- | --- | --- | --- | --- |
-| Anthropic | Haiku 5.5 (0,10 / 0,50) | — | Sonnet 5.5 (2 / 10) | Opus 5.5, Fable 5.2 | Em uso (Haiku 4.5); linha 5.5 verificada |
-| Google | Gemini 3.5 Flash-Lite (0,30 / 2,50) | Gemini 3.6 Flash (1,50 / 7,50); Gemini 3.8 Flash (0,75 / 3,75 até 31/12/2026, depois 1,50 / 7,50) | — | Gemini 4 Argon | Em uso (2.5 Flash, deprecado); linha 3.x verificada |
-| OpenAI | GPT 6 Luna (0,10 / 0,50) | GPT 6.1 Terra (1 / 5) | GPT 6.1 Sol (2 / 10) | GPT 6 Astra | Em uso (Luna e 5.4 mini); linha 6 e 6.1 verificada |
-| xAI (Grok) | — | Grok 4.3 e Grok 4.20 (1,25 / 2,50) | Grok 4.7 (2 / 6) | — | Nunca usado; levantamento abaixo; entra só depois de skill e teste |
-
-**Teto de custo.** Atendimento em volume não paga modelo de topo. As faixas barata e intermediária são o padrão de todo papel que roda a cada turno. A coluna "teto" entra num papel de turno só com ganho pareado medido que pague o custo, ou fora do turno (juiz da suíte, rotulagem, etapa rara). A coluna "fora do orçamento" não entra no canvas de atendimento.
-
-Versões e preços conferidos em 12/11/2026 nas páginas oficiais; estão nas skills de cada família. Os preços introdutórios do Gemini 3.8 (até 31/12/2026) e do Argon (até 30/11/2026) têm data de fim. A regra continua: na Etapa 0 de cada projeto, reconferir a página de modelos e anotar versão e data no canvas.
-
-### Levantamento: xAI Grok (consultado em 12/11/2026)
-
-O que a [página oficial de modelos](https://docs.x.ai/developers/models) diz, lida na íntegra:
-
-- **Um modelo de texto listado:** `grok-4.7`, apresentado como o modelo para código, chat e tudo mais, com "tool calling agêntico, alucinação mínima e raciocínio configurável". Contexto de 500 mil tokens; US$ 2,00 por milhão de entrada e US$ 6,00 por milhão de saída; cutoff maio de 2026.
-- **Raciocínio configurável** por `reasoning_effort`, como na OpenAI; página própria de reasoning e de structured outputs.
-- **Sem acesso a eventos atuais** sem ligar as ferramentas de busca do servidor (Web Search e X Search).
-- **Aliases:** `nome` aponta para a versão estável, `nome-latest` para a mais nova e `nome-data` fixa uma versão. Para produção vale a regra do framework: fixar a versão datada.
-- **Chat Completions é legado;** a documentação orienta migrar para a Responses API. Pelo OpenRouter, confirmar qual caminho está exposto.
-- **logprobs** não são suportados do 4.20 em diante.
-- Tem API de voz (speech-to-text em lote e streaming), cache de prompt, batch e endpoint regional nos EUA.
-
-O que vem de terceiros, não confirmado na página oficial: existência de uma variante **Fast** do 4.7 no mesmo modelo, a dobro do preço; modelos anteriores (4.6, 4.3, 4.20) ainda faturáveis com preço menor e contexto de 1 milhão; preço dobrado acima de 200 mil tokens de prompt.
-
-Leitura para o framework:
-
-| Papel | Hipótese | Por quê |
+| Item | Claude Haiku 5.5 | Gemini 3.5 Flash-Lite |
 | --- | --- | --- |
-| Extrator ou guardrail | Pouco provável | Sem faixa barata oficial, o 4.7 custa mais que as faixas rápidas dos três providers em uso |
-| Redator | A testar | É a fama do Grok em conversação; nenhuma medição em português encontrada |
-| Juiz | A testar | Modelo de outro provider para não julgar a própria família |
+| Entrada / saída | 0,10 / 0,50 (prompt até 100 mil tokens; acima disso, 5×) | 0,30 / 2,50 |
+| Batch (−50%) | 0,05 / 0,25 | 0,15 / 1,25 |
+| Leitura de cache | 0,01 | 0,03 |
+| Mínimo para cache | 512 tokens | 2.048 tokens |
+| Cache junto com Batch | Os descontos se somam | Na Vertex, não se somam |
+| Pensamento | `output_config.effort` (pensamento adaptativo), cobrado como saída | `thinking_level`, padrão `minimal` (não garante zero), cobrado como saída; com ferramenta, subir para `medium` |
+| Temperatura | Não se envia: valor fora do padrão dá 400 | Fica no padrão 1,0 |
+| Prefill | Dá 400 | Descontinuado |
+| Saída estruturada | `output_config.format` com JSON schema (até 16 uniões e 24 campos opcionais) | `response_schema` |
+| Entrada | Texto, imagem e PDF | Texto e imagem |
+| Áudio | Não | Não |
+| Tokenizador | Conta cerca de 30% mais tokens que o Haiku 4.5 | — |
+| Fine-tuning | Não | SFT na Vertex AI |
+| Retenção zero | Por acordo com a Anthropic; Messages, cache e saída estruturada elegíveis; Batch não (o lote é apagado no provedor depois de lido) | Só na Vertex AI: exceção do monitoramento de abuso e cache de dados desligado |
+| Onde roda | Claude API, Bedrock, Google Cloud, Microsoft Foundry, OpenRouter | Gemini API, Vertex AI, OpenRouter |
 
-Antes de qualquer comparação: escrever a Skill Grok 4.7 no padrão das outras, a partir das páginas de reasoning, structured outputs, function calling, prompt caching e best practices da própria xAI. Sem a skill, ele não entra no canvas.
+Regras que valem para os dois:
 
-**Correção de 12/11/2026 sobre o Grok:** a tabela de preços da página oficial de modelos da xAI lista, além do 4.7, o `grok-4.3` e as variantes `grok-4.20` (com e sem raciocínio) a US$ 1,25 de entrada, US$ 0,20 de cache e US\$ 2,50 de saída, com contexto de 1 milhão; acima de 200 mil tokens de prompt o preço dobra. Isso coloca o Grok na faixa intermediária, com saída mais barata que o Terra. A leitura "pouco provável como extrator" acima vale só para o 4.7. Resumos de terceiros citam Batch com 20% de desconto apenas no 4.3 e no 4.20.
+- **Turno é chamada a chamada.** Batch serve só ao que roda fora do turno (juiz da suíte, rodadas de medição, análise agendada), e só com texto já pseudonimizado; o lote é apagado no provedor depois de lido.
+- **Áudio fica fora da dupla.** Nenhum dos dois aceita áudio: a transcrição (M2) é peça própria, medida à parte; no Fluxo padrão é o `gpt-4o-transcribe`. Imagem (M3) os dois leem.
+- **Fine-tuning só no Gemini, pela Vertex AI**, e só pelo gate de "Adaptação do modelo".
+- **Retenção zero** é configurada na rota escolhida e registrada no ADR; pela OpenRouter, com o roteamento de retenção zero ligado.
 
-### Outros providers: Qwen, Kimi e DeepSeek (levantamento)
+### Papel de cada modelo na primeira rodada
 
-O framework não fica preso a três providers. Levantamento de 12/11/2026 em comparativos de terceiros, coerentes entre si; as páginas oficiais ainda não foram abertas. US\$ por milhão (entrada / cache / saída):
+Hipóteses, não decisões. Toda linha vira ADR com a rodada que a sustenta.
 
-| Provider | Barata | Intermediária | Topo (fora do orçamento) | Observação |
-| --- | --- | --- | --- | --- |
-| Alibaba (Qwen) | Qwen3.8 Flash (0,15 / 0,016 / 0,47), contexto de 1M | Qwen Plus (0,40 / — / 1,20) | Qwen3.8 Max (2 / 0,25 / 6) | Endpoint internacional em Singapura; existe o Qwen3.7 Flash ainda mais barato até 32 mil tokens |
-| Moonshot (Kimi) | — | Kimi K2.6 (0,95 / 0,16 / 4), contexto de 256K | Kimi K3.1 Pro (2 / 0,20 / 10); K3 (3 / 15) | Pesos abertos na linha K2 |
-| DeepSeek | `deepseek-flash`, V4.1 Flash: fora do pico 0,15 / 0,003 / 0,60; no pico 0,30 / 0,006 / 1,20 | `deepseek-v4-pro`: fora do pico 0,66 / 1,98; no pico 1,32 / 3,96 | — | Preço muda pelo horário de Pequim; cache quase gratuito |
-
-O que pesa antes de testar:
-
-- **LGPD e transferência internacional.** Chamar a API direta da DeepSeek, da Moonshot ou da Alibaba envia a conversa (dado pessoal) para servidores na China ou em Singapura. Isso precisa constar na lista de operadores e no mecanismo de transferência (Matriz, seção P) e ser aceito pelo cliente.
-- **Alternativa:** os modelos de pesos abertos (linha Qwen, Kimi K2, DeepSeek) são servidos por provedores nos EUA via OpenRouter. Pelo OpenRouter, fixar o provedor de hospedagem e conferir a política de dados de cada um; o preço muda por provedor.
-- **Qualidade em português** não foi medida em nenhum deles. Entra no mesmo gold set que os outros.
-- **Skill antes do canvas:** nenhum deles entra sem a skill no padrão (parâmetros, structured output, function calling, cache, onde está hospedado).
-
-### Onde cada modelo entra no framework
-
-A skill de cada modelo diz como ele funciona e como montar o prompt. Esta tabela diz onde ele entra aqui, e é atualizada a cada skill nova. Toda linha é hipótese até a comparação no gold set do projeto.
-
-| Modelo | Papéis candidatos | Effort de partida | Comparar com | O que pesa na escolha |
-| --- | --- | --- | --- | --- |
-| GPT 6.1 Terra | Extrator com muitos campos e correções; redator quando o Luna escreve duro; leitura de imagem na Entrada (M3); juiz da suíte | `low` no extrator e na imagem; `none` no redator; `medium` no juiz, pela Batch | Haiku 5.5 `high`, Luna, Gemini 3.6 Flash | Custa 10× o Luna por token. Nó com ferramenta exige Responses API: no formato Chat Completions (n8n ou OpenRouter), só sem ferramenta; com ferramenta, chamar direto na OpenAI a partir do serviço próprio ou testar a API de formato Responses do OpenRouter. Usar só quando o Luna falha por capacidade, não por orientação (descrição de catálogo, regra mal escrita) |
-| Qwen3.8 Flash | Classificador e extrator simples; verificador de outra família; imagem e vídeo na Entrada (M3) | raciocínio desligado | Luna `none`, Haiku 5.5 `low`, Gemini 3.5 Flash-Lite | Preço parecido com Luna e Haiku; só vale um provedor a mais se ganhar no gold set em português. Escopo US ou EU obrigatório com dado pessoal; Alibaba Cloud entra na lista de operadores e de transferência internacional (Matriz, seção P). O Omni Flash, mesmo preço, é candidato para áudio (M2) |
+| Papel | Candidatos | Esforço de partida | O que decide |
+| --- | --- | --- | --- |
+| Extrator | Haiku 5.5 e Gemini 3.5 Flash-Lite | Haiku `low`; Gemini `minimal` e `low` | Acerto por slice, JSON válido, estabilidade em cinco passagens, custo por turno com os tokens de raciocínio medidos |
+| Redator | Haiku 5.5 e Gemini 3.5 Flash-Lite | O menor que passe nas réguas | Tom, cópia de frase, verificador, custo |
+| Verificador de turno, quando houver modelo | O da outra família que não a do redator | Mínimo | Concordância com rótulo humano; é medida, nunca portão |
+| Juiz da suíte, fora do turno | O da outra família que não a do redator, pela Batch | Médio | Concordância com rótulo humano acima do alvo escrito antes (ponto de partida: 85%) |
+| Leitura de imagem (M3) | Haiku 5.5 e Gemini 3.5 Flash-Lite | Baixo | Acerto no conjunto de imagens do cliente |
+| Reserva | O outro modelo da dupla, testado no mesmo gold set | O mesmo do principal | Suíte de segurança e regressão verdes |
 
 ### Como montar a combinação
 
-A pergunta não é "qual o melhor modelo", e sim "qual modelo para qual papel neste fluxo". Um agente pode usar três modelos diferentes.
+A pergunta não é "qual o melhor modelo", e sim "qual dos dois para qual papel neste fluxo". Um agente pode usar os dois.
 
 | Sinal do fluxo | Hipótese de partida | O que confirma |
 | --- | --- | --- |
-| Fluxo simples: poucas intenções, poucos campos | Extrator na faixa rápida | Suíte do extrator dentro da meta nos slices críticos |
-| Fluxo complexo: muitos campos, correções, vários assuntos | Extrator na faixa intermediária ou mais capaz | Ganho pareado sobre a faixa rápida que pague o custo |
+| Fluxo simples: poucas intenções, poucos campos | Extrator no esforço mínimo | Suíte do extrator dentro da meta nos slices críticos |
+| Fluxo complexo: muitos campos, correções, vários assuntos | Subir o esforço de pensamento antes de trocar de modelo | Ganho pareado no slice que pague os tokens a mais |
 | Redação com persona marcada | Redator escolhido por naturalidade, não por raciocínio | Menos retry e escape, sem afirmação fora do ato |
-| Verificação e juiz | Modelo diferente do que redigiu | Concordância com rótulo humano |
-| Prompt fixo grande e alto volume | Qualquer faixa, com cache de prompt | Custo por turno com e sem cache |
-
-Composição em uso hoje, registrada como hipótese e não como regra: extrator na linha GPT-5.4 mini em fluxos de baixa dificuldade; Haiku a testar como extrator em fluxos com mais estrutura; redator em GPT-6 Luna; verificadores em outro modelo. Cada uma dessas escolhas precisa da comparação acima para virar decisão.
-
-Candidatos para a primeira rodada de comparação, com base no que foi verificado em 12/11/2026 (hipóteses, não decisões): extrator simples entre Haiku 5.5 em `low`, GPT 6 Luna em `low` e Gemini 3.5 Flash-Lite; extrator complexo entre Haiku 5.5 em `high`, GPT 6.1 Terra em `low` e Gemini 3.8 Flash em `low`; redator entre GPT 6 Luna, GPT 6.1 Terra em `none` e Gemini 3.6 Flash; verificador de turno entre Haiku 5.5 em `low` e Gemini 3.5 Flash-Lite, sempre de família diferente da do redator; juiz da suíte entre GPT 6.1 Terra, GPT 6.1 Sol e Sonnet 5.5, fora do turno. Grok 4.3, Qwen3.8 Flash e DeepSeek V4.1 Flash entram na segunda rodada, depois das skills.
+| Verificação e juiz | O modelo da outra família | Concordância com rótulo humano |
+| Prompt fixo grande e alto volume | Cache de prompt (prefixo de pelo menos 512 tokens no Haiku e 2.048 no Gemini) | Custo por turno com e sem cache |
 
 ### Comparação, preços e combinações por tipo de fluxo
 
-> 🧮 O detalhe completo está na subpágina [Modelos — comparação, preços e combinações por tipo de fluxo](../modelos.md): preços de todos os modelos, características lidas nas skills (raciocínio, ferramentas, escrita, alucinação, latência, região), custo por papel e combinações para fluxo leve, médio, pesado, conversacional e multimodal. Ela substitui as tabelas de esforço e de combinações que estavam aqui.
-
-### Combinações de referência — versão anterior, substituída pela subpágina acima (apagar após aprovação)
-
-Premissas antigas: extrator 6 mil de entrada e mil de saída; redator 3 mil e 250; verificador 2 mil e 100.
-
-| Combinação | Extrator | Redator | Verificador | Por turno | Por 10 mil turnos |
-| --- | --- | --- | --- | --- | --- |
-| A. Econômica | Haiku 5.5 `medium` | GPT 6 Luna | Gemini 3.5 Flash-Lite | \~US\$ 0,0015 | \~US\$ 15 |
-| B. Econômica com extrator forte | Haiku 5.5 `high` | GPT 6 Luna | Haiku 5.5 `low` | \~US\$ 0,002 | \~US\$ 20 |
-| C. Extrator intermediário | GPT 6.1 Terra `low` | GPT 6 Luna | Haiku 5.5 `low` | \~US\$ 0,0066 | \~US\$ 66 |
-| D. Extrator e redator intermediários | GPT 6.1 Terra `low` | GPT 6.1 Terra `none` | Haiku 5.5 `low` | \~US\$ 0,0082 | \~US\$ 82 |
-| E. Google intermediário (preço de 2027; cache do 3.8 estimado em 10% da entrada) | Gemini 3.8 Flash `low` | GPT 6 Luna | Haiku 5.5 `low` | \~US\$ 0,010 | \~US\$ 101 |
-
-Regra de subida: começa na A ou B; só sobe para C, D ou E se a comparação pareada mostrar ganho no slice que importa, registrado em ADR com o custo por turno medido.
+> 🧮 O detalhe está na subpágina [Modelos — comparação, preços e combinações por tipo de fluxo](../modelos.md): os dois modelos lado a lado, o custo por papel, as combinações para fluxo leve, médio, pesado, conversacional e com imagem, e o resumo dos modelos de RAG.
 
 ### Cache de prompt
 
-Os três providers têm cache de prompt, com regras diferentes de tamanho mínimo, duração e ativação. O que vale para todos: conteúdo estável primeiro (instruções, definição de campos, glossário, exemplos) e conteúdo do turno por último. Antes de trocar para um modelo maior por qualidade, meça o custo dele com cache; a diferença de preço pode cair bastante. A skill `mp-prompt-caching` cobre os detalhes por provider.
+Os dois provedores têm cache de prompt, com regras diferentes de tamanho mínimo (512 tokens no Haiku 5.5, 2.048 no Gemini 3.5 Flash-Lite), duração e ativação. O que vale para os dois: conteúdo estável primeiro (instruções, definição de campos, glossário, exemplos) e conteúdo do turno por último. A skill `mp-prompt-caching` cobre os detalhes por provedor.
 
-### Skill por modelo
+### Material de referência dos modelos — consulta obrigatória
 
-Um modelo só entra como candidato no canvas depois de ter uma skill na [página de Skills](https://app.notion.com/p/3ec175aaff5280bcb3bcfe6a1bc2a82a), no padrão das que já existem.
+O material do Google e da Anthropic na [página de Skills](https://app.notion.com/p/3ec175aaff5280bcb3bcfe6a1bc2a82a) é o padrão do framework para os dois modelos, escrito a partir da documentação oficial de cada provedor. Regra: **antes de escrever ou mudar prompt, chamada, schema, parâmetro, cache, Batch ou configuração de RAG de um dos dois modelos, a pessoa ou o agente de código consulta o material daquele modelo**; em dúvida entre os dois, o comparativo. O que o material diz vence a memória de quem escreve, inclusive a do agente de código, porque os provedores mudam parâmetros entre versões (a temperatura do Claude 5.x é o exemplo). Material desatualizado se corrige no Notion no mesmo dia, com a fonte. Um modelo novo só entra como candidato no canvas depois de ter material no mesmo padrão. O material dos dois modelos, conferido em 09/12/2026:
 
-| Skill existente | Cobre | Situação |
-| --- | --- | --- |
-| Skill GPT 4.1 mini | Modelo que sai da API em 14/01/2027 | Manter até a última migração |
-| Skill GPT 5.4 mini | Blocos XML, structured outputs, effort, merge de null | Histórica: duas gerações atrás; as técnicas de prompt continuam a base |
-| Skill GPT 6 Luna | Substituto do 4.1 mini; effort padrão medium, cache cobrado na escrita | Em uso como redator; preço atual US\$ 0,10/0,50 |
-| Skill GPT 6.1 Terra | Faixa intermediária da OpenAI; extrator complexo, redator alternativo, imagem | Nova, 12/11/2026 |
-| Skill GPT 6.1 Sol | Teto da OpenAI; juiz da suíte, fora do turno | Nova, 12/11/2026 |
-| Skill Gemini 2.5 Flash | Formato, anti-alucinação, anti-exemplos | Histórica: regras de parâmetros mudaram na família 3.x |
-| Skill Gemini 3.8 Flash | Faixa intermediária do Google; regras da família 3.x | Nova, 12/11/2026 |
-| Skill Gemini 3.6 Flash | Faixa intermediária do Google; redator e extrator N2 | Nova, 12/11/2026 |
-| Skill Gemini 3.5 Flash-Lite | Faixa barata do Google; classificador, extrator N1, verificador | Nova, 12/11/2026 |
-| Skill Haiku 4.5 | Família Claude 4.5, XML, prefilled descontinuado | Histórica; os prompts migram para 5.5, as requisições não: saem `temperature`, `top_p`, `top_k` e o prefill (erro 400), e ferramenta forçada desliga o pensamento |
-| Skill Haiku 5.5 | Effort, JSON com ferramentas, injeção, recusas | Nova, 12/11/2026; candidato a extrator e verificador |
-| Skill Claude Sonnet 5.5 | Juiz com JSON, between\_tools, recusas | Nova, 12/11/2026; teto: juiz da suíte, fora do turno |
-| Skill Qwen3.8 Flash | Região e escopo, raciocínio desligado, structured output, cache | Nova, 12/11/2026 |
-| Skills Grok 4.3, DeepSeek V4.1 Flash, Kimi K2.6 | Raciocínio, JSON, ferramentas, cache e hospedagem de cada provedor | Novas, 12/11/2026 |
-| Skill Prompt Caching | Cache nos três providers | Transversal; precisa de atualização: escrita cobrada na OpenAI, 512 tokens mínimos no Haiku 5.5, Argon só implícito |
+| Página na página de Skills | Cobre |
+| --- | --- |
+| Skill Haiku 5.5 | O modelo: effort, saída estruturada, ferramentas, injeção, recusas |
+| Extrator no Claude Haiku 5.5 | Schema, exemplos e chamada do extrator |
+| Nó Redator no Claude Haiku 5.5 | Orientação para fala, chamada do redator |
+| Guia de Engenharia e Operação na API da Anthropic (`claude-haiku-5-5`) | Saída estruturada com Pydantic, cache, Batch, retenção zero, evals |
+| Guia de Engenharia: RAG com Claude (Voyage, Cohere) & PGVector | Embeddings para usar com o Claude, contextual retrieval, rerankers, pgvector |
+| Google Gemini 3.5 Flash-Lite | O modelo: parâmetros, thinking, saída estruturada |
+| Extrator no Gemini 3.5 Flash-Lite | Schema, exemplos e chamada do extrator |
+| Nó Redator no Gemini 3.5 Flash-Lite | Orientação para fala, chamada do redator |
+| Guia de Engenharia e Operação na API do Google (`gemini-3.5-flash-lite`) | Schemas, cache, Batch, calibração |
+| Playbook: Vertex AI Agent Platform & Treinamento (Fine-Tuning) | Fine-tuning na Vertex AI |
+| Guia de Engenharia: RAG, Embeddings Google & PGVector | `gemini-embedding-001`, MRL, chunking, pgvector, calibração da busca |
+| Comparativo de provedores: Gemini 3.5 Flash-Lite × Claude Haiku 5.5 | Os dois lado a lado e o custo por ticket |
 
-As skills novas têm as seções "comportamento observado" e "exemplo medido" vazias: elas são preenchidas depois do primeiro uso real.
+A skill `mp-prompt-caching` é transversal e precisa refletir os dois provedores (512 tokens mínimos no Haiku 5.5, 2.048 no Gemini 3.5 Flash-Lite).
 
-O padrão das skills, extraído da Skill GPT 6 Luna, que é a mais completa:
+O padrão de uma skill de modelo:
 
 1. **Cabeçalho:** model string direta e no OpenRouter, lançamento, contexto, cutoff, entradas e saídas, preço, o que substitui, data da última verificação.
 2. **Aviso de fonte:** tabela com cada fonte, o que cobre e o status; convenção de marcação por linha (`[doc]`, `[OR]`, `[prática]`, `[verificar]`, `[medido]`).
@@ -198,7 +150,7 @@ O padrão das skills, extraído da Skill GPT 6 Luna, que é a mais completa:
 4. **Esqueletos anotados:** um para bot conversacional, um para classificador ou extrator, com o para-que de cada bloco.
 5. **A chamada completa** em JSON, com o que fica de fora de propósito.
 6. **Exemplo real medido** em um cliente, com tokens, latência e custo.
-7. **Seções por parâmetro:** o que muda em relação ao modelo anterior, effort, parâmetros que saem, formato do prompt, verbosidade, tool calling, structured outputs, cache, variações (pro, latest), migração passo a passo, few-shot, armadilhas.
+7. **Seções por parâmetro:** o que muda em relação ao modelo anterior, esforço de pensamento, parâmetros que saem, formato do prompt, verbosidade, tool calling, saída estruturada, cache, Batch, migração passo a passo, few-shot, armadilhas.
 8. **Checklist antes de deploy** e **referência rápida**.
 9. **Comportamento observado:** pesquisa datada, com nível de confiança por item (alta, média, baixa, medido).
 10. **Skills complementares e fontes.**
@@ -278,7 +230,7 @@ No framework: os dois gatilhos são gatilhos obrigatórios de Transferir (TR1); 
 
 Fase 4 do ciclo de vida. Cada família tem uma tabela de comparação e fichas das peças mais prováveis. Toda escolha de stack vira ADR. As fichas resumem a documentação oficial consultada em 23/11/2026; antes de adotar uma peça pela primeira vez, abra a documentação na versão que vai instalar.
 
-A família de modelos (providers e faixas) está em "Escolha de modelo por etapa". Runtime, framework e harness estão em "Runtime, framework ou harness". Hospedagem está em "Deploy". Monitoramento está em "Monitoramento em produção".
+Os modelos (os dois modelos de texto) estão em "Escolha de modelo por etapa"; os de RAG, em "Modelos de embedding e reranker". Runtime, framework e harness estão em "Runtime, framework ou harness". Hospedagem está em "Deploy". Monitoramento está em "Monitoramento em produção".
 
 ## Stack padrão MP (proposta para o ADR)
 

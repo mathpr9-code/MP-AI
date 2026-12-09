@@ -5,8 +5,10 @@ paths:
 
 # Prompts dos papéis de modelo (extrator, redator, transcrição, visão)
 
-- Antes de mudar prompt ou parâmetro, leia a skill do modelo do papel (por exemplo, a do Claude Haiku ou do GPT-5.4
-  Mini).
+- Antes de escrever ou mudar prompt, chamada ou parâmetro, leia o material do modelo do papel na página de Skills do
+  Notion: Claude Haiku 5.5 (skill, extrator, redator, guia de engenharia da API da Anthropic, guia de RAG) ou Gemini
+  3.5 Flash-Lite (skill, extrator, redator, guia de engenharia da API do Google, playbook da Vertex, guia de RAG). Em
+  dúvida entre os dois, o comparativo de provedores. O que o material diz vence a memória do agente.
 - Prompt muda só com rodada de medição antes e depois (`scripts/rodar_casos.py`), critério escrito antes e o custo
   estimado dito ao Matheus. A rodada fica em `docs/evals/rodadas/`; a escolha vira ADR.
 - O extrator só traduz: schema da posição atual, uma tarefa por chamada, evidência literal da mensagem atual. Nada de

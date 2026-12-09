@@ -54,10 +54,10 @@ Mexa nas alavancas nesta ordem. Trocar de modelo é a quinta.
 
 1. **Contrato.** Cada campo com definição, quando marcar, quando não marcar e um par de exemplos contrastivos.
 2. **Contexto.** A última fala do agente com a pergunta que ficou aberta, os turnos relevantes, o estado pendente em leitura e o glossário. Ver "O turno é um par", na seção Entrada.
-3. **Espaço para pensar.** Vale para qualquer modelo com raciocínio configurável: teste níveis de esforço diferentes no gold set em vez de aceitar o padrão do provedor, e coloque os campos de evidência antes dos de conclusão no schema. Exemplo: a família GPT-5.4 roda com `reasoning.effort` em `none` por padrão e a OpenAI recomenda subir aos poucos e medir ([guia](https://developers.openai.com/api/docs/guides/latest-model/gpt-5.4)).
+3. **Espaço para pensar.** Vale para qualquer modelo com raciocínio configurável: teste níveis de esforço diferentes no gold set em vez de aceitar o padrão do provedor, e coloque os campos de evidência antes dos de conclusão no schema. Nos dois modelos do framework: o Haiku 5.5 regula o pensamento por `output_config.effort` (pensamento adaptativo) e o Gemini 3.5 Flash-Lite por `thinking_level`, que começa em `minimal`; suba um nível por vez e meça os tokens de raciocínio, que são cobrados como saída.
 4. **Decomposição.** I2 ou I3, só quando um slice falha.
-5. **Modelo maior.** Depois de esgotar 1 a 4, no mesmo gold set.
-6. **Fine-tuning.** Só com gold set estável.
+5. **Outro modelo.** Depois de esgotar 1 a 4: o outro modelo da dupla (Haiku 5.5 ou Gemini 3.5 Flash-Lite), no mesmo gold set.
+6. **Fine-tuning.** Só com gold set estável, e só no Gemini, pela Vertex AI: o Haiku 5.5 não tem fine-tuning.
 
 [Tam et al., 2024](https://arxiv.org/abs/2408.02442) observaram queda em tarefas de raciocínio sob restrição de formato e efeito oposto em classificação. Modelos e schemas do estudo são anteriores e simples; é motivo para testar, não número a esperar.
 
