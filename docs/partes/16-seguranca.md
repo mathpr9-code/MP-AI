@@ -12,7 +12,7 @@ Resumo, que vale para todo agente:
 
 Segurança é transversal: uma interpretação, um documento recuperado ou um resultado externo nunca vira autorização por si só.
 
-O checklist completo é a [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md), no repositório framework-plataformas: seções A a R, prioridade P0 a P3, com referência à OWASP e à LGPD. Esta seção diz o que vale para agente; a Matriz diz como conferir. O gate da Etapa 0 exige a revisão assinada.
+O checklist completo é a [Matriz de Segurança](https://github.com/mathpr9-code/matriz-seguranca/blob/main/matriz-de-seguranca.md), no repositório matriz-seguranca: seções A a T, prioridade P0 a P3, com referência à OWASP e à LGPD. Esta seção diz o que vale para agente; a Matriz diz como conferir. O gate da Etapa 0 exige a revisão assinada.
 
 ## OWASP Top 10 para aplicações agênticas (2026)
 

@@ -25,7 +25,7 @@
 
 **Em português.** Um método para levar o problema de um cliente até um agente de IA no WhatsApp desenhado, testado e publicado, em que o modelo lê e redige e o código decide e executa. O documento completo, os quadros, os READMEs de bloco e a implementação de referência estão neste repositório; o conteúdo técnico começa no sumário abaixo.
 
-**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 08/12/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
+**Autor:** Matheus Pereira Ribeiro · Framework v3, revisão de 09/12/2026 · aplicado em agentes de atendimento em produção (clínicas, varejo, distribuição B2B, hotelaria e serviços) · licença [CC BY 4.0](LICENSE)
 
 ---
 
@@ -277,7 +277,7 @@ Detalhe: [`docs/partes/14-medir-evals-e-otimizacao.md`](docs/partes/14-medir-eva
 
 Vinte casos de segurança obrigatórios (SEC-001 a SEC-020) são escritos antes da primeira linha de código. A seção de segurança cobre limites de confiança, prompt injection, contexto oculto, consumo sem limite, segredos em cofre, anonimização antes de chamar o modelo, exfiltração, MCP, cadeia de suprimentos e retenção, mapeados para o OWASP Top 10 for LLM Applications 2026, o OWASP Top 10 para Aplicações Agênticas e o OWASP MCP Top 10.
 
-O checklist completo é a **[Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md)** do Framework de Plataformas (seções A a R, prioridades P0 a P3). O gate da Etapa 0 exige a revisão dela assinada.
+O checklist completo é a **[Matriz de Segurança](https://github.com/mathpr9-code/matriz-seguranca/blob/main/matriz-de-seguranca.md)**, em repositório próprio e usada também pelo Framework de Plataformas (seções A a T, prioridades P0 a P3, com modelos para preencher e um ID por controle). O gate da Etapa 0 exige a revisão dela assinada.
 
 Detalhe: [`docs/partes/16-seguranca.md`](docs/partes/16-seguranca.md).
 
@@ -421,7 +421,8 @@ Algumas sequências numeradas convivem no framework e não se confundem:
 | --- | --- | --- |
 | P · Chatbot | Empresa pequena: dúvidas, coleta de dados, transferência | [framework-chatbot](https://github.com/mathpr9-code/framework-chatbot) |
 | M e G · Agentes de IA | Atendimento que consulta sistemas, executa processos e resolve sozinho | este |
-| Plataformas | Framework para construir plataformas, com a Matriz de Segurança | [framework-plataformas](https://github.com/mathpr9-code/framework-plataformas) |
+| Plataformas | Framework para construir plataformas | [framework-plataformas](https://github.com/mathpr9-code/framework-plataformas) |
+| Segurança | Toda plataforma e agente: controles de P0 a P3, cada um com evidência | [matriz-seguranca](https://github.com/mathpr9-code/matriz-seguranca) |
 
 O chatbot é escolhido por um teste de oito perguntas; um "sim" em qualquer uma manda o cliente para este framework.
 

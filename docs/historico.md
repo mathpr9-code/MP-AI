@@ -38,3 +38,4 @@ mudança entra aqui no mesmo commit.
 | 09/12/2026 | (este commit) | Regra de commits: autor e co-autor no nome do Matheus |
 | 09/12/2026 | (framework-plataformas `94b7725`) | Framework de Plataformas e Matriz passam para as três camadas: pendência de 08/12 fechada |
 | 09/12/2026 | (este commit) | Organização das instruções e Fontes: o Claude Code lê o `AGENTS.md` direto só sem `CLAUDE.md` e não em todas as sessões; a regra `@AGENTS.md` continua (Notion e regenerar IA no mesmo dia) |
+| 09/12/2026 | (este commit) | Link da Matriz de Segurança aponta para o repositório matriz-seguranca, com seções A a T (README, Etapa 0 e Segurança); README com a Matriz na família e revisão de 09/12; Notion no mesmo dia |
