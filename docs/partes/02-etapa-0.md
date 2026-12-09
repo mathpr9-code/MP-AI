@@ -343,8 +343,8 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
 10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
     `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
-12. Commits: autor Matheus Pereira Ribeiro; sem co-autoria (Co-Authored-By) e sem link de
-    sessão; mensagem em português dizendo o que e por quê.
+12. Commits: autor e co-autor (Co-Authored-By) Matheus Pereira Ribeiro; nenhum outro
+    nome e sem link de sessão; mensagem em português dizendo o que e por quê.
 13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
     "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
     posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
@@ -929,5 +929,5 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] Faixas calibradas por campo em `config/faixas.yaml`, com relatório; estabilidade medida em cinco passagens, mesmo desfecho em pelo menos 99%
 - [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
 - [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-010 escritos sobre essas tabelas e sobre as faixas
-- [ ] `AGENTS.md` com a regra de commits: `git log` mostra o Matheus como único autor de todo commit, sem linha `Co-Authored-By`
+- [ ] `AGENTS.md` com a regra de commits: `git log` mostra o Matheus como autor de todo commit e como o único nome na linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data

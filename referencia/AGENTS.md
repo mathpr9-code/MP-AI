@@ -51,8 +51,8 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
 10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
     `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
-12. Commits: autor Matheus Pereira Ribeiro; sem co-autoria (Co-Authored-By) e sem link de
-    sessão; mensagem em português dizendo o que e por quê.
+12. Commits: autor e co-autor (Co-Authored-By) Matheus Pereira Ribeiro; nenhum outro
+    nome e sem link de sessão; mensagem em português dizendo o que e por quê.
 13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
     "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
     posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
@@ -92,8 +92,10 @@ Todo commit deste repositório sai com a identidade do Matheus:
 - autor e committer: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>
 - antes do primeiro commit da sessão, conferir com git config user.name e git config user.email;
   se estiver diferente, configurar no repositório com git config user.name e git config user.email
-- sem linha de co-autoria (Co-Authored-By), sem link de sessão e sem assinatura de
-  ferramenta na mensagem de commit nem na descrição de PR; o único nome no commit é o do autor;
+- co-autoria também no nome do Matheus: a mensagem termina com a linha
+  Co-Authored-By: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>;
+  nenhum outro nome, nenhuma linha de co-autoria do agente, sem link de sessão e sem
+  assinatura de ferramenta, na mensagem de commit e na descrição de PR;
 - mensagem de commit em português, dizendo o que mudou e por quê.
 
 ## Segredos — regra obrigatória

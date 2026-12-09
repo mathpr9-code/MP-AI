@@ -801,8 +801,8 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
 10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
     `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.
-12. Commits: autor Matheus Pereira Ribeiro; sem co-autoria (Co-Authored-By) e sem link de
-    sessão; mensagem em português dizendo o que e por quê.
+12. Commits: autor e co-autor (Co-Authored-By) Matheus Pereira Ribeiro; nenhum outro
+    nome e sem link de sessão; mensagem em português dizendo o que e por quê.
 13. Toda saída de modelo é verificada em código na fronteira antes de seguir (F1 a F10 em
     "Fronteiras de verificação"): o que entra no extrator, o que sai dele (mensagem, catálogo,
     posição), o que chega à máquina, o que o Investigar devolve e o que o redator escreve.
@@ -1387,7 +1387,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] Faixas calibradas por campo em `config/faixas.yaml`, com relatório; estabilidade medida em cinco passagens, mesmo desfecho em pelo menos 99%
 - [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
 - [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-010 escritos sobre essas tabelas e sobre as faixas
-- [ ] `AGENTS.md` com a regra de commits: `git log` mostra o Matheus como único autor de todo commit, sem linha `Co-Authored-By`
+- [ ] `AGENTS.md` com a regra de commits: `git log` mostra o Matheus como autor de todo commit e como o único nome na linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/framework-plataformas/blob/main/docs/seguranca/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
 
 # 1. Entrada — do webhook ao Interpretar
@@ -4955,7 +4955,7 @@ No Claude Code, reforçar com negação de leitura em `.claude/settings.json`: `
 
 ### Identidade dos commits — regra obrigatória no AGENTS.md
 
-Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem com o Claude como autor por padrão; por isso a regra entra no `AGENTS.md` (importado pelo `CLAUDE.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
+Todo commit de um projeto sai com a identidade do Matheus, inclusive os feitos pelo Claude Code ou por qualquer agente de código. O repositório é portfólio e registro de autoria: o histórico mostra quem responde pelo projeto, não a ferramenta usada. Nas sessões do Claude Code na nuvem, os commits saem com o Claude como autor e com a co-autoria do agente por padrão; por isso a regra entra no `AGENTS.md` (importado pelo `CLAUDE.md`) no passo 0.5 da Etapa 0, junto da regra de segredos.
 
 Na máquina do Matheus, uma vez:
 
@@ -4973,12 +4973,14 @@ Todo commit deste repositório sai com a identidade do Matheus:
 - autor e committer: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>
 - antes do primeiro commit da sessão, conferir com git config user.name e git config user.email;
   se estiver diferente, configurar no repositório com git config user.name e git config user.email
-- sem linha de co-autoria (Co-Authored-By), sem link de sessão e sem assinatura de
-  ferramenta na mensagem de commit nem na descrição de PR; o único nome no commit é o do autor;
+- co-autoria também no nome do Matheus: a mensagem termina com a linha
+  Co-Authored-By: Matheus Pereira Ribeiro <247633548+mathpr9-code@users.noreply.github.com>;
+  nenhum outro nome, nenhuma linha de co-autoria do agente, sem link de sessão e sem
+  assinatura de ferramenta, na mensagem de commit e na descrição de PR;
 - mensagem de commit em português, dizendo o que mudou e por quê.
 ```
 
-Conferência: `git log -5 --format='%an <%ae> | %s'` mostra o Matheus como autor de todos os commits. Nenhum commit traz a linha `Co-Authored-By`.
+Conferência: `git log -5 --format='%an <%ae> | %s'` mostra o Matheus como autor e como co-autor de todos os commits (para ver a co-autoria: `git log -5 --format='%an | %s | %(trailers:key=Co-Authored-By,valueonly)'`); nenhum outro nome aparece.
 
 ## Limites de confiança
 
