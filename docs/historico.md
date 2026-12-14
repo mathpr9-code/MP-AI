@@ -39,3 +39,4 @@ mudança entra aqui no mesmo commit.
 | 09/12/2026 | (framework-plataformas `94b7725`) | Framework de Plataformas e Matriz passam para as três camadas: pendência de 08/12 fechada |
 | 09/12/2026 | (este commit) | Organização das instruções e Fontes: o Claude Code lê o `AGENTS.md` direto só sem `CLAUDE.md` e não em todas as sessões; a regra `@AGENTS.md` continua (Notion e regenerar IA no mesmo dia) |
 | 09/12/2026 | (este commit) | Link da Matriz de Segurança aponta para o repositório matriz-seguranca, com seções A a T (README, Etapa 0 e Segurança); README com a Matriz na família e revisão de 09/12; Notion no mesmo dia |
+| 14/12/2026 | (este commit) | Tiradas as menções ao GPT-5.4 mini e ao GPT-6 Luna: exemplo real da seção Medir (o modelo vira "um modelo de outro provedor, hoje fora do framework") e a lista de modelos que saíram na decisão de 09/12; Notion no mesmo dia |

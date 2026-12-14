@@ -5,7 +5,7 @@
 - **O que foi decidido:** os modelos de texto do framework (extrator, redator, verificador, juiz, leitura de imagem)
   são dois: o Claude Haiku 5.5 e o Gemini 3.5 Flash-Lite. Cada papel escolhe entre os dois na rodada medida, e o outro
   fica como candidato e como reserva. Saem do framework os modelos que não são usados: Haiku 4.5, Sonnet 5.5, a linha
-  GPT (4.1 mini, 5.4 mini, 6 Luna, 6.1 Terra, 6.1 Sol), as outras faixas do Gemini (2.5, 3.6, 3.8), Grok, Qwen,
+  GPT, as outras faixas do Gemini (2.5, 3.6, 3.8), Grok, Qwen,
   DeepSeek e Kimi. A OpenAI sai dos modelos de texto e fica no RAG, nos embeddings. O RAG ganha o comparativo próprio
   de embeddings (OpenAI, Google, Voyage) e de rerankers (Cohere, Voyage, Vertex). Fine-tuning só no Gemini, pela
   Vertex AI. Nas palavras dele: "não faz sentido ter o Haiku 4.5 se a gente não utiliza ele. Também não faz sentido
