@@ -80,9 +80,12 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
   "campos": [{"nome": "qtd_pessoas", "valor": 5, "origem": "explicito", "evidencia": "ev1"}],
   "correcoes": [{"campo": "qtd_pessoas", "de": 4, "para": 5, "evidencia": "ev1"}],
   "ambiguidades": [],
+  "momento": {"valor": "neutro", "evidencia": null},
   "fora_da_lista": false
 }
 ```
+
+`momento` é a leitura do momento do cliente (ver "Hospitalidade conversacional — o piso de toda conversa"): enum fechado (`neutro`, `pressa`, `duvida`, `irritacao`, `celebracao`, `satisfacao`, `delicado`), com evidência literal da mensagem atual; sem evidência, `neutro`. Não muda posição nem transfere: o código usa para escolher o ajuste de tom.
 
 `intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". O schema de cada turno é montado a partir da posição da conversa, e a saída é uma proposta: o código só aceita o evento se ele for uma transição permitida (ver "Máquina de estados da conversa"). O extrator não ganha campo de posição, de resposta nem de transferência. No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
 

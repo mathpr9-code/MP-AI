@@ -47,7 +47,8 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
    (`docs/quality/gold/`).
 8. Todo erro vira caso em `tests/error_suite/` antes da correção; nada é publicado
    com a suíte vermelha.
-9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`.
+9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`. Toda fala
+   segue o piso de hospitalidade e a leitura do momento (skill `hospitalidade-conversacional`).
 10. Canal: janela de 24 h, horário humano, expiração e retomada vêm de
     `docs/conversation/canal.yaml`; o código calcula, o modelo recebe o fato.
 11. Segredos: dotenvx com chaves no cofre; nunca ler `.env.keys` nem imprimir segredo.

@@ -86,7 +86,7 @@ O que o extrator devolve para a resposta "sim":
 }
 ```
 
-O código lê `confirmacao` mais `p7`, aplica `se_sim` e pergunta em que mais pode ajudar. Nenhum caminho leva a Transferir.
+O código lê `confirmacao` mais `p7`, aplica `se_sim` e abre a continuação, ligada ao que o cliente buscava. Nenhum caminho leva a Transferir.
 
 | O agente disse | O cliente respondeu | Leitura solta, errada | Leitura como par, certa |
 | --- | --- | --- | --- |
