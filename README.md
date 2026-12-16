@@ -367,7 +367,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 49 testes passando (suíte de erros e de segurança, os casos TUR da máquina de estados e da decisão por sinais, as regras de canal e a leitura do momento e a conferência das instruções em três camadas).
+Saída esperada: 49 testes passando (suíte de erros e de segurança, os casos TUR da máquina de estados e da decisão por sinais, as regras de canal, a leitura do momento e a conferência das instruções em três camadas).
 
 ## 14. O que tem aqui
 
