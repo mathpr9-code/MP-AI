@@ -12,6 +12,15 @@ from mp_agent.turn_control import (
     resolve_deterministic,
     verify,
 )
+from mp_agent.turn_control import (
+    Catalog,
+    ExtractionProposal,
+    PositionSchema,
+    build_guidance,
+    ler_momento,
+    verify_extraction,
+    verify_guidance,
+)
 
 TRANSICOES = {
     "aguardando_confirmacao": {
@@ -157,3 +166,44 @@ def test_f4_evento_fora_do_schema_vira_fora_da_lista():
     out, problems = verify_extraction(prop, "quero cancelar", _schema(), Catalog())
     assert out.event == "fora_da_lista"
     assert problems
+
+
+# --------------------------------------------------------------------------- leitura do momento (hospitalidade)
+
+
+def _schema_momento() -> PositionSchema:
+    return PositionSchema(position="aguardando_confirmacao", events=frozenset({"perguntou", "fora_da_lista"}), intents=frozenset({"preco_limpeza"}), fields=frozenset())
+
+
+def test_momento_sem_evidencia_vira_neutro_e_nao_muda_o_evento() -> None:
+    msg = "quanto custa a limpeza?"
+    prop = ExtractionProposal(event="perguntou", intent="preco_limpeza", evidence=["quanto custa"], momento="irritacao", momento_evidence=["absurdo"])
+    saida, problemas = verify_extraction(prop, msg, _schema_momento(), Catalog())
+    assert saida.momento == "neutro" and saida.event == "perguntou"
+    assert "momento sem evidência literal" in problemas
+
+
+def test_momento_fora_do_enum_e_recusado() -> None:
+    prop = ExtractionProposal(event="perguntou", evidence=["quanto custa"], momento="raiva", momento_evidence=["quanto custa"])
+    saida, problemas = verify_extraction(prop, "quanto custa a limpeza?", _schema_momento(), Catalog())
+    assert saida.momento == "neutro" and any("momento fora do enum" in p for p in problemas)
+
+
+def test_momento_com_evidencia_passa() -> None:
+    msg = "é um absurdo, quanto custa a limpeza?"
+    prop = ExtractionProposal(event="perguntou", evidence=["quanto custa"], momento="irritacao", momento_evidence=["absurdo"])
+    saida, problemas = verify_extraction(prop, msg, _schema_momento(), Catalog())
+    assert saida.momento == "irritacao" and problemas == []
+
+
+def test_sinal_de_irritacao_vence_leitura_divergente() -> None:
+    assert ler_momento("satisfacao", repeticao=True) == "irritacao"
+    assert ler_momento("neutro", caixa_alta=True) == "irritacao"
+    assert ler_momento("duvida") == "duvida"
+    assert ler_momento("inventado") == "neutro"
+
+
+def test_orientacao_leva_momento_e_ajuste_e_continua_verificada() -> None:
+    g = build_guidance(Answer("responder", "preco_limpeza", frozenset({"f12"})), aguardando(), momento="pressa")
+    assert g.momento == "pressa" and g.ajuste.startswith("só o fato")
+    assert verify_guidance(g, {"f12"}) == []

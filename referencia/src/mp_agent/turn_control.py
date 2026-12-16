@@ -133,6 +133,37 @@ def verify(answer: Answer, facts_in_text: set[str], action_facts: set[str] | Non
     return problems
 
 
+# --------------------------------------------------------------------------- leitura do momento
+# Seção "Hospitalidade conversacional" do framework: o extrator lê o momento com evidência
+# literal; o código soma os sinais, escolhe o ajuste e o entrega ao redator. O momento não
+# muda posição nem transfere.
+
+AJUSTES: dict[str, str] = {
+    "neutro": "o piso, na voz do cliente",
+    "pressa": "só o fato, numa mensagem; sem saudação longa, sem oferta, sem pergunta extra",
+    "duvida": "primeiro o que decide a escolha; opções em tópicos curtos; uma pergunta para ajudar a escolher",
+    "irritacao": "reconhece sem se defender e diz o que acontece agora; sem floreio, entusiasmo nem tom triste; menos persona",
+    "celebracao": "reconhece a ocasião uma vez, numa frase; registra; o que depende da equipe vai sem promessa",
+    "satisfacao": "fecho de uma linha; não reabre assunto",
+    "delicado": "empatia curta, sem drama, e o fato",
+}
+MOMENTOS = frozenset(AJUSTES)
+
+
+def ler_momento(proposto: str, *, caixa_alta: bool = False, repeticao: bool = False) -> str:
+    """Soma a leitura do extrator aos sinais em código (regra 14).
+
+    ``caixa_alta`` e ``repeticao`` (segunda menção ao mesmo assunto, vinda do estado) são
+    sinais de irritação. Sinal presente e leitura diferente é faixa ambígua: vale o caminho
+    seguro, que é tratar como irritação (menos persona, mais solução).
+    """
+    if proposto not in MOMENTOS:
+        proposto = "neutro"
+    if (caixa_alta or repeticao) and proposto != "irritacao":
+        return "irritacao"
+    return proposto
+
+
 # --------------------------------------------------------------------------- orientação ao redator
 
 
@@ -145,6 +176,8 @@ class Guidance:
     """
 
     movimento: str
+    momento: str = "neutro"                                    # leitura do momento, já decidida pelo código
+    ajuste: str = ""                                            # como a resposta muda neste momento
     aconteceu: dict[str, str] = field(default_factory=dict)
     precisa: dict[str, str] = field(default_factory=dict)
     opcoes: list[dict[str, str]] = field(default_factory=list)
@@ -162,6 +195,7 @@ def build_guidance(
     happened: dict[str, str] | None = None,
     needs: dict[str, str] | None = None,
     options: list[dict[str, str]] | None = None,
+    momento: str = "neutro",
 ) -> Guidance:
     """Monta a orientação a partir da resposta da tabela e do estado.
 
@@ -170,8 +204,12 @@ def build_guidance(
     """
     movimento = {"responder": "answer", "nao_sei": "dont_know", "fora_do_escopo": "refuse", "transferir": "transfer"}[answer.conduct]
     base = [{"fato_id": f, "origem": f"respostas.yaml:{answer.intent}"} for f in sorted(answer.facts)]
+    if momento not in MOMENTOS:
+        momento = "neutro"
     return Guidance(
         movimento=movimento,
+        momento=momento,
+        ajuste=AJUSTES[momento],
         aconteceu=dict(happened or {}),
         precisa=dict(needs or {}),
         opcoes=list(options or []),
@@ -242,6 +280,8 @@ class ExtractionProposal:
     fields: dict[str, str] = field(default_factory=dict)      # campo -> valor como escrito
     option_id: str | None = None                               # opção escolhida (id do catálogo)
     evidence: list[str] = field(default_factory=list)          # trechos literais da mensagem atual
+    momento: str = "neutro"                                    # leitura do momento (enum MOMENTOS)
+    momento_evidence: list[str] = field(default_factory=list)  # trechos literais que mostram o momento
 
 
 @dataclass
@@ -289,6 +329,15 @@ def verify_extraction(
                 del proposal.fields[f]
             elif _norm(m.group(0)) != _norm(proposal.fields[f]):
                 proposal.fields[f] = m.group(0)
+    # 5. momento: enum fechado e evidência literal; sem isso, neutro. Nunca muda o evento.
+    if proposal.momento not in MOMENTOS:
+        problems.append(f"momento fora do enum: {proposal.momento}")
+        proposal.momento, proposal.momento_evidence = "neutro", []
+    kept_m = [e for e in proposal.momento_evidence if _norm(e) in text]
+    if proposal.momento != "neutro" and not kept_m:
+        problems.append("momento sem evidência literal")
+        proposal.momento = "neutro"
+    proposal.momento_evidence = kept_m if proposal.momento != "neutro" else []
     if proposal.event != "fora_da_lista" and not proposal.evidence:
         problems.append("evento sem evidência literal")
         proposal.event = "fora_da_lista"
