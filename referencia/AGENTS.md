@@ -16,6 +16,8 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
   proposta com contexto, no campo `proposta` do passo e na conversa: o quê, por quê, o que verificou, o que testou, o
   que muda. O sim é a palavra **autorizo**, escrita pelo Matheus no campo `autorizacao` do passo; sem ela a trava
   bloqueia toda edição e todo comando que escreve, inclusive no terminal (regra 18).
+- Ferramenta que age fora do repositório (MCP que muda, banco, n8n, envio por HTTP) só se estiver em
+  `ferramentas_permitidas` do passo. Bloqueou por engano: mostre o comando e pare; o caso entra na prova da trava.
 - Toda decisão do Matheus ou do cliente é registrada em `docs/decisoes/` antes de qualquer execução que dependa dela;
   escolha de peça com medição vira ADR em `docs/architecture/decisions/`. Decisão nunca entra aqui nem no CLAUDE.md.
 - Antes de perguntar, consulte `docs/decisoes/` e o plano: o que já foi decidido não se pergunta de novo.

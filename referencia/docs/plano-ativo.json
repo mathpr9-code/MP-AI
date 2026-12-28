@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
   "plano": "docs/plans/2026-12-04-referencia.md",
-  "passo_ativo": "ref-02",
+  "passo_ativo": "ref-03",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -55,6 +55,40 @@
         "por": "Matheus Pereira Ribeiro",
         "em": "2026-12-08"
       }
+    },
+    {
+      "id": "ref-03",
+      "nome": "A trava lê o comando, não procura texto",
+      "tipo": "correcao",
+      "arquivos_permitidos": [
+        "AGENTS.md",
+        "README.md",
+        ".gitattributes",
+        ".claude/",
+        "scripts/",
+        "tests/test_arquitetura.py",
+        "docs/"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "prova.py com os casos do commit com co-autoria, PowerShell, MCP, chaves e falha do hook; pytest, ruff e bandit verdes; conferir_passo.py --commit recusa arquivo fora do passo",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "Trocar a busca por texto dos hooks T1 e T2 por um leitor de comandos (trava.py), cobrir PowerShell, Monitor, MCP e banco, bloquear quando o hook falha e recusar no commit todo arquivo fora do passo",
+        "por_que": "A busca por texto lia o > da linha Co-Authored-By como redirecionamento e barrava o commit que a regra 12 exige; exceção para essa linha seria remendo, porque 2>&1 e 2>/dev/null tinham o mesmo defeito",
+        "verificado": "Reprodução nos hooks do commit fc1193f; documentação oficial de hooks do Claude Code em 28/12/2026 (só o código 2 bloqueia; o hook roda na pasta corrente; PowerShell e MCP são ferramentas próprias)",
+        "testado": "Casos vermelhos antes: commit com co-autoria, 2>&1, echo > Makefile, git checkout de arquivo, conteúdo grande, hook chamado de outra pasta, máquina sem python3, docs/../src",
+        "impacto": "Hooks, prova, conferir_passo.py, pre-commit, settings.json e plano; os projetos que copiaram os hooks de 771eeca ou fc1193f precisam copiar de novo"
+      },
+      "causa": {
+        "etapa": "Travas T1 e T2 (passo 0.5b)",
+        "fronteira": "PreToolUse: leitura do comando",
+        "rastro": "commit 771eeca; reprodução em 28/12/2026 às 18h35"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-28"
+      }
     }
   ],
   "estados_validos": [
@@ -66,8 +100,14 @@
   "regra": "Passo novo, arquivo fora da lista ou mudança deste plano só com o autorizo do Matheus registrado aqui e no plano citado. Toda ação fora do escrito no passo ativo é proposta com contexto (campo proposta) e espera o autorizo. Comando no terminal passa pela mesma trava que a edição.",
   "campos_do_passo": {
     "tipo": "construcao | correcao | medicao",
-    "proposta": "obrigatória em todo passo: o_que, por_que, verificado, testado, impacto (regra 18; a T3 recusa commit sem ela)",
-    "causa": "obrigatória em passo correcao: etapa (onde o erro nasceu), fronteira (F1 a F10), rastro (id do trace no Langfuse ou do registro do turno); a T3 exige caso em tests/error_suite/cases/",
-    "autorizacao": "obrigatória: o Matheus escreve a palavra autorizo (texto), com por e em; sem ela a T1 bloqueia toda edição e todo comando que escreve, inclusive nos sempre_editaveis. O agente não preenche este campo: o plano é protegido pela T2, inclusive por Bash"
+    "proposta": "obrigatória em todo passo: o_que, por_que, verificado, testado, impacto (regra 18; a T3 recusa commit sem ela). O autorizo libera o passo inteiro: a proposta e a lista de arquivos dizem tudo o que será feito",
+    "causa": "obrigatória em passo correcao: etapa (onde o erro nasceu), fronteira (F1 a F10), rastro (id do trace no Langfuse ou do registro do turno); a T3 exige caso em tests/error_suite/cases/ ou, se o erro é da trava, em .claude/hooks/prova.py",
+    "autorizacao": "obrigatória: o Matheus escreve a palavra autorizo (texto), com por e em; sem ela a T1 bloqueia toda edição e todo comando que escreve, inclusive nos sempre_editaveis. O agente não preenche este campo: o plano é protegido pela T2, inclusive por Bash",
+    "ferramentas_permitidas": "opcional: ferramentas que agem fora do repositório (MCP que muda, banco, n8n, envio por HTTP), pelo nome, com * se preciso; sem listar, a T1 bloqueia"
+  },
+  "campos_do_plano": {
+    "protegidos_do_projeto": "opcional: arquivos que só o Matheus muda, além dos padrões da T2",
+    "comandos_proibidos": "opcional: textos que nenhum comando pode citar (ex.: um script antigo de autorização)",
+    "pastas_de_codigo": "opcional: onde a T3 procura remendo; padrão src/"
   }
 }

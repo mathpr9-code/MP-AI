@@ -19,7 +19,7 @@
 - **Three-band decisions.** Measured signals decide: clear yes executes, clear no discards, ambiguous follows a predefined safe path, so the same reading always gives the same outcome.
 - **Guidance, not canned text.** The writer receives what happened, what is needed and why, and the authorized facts, and composes the reply in the brand's voice.
 - **Measure before choosing.** No model, prompt, embedding or reranker ships without a recorded run against a gold set split into development, regression and holdout.
-- **Every error becomes a test case, fixed at the cause.** Locks (active plan file, hooks, pre-commit, architecture tests) keep the coding agent inside the approved plan.
+- **Every error becomes a test case, fixed at the cause.** Locks (active plan file, hooks, pre-commit, architecture tests) keep the coding agent inside the approved plan: nothing is written until the author types `autorizo` in the active step, and the hook parses shell commands instead of matching text.
 
 ---
 
@@ -163,7 +163,7 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | 0.3 Skills | Instalar as skills do agente de código e o setup do repositório | `AGENTS.md` com o bloco de skills |
 | 0.4 Questionamentos | Descoberta com o cliente em sete dimensões: negócio, público, processo, fontes, risco, qualidade, canal e regras externas | `docs/discovery/` com cada resposta classificada (observada, informada, hipótese, pendente); `CONTEXT.md` |
 | 0.5 Pastas, segredos e commits | Estrutura do repositório, `docs/FRAMEWORK.md`, `.env` cifrado com dotenvx e chaves no Bitwarden, instruções do agente de código em três camadas: `AGENTS.md` com uma regra por etapa e o mapa, importado pelo `CLAUDE.md` (`@AGENTS.md`), até 200 linhas somando o que carrega sempre; regras por caminho em `.claude/rules/`; plano, decisões, histórico e pendências em `docs/`; stack Python (`requirements.txt`, pytest, bandit, debugpy), `.claude/` mapeado |
-| 0.5b Travas | T1 plano ativo em JSON, T2 hooks do agente, T3 hook de commit com pytest e bandit, T4 testes de arquitetura (incluindo a conferência das três camadas), T5 go-live por estado; cada uma com prova de bloqueio | Árvore de pastas; inventário de segredos sem valores; `AGENTS.md` e `CLAUDE.md` |
+| 0.5b Travas | T1 plano ativo em JSON, com proposta e o `autorizo` do autor em cada passo, T2 hooks do agente (edição, Bash, PowerShell e MCP), T3 hook de commit com pytest, bandit, ruff e a conferência do passo (nada fora dele, correção com causa e caso, sem remendo), T4 testes de arquitetura (incluindo a conferência das três camadas), T5 go-live por estado; cada uma com prova de bloqueio | Árvore de pastas; inventário de segredos sem valores; `AGENTS.md` e `CLAUDE.md` |
 | 0.6 Dados | Mapa de dados e leitura de 50 a 100 conversas reais | `docs/sources/`; intenções e atos; primeiros casos do gold set |
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
 | 0.7b Fluxo e máquina de estados | Desenhar o fluxo em blocos, cada bloco com post-it e README; desenhar a máquina de estados (pacote do cliente com tipos de assunto, guardas por assunto, lista fechada da ligação, âncoras e dicionário de formas, catálogo de perguntas); decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `dados-estados.md`, `extrator.md`, `respostas.yaml`; `canal.yaml` |
@@ -350,12 +350,14 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 
 ## 13. Rodar a implementação de referência
 
-[`referencia/`](referencia/) é uma implementação pequena, em Python, de quatro ideias do framework:
+[`referencia/`](referencia/) é uma implementação pequena, em Python, de seis ideias do framework:
 
 - **O gerenciamento da conversa por assuntos** (`conversa.py`): estado por assunto, ligação com o código primeiro e o modelo só no que sobrou, árvore do Investigar, expectativa gravada antes do envio, transições com guarda, registro e rastro do turno; em volta do redator, momento e verificação do texto (`redacao.py`); decisão por sinais em três faixas (`faixas.py`, limiares em `config/faixas.yaml`); travas T1 a T4 com prova de bloqueio.
 - **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
 - **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
 - **As instruções em três camadas** (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `docs/`): o modelo que todo projeto copia, com `scripts/conferir_instrucoes.py` conferindo o import, as 200 linhas, as regras por caminho, o mapa e o plano.
+- **As travas do agente de código** (`docs/plano-ativo.json`, `.claude/hooks/`, `scripts/conferir_passo.py`, `scripts/pre-commit`): o agente propõe com contexto e só escreve depois do `autorizo` do autor, nos arquivos do passo. O hook lê o comando do Bash e do PowerShell como o shell lê, bloqueia na dúvida ou quando ele próprio falha, e exige permissão no passo para ferramenta que age fora do repositório. O commit recusa arquivo fora do passo, correção sem causa ou sem caso, e remendo.
+- **Medição e replay, só a estrutura** (`medicao.py`, `scripts/medir_traducao.py`, `scripts/replay.py`): a tradução do extrator comparada ao gold set em várias passagens, e conversas registradas passando de novo pelo núcleo, sem modelo.
 
 Requisitos: Python 3.10 ou mais novo.
 
@@ -364,9 +366,10 @@ cd referencia
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest -v
+bash .claude/hooks/prova.sh                         # o que as travas têm de bloquear e de deixar passar
 ```
 
-Saída esperada: 62 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura).
+Saída esperada: 65 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura) e a prova de bloqueio com 116 casos.
 
 ## 14. O que tem aqui
 
@@ -394,10 +397,12 @@ scripts/
   diagramas/                      gera os dois quadros (.excalidraw.json) e as prévias
 referencia/                       implementação de referência em Python e modelo de projeto
   AGENTS.md, CLAUDE.md            modelo das instruções que todo projeto copia (regras 0 a 18 e mapa)
-  .claude/                        hooks das travas, início de sessão e regras por caminho (prompts, máquina, testes)
+  .claude/                        hooks das travas e a prova de bloqueio, início de sessão e regras por caminho (prompts, máquina, testes)
   docs/                           plano ativo, planos, decisões, histórico e pendências (modelo)
   scripts/conferir_instrucoes.py  T4 das instruções
-  src/mp_agent/                   contratos, decisão, máquina de estados e regras de canal
+  scripts/conferir_passo.py       T3: proposta, escopo do commit, causa e remendo
+  scripts/medir_traducao.py, replay.py  medição da tradução e replay, sem modelo dentro
+  src/mp_agent/                   gerenciamento da conversa, redação, faixas, canal e medição
   tests/                          suíte de erros em YAML e testes da máquina de estados e das regras de canal
 ```
 

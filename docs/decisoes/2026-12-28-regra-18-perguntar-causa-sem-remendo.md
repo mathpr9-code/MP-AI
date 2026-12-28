@@ -38,6 +38,17 @@ projeto que copia `referencia/`.
    handoff continuam fora da lista de arquivos do passo (o agente registra sem pedir passo novo), mas não fora da
    permissão: sem o `autorizo` no passo ativo, nem os registros passam. Tudo depende da permissão do Matheus.
 
+6. **A trava lê o comando, não procura texto** (correção de 28/12, 18h35, com o `autorizo` do Matheus). A versão do
+   item 4 procurava `>` em qualquer lugar do comando e lia o fim do e-mail na linha `Co-Authored-By` como
+   redirecionamento: barrava o commit que a regra 12 exige, e também `2>&1`. Deixava passar arquivo sem extensão,
+   `git checkout` de arquivo e PowerShell, e liberava tudo quando o hook falhava (conteúdo grande, pasta corrente
+   diferente da raiz, máquina sem `python3`). O que muda: leitor de comandos único (`trava.py`); PowerShell, Monitor,
+   MCP, banco e envio por HTTP na trava, com `ferramentas_permitidas` no passo; protegido só em comando de leitura
+   conhecido; hook com defeito bloqueia; a T3 recusa no commit todo arquivo fora do passo e lê JS/TS;
+   `comandos_proibidos` e `protegidos_do_projeto` no plano, para o projeto barrar uma trava antiga; a proposta
+   aparece inteira no início da sessão, porque o `autorizo` libera o passo todo.
+   Limite aceito: o hook não vê o que um programa grava por dentro; a rede é a T3, e a chave fica fora da pasta.
+
 ## Por quê
 
 A trava existe para o modelo fazer o que foi planejado, não o que ele quer. O que estava só em texto ("proponha e
@@ -48,3 +59,4 @@ a causa fica mapeada e o remendo é recusado antes do commit.
 ## Fontes
 
 Hooks do Claude Code (código de saída 2 bloqueia), já citados na seção "Travas — passo 0.5b" do `docs/FRAMEWORK.md`.
+- Consultadas em 28/12/2026: [hooks](https://code.claude.com/docs/en/hooks) (só o código 2 bloqueia, `onFailure`, pasta corrente, nomes de MCP), [ferramentas](https://code.claude.com/docs/en/tools-reference) (PowerShell e Monitor) e [permissões](https://code.claude.com/docs/en/permissions) (a regra que nega `Read` vale para Grep e Glob, em melhor esforço).

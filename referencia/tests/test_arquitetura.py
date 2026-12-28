@@ -4,6 +4,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 RAIZ = Path(__file__).resolve().parents[1]
 
 
@@ -58,6 +60,8 @@ def test_instrucoes_em_tres_camadas_no_modelo():
 
 
 def test_instrucoes_em_tres_camadas_no_repositorio_do_framework():
+    if not (RAIZ.parent / "referencia").exists():
+        pytest.skip("projeto que copiou a referência: não há repositório do framework acima")
     assert _conferir().conferir(RAIZ.parent) == []
 
 
@@ -114,11 +118,11 @@ def test_t3_recusa_passo_sem_proposta_com_contexto(tmp_path):
 
 def test_t3_recusa_correcao_sem_causa_e_sem_caso(tmp_path):
     conferir_passo = _modulo("conferir_passo")
-    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA, "autorizacao": AUTORIZO, "causa": {"etapa": "carregar_contexto"}})
+    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "arquivos_permitidos": ["src/", "tests/"], "proposta": PROPOSTA, "autorizacao": AUTORIZO, "causa": {"etapa": "carregar_contexto"}})
     problemas = conferir_passo.conferir(raiz, ["src/mp_agent/conversa.py"])
     assert any("sem causa (fronteira, rastro)" in p for p in problemas), problemas
     assert any("sem caso novo ou alterado" in p for p in problemas), problemas
-    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA, "autorizacao": AUTORIZO,
+    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "arquivos_permitidos": ["src/", "tests/"], "proposta": PROPOSTA, "autorizacao": AUTORIZO,
                              "causa": {"etapa": "carregar_contexto", "fronteira": "F3", "rastro": "trace 4c695d0c"}})
     assert conferir_passo.conferir(raiz, ["src/mp_agent/conversa.py", "tests/error_suite/cases/ERR-0047.yaml"]) == []
 
@@ -130,10 +134,48 @@ def test_t3_recusa_remendo_em_src(tmp_path):
     (raiz / "src" / "b.py").write_text("# todo assunto aberto fica na agenda\n", encoding="utf-8")
     problemas = conferir_passo.conferir(raiz, [])
     assert any("a.py:1: marcador de remendo (FIXME)" in p for p in problemas), problemas
-    assert any("a.py: except que engole erro" in p for p in problemas), problemas
+    assert any("a.py: erro engolido" in p for p in problemas), problemas
     assert not any("b.py" in p for p in problemas), problemas
 
 
 def test_t3_no_repositorio_da_referencia_passa():
     conferir_passo = _modulo("conferir_passo")
-    assert conferir_passo.conferir(RAIZ, []) == []
+    assert conferir_passo.conferir(RAIZ, None) == []
+
+
+def test_t3_acha_remendo_em_typescript_e_na_pasta_do_plano(tmp_path):
+    conferir_passo = _modulo("conferir_passo")
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": PROPOSTA, "autorizacao": AUTORIZO})
+    (raiz / "src" / "a.ts").write_text("try { f() } catch (e) {\n  // depois\n}\n", encoding="utf-8")
+    (raiz / "src" / "b.tsx").write_text("const x = 1 // HACK\n", encoding="utf-8")
+    (raiz / "src" / "c.ts").write_text("try { f() } catch (e) { registrar(e) }\n", encoding="utf-8")
+    problemas = conferir_passo.conferir(raiz, [])
+    assert len(problemas) == 2 and "a.ts: erro engolido" in problemas[0] and "b.tsx:1" in problemas[1], problemas
+    assert conferir_passo.conferir_remendo(raiz, ["app/"]) == []
+
+
+def test_t3_recusa_arquivo_fora_do_passo_no_commit(tmp_path):
+    conferir_passo = _modulo("conferir_passo")
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "arquivos_permitidos": ["src/ok/", "README.md"], "proposta": PROPOSTA, "autorizacao": AUTORIZO})
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=raiz, check=True, capture_output=True)
+
+    git("init")
+    (raiz / "src" / "ok").mkdir()
+    for nome in ("src/ok/com espaço.py", "src/fora.py", "README.md", "README.md.bak"):
+        (raiz / nome).write_text("x = 1\n", encoding="utf-8")
+    git("add", "-A")
+    problemas = conferir_passo.conferir(raiz, conferir_passo.em_stage(raiz))
+    assert sorted(p.split(" fora")[0] for p in problemas) == ["README.md.bak", "src/fora.py"], problemas
+
+
+def test_hooks_cobrem_terminal_mcp_e_falha():
+    pre = json.loads((RAIZ / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+    escreve = next(g for g in pre if "mcp__" in g["matcher"])
+    for nome in ("Edit", "Write", "NotebookEdit", "Bash", "PowerShell", "Monitor", "mcp__n8n__update_workflow"):
+        assert re.search(escreve["matcher"], nome), nome
+    assert not re.search(escreve["matcher"], "TodoWrite")
+    for grupo in pre:
+        for hook in grupo["hooks"]:
+            assert "$CLAUDE_PROJECT_DIR" in hook["command"] and hook["onFailure"] == "block"

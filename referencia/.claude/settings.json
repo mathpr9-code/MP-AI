@@ -11,31 +11,37 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/inicio.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/inicio.sh\""
           }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "^(Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor)$|^mcp__",
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/protegidos.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/protegidos.sh\"",
+            "timeout": 30,
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "bash .claude/hooks/plano-ativo.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/plano-ativo.sh\"",
+            "timeout": 30,
+            "onFailure": "block"
           }
         ]
       },
       {
-        "matcher": "Read",
+        "matcher": "Read|Grep|Glob",
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/protegidos.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/protegidos.sh\"",
+            "timeout": 30,
+            "onFailure": "block"
           }
         ]
       }
