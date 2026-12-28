@@ -4483,12 +4483,14 @@ Os dois usam a mesma regra: entradas congeladas, todas as candidatas nos mesmos 
 
 ## Teste de conversa
 
-**O caso.** Uma conversa roteirizada em `tests/casos/NN_nome.json`: qual configuração de cliente (fictício ou real, no mesmo formato de produção), que dia e hora é na conversa (para testar horário sem depender do relógio), o que o cliente escreve em cada turno, e o que tem de acontecer: posição antes e depois, evento aceito ou recusado, movimento, dado pedido, o que fica gravado. Os casos vêm de três lugares: uma regra do framework (cada obrigatório tem o caso que o prova), um erro encontrado (todo erro vira caso) e uma decisão nova.
+**O caso.** Uma conversa roteirizada em `tests/casos/NN_nome.json`: qual configuração de cliente (fictício ou real, no mesmo formato de produção), que dia e hora é na conversa (para testar horário sem depender do relógio), o que o cliente escreve em cada turno, e o que tem de acontecer: agenda antes e depois, ligação conferida ou marca, movimento, dado pedido, o que fica gravado. Os casos vêm de três lugares: uma regra do framework (cada obrigatório tem o caso que o prova), um erro encontrado (todo erro vira caso) e uma decisão nova.
 
 **Duas formas de rodar os mesmos casos.**
 
 1. *Sem modelo* (`pytest`), a cada mudança de código: o caso traz a leitura que o extrator deveria ter feito; o teste usa essa leitura gravada e confere se a máquina decide certo. Grátis, segundos, antes de todo commit. Prova a lógica, não o modelo.
 2. *Com os modelos reais* (`rodar_casos.py`), a cada troca de modelo ou de instrução: a fala do cliente vai ao extrator e ao redator de verdade, e o histórico se acumula com as respostas reais. Para comparar outra peça sem mudar a configuração: `--extrator=`, `--narrador=`, `--raciocinio=off|low|medium`.
+
+**Duas medidas a mais, com a estrutura na referência (decisão de 28/12/2026).** A tradução por si só: `medir_traducao.py` roda o extrator N vezes sobre cada item do gold set e compara trecho a trecho com o que o humano marcou (acerto exato, acerto por trecho, estabilidade); quem chama o modelo é uma função que o agente fornece, e o resultado da rodada vai para `docs/evals/rodadas/` e para o experimento do Langfuse. E o replay: `replay.py` passa conversas já registradas (tradução e apontamentos do registro do turno) de novo pelo núcleo, fora do ar e sem modelo, e lista onde o movimento mudou; cada divergência vira caso na suíte antes de encostar em produção. O framework entrega a estrutura e o formato de partida (`referencia/docs/evals/gold/FORMATO.md`); cada agente tem o seu gold set, o seu tamanho e os seus campos. Medir de verdade depende do agente estar no desenho novo, com registro do turno e Langfuse; antes disso, os scripts rodam em modo de prova.
 
 **O que o relatório mostra, por turno e por rodada.**
 

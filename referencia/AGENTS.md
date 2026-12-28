@@ -125,3 +125,4 @@ O agente:
 | As travas e o que cada uma bloqueia | `.claude/hooks/` |
 | Limiares das três faixas por campo | `config/faixas.yaml` |
 | Suíte de erros, um caso por arquivo | `tests/error_suite/` |
+| Gold set, rodadas de medição e registro de replay | `docs/evals/gold/FORMATO.md`, `docs/evals/rodadas/` |

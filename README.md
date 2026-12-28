@@ -366,7 +366,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 54 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal e os testes de arquitetura).
+Saída esperada: 58 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura).
 
 ## 14. O que tem aqui
 
