@@ -113,7 +113,7 @@ Por baixo do fluxo existe uma camada de controle responsável por manter consist
 
 - **Estado conversacional:** por assunto (situação, pontas, fatos ditos) e por conversa (assunto ativo, última fala enviada, expectativa aberta, versão).
 - **Registro do turno:** mensagem original, envelope de contexto, saídas do modelo, validações e conduta escolhida.
-- **Observabilidade:** traces por turno e por etapa, duração, custo, falhas e resultado.
+- **Observabilidade:** Langfuse Cloud, obrigatório em todo agente: sessão por conversa, trace por turno, observação por etapa, scores gravados pelo código (marca não conferida, lacuna de cobertura, guarda, redação reprovada), prompts por rótulo e gold set como dataset.
 - **Replay:** possibilidade de reproduzir uma interação para localizar onde o comportamento saiu do esperado.
 - **Qualidade contínua:** gold set, avaliações por etapa e suíte de erros e regressão.
 - **Limites operacionais:** tetos de execução e consumo, tentativas controladas, modelo reserva avaliado e portão de promoção.
@@ -290,7 +290,7 @@ Detalhe: [`docs/partes/16-seguranca.md`](docs/partes/16-seguranca.md).
 | Serviço | FastAPI + worker | — |
 | Modelos | OpenRouter, com reserva por papel | provedor direto, Azure, Bedrock ([comparação](docs/modelos.md)) |
 | Estado e memória | Postgres com pgvector, Valkey/Redis | Supabase, Pinecone, MongoDB |
-| Observabilidade | Langfuse | LangSmith, OpenTelemetry, Grafana com OpenLIT |
+| Observabilidade | Langfuse Cloud (obrigatório) | Grafana com OpenLIT para infraestrutura; LangSmith e OpenTelemetry puro só como comparação |
 | Onde roda | n8n no droplet DigitalOcean; serviço próprio na App Platform | Azure Container Apps, AWS ECS |
 | Segredos | dotenvx + Bitwarden Secrets Manager | — |
 

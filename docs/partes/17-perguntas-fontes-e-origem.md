@@ -41,6 +41,7 @@ Abertas na revisão de 28/12/2026 (gerenciamento da conversa por assuntos: liga�
 - [RavenClaw](https://www.isca-archive.org/eurospeech_2003/bohus03_eurospeech.pdf), Bohus e Rudnicky, 2003 — agenda de expectativas; lógica do domínio separada do motor
 - [Are Large Language Models All You Need for Task-Oriented Dialogue?](https://arxiv.org/abs/2304.06556), Hudeček e Dušek, SIGDIAL 2023 — modelo pronto não sustenta o estado sozinho; com o estado entregue, conduz bem
 - [FnCTOD](https://arxiv.org/abs/2402.10466), Li et al., ACL 2024 — esquema fixo como contrato entre modelos diferentes
+- [Langfuse — Data model](https://langfuse.com/docs/observability/data-model.md), [Scores data model](https://langfuse.com/docs/evaluation/scores/data-model.md), [Prompt version control](https://langfuse.com/docs/prompt-management/features/prompt-version-control.md), [Caching](https://langfuse.com/docs/prompt-management/features/caching.md), [LLM-as-a-Judge](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge.md), [n8n node](https://langfuse.com/docs/prompt-management/features/n8n-node.md) e [n8n integration](https://langfuse.com/integrations/no-code/n8n.md), por trechos — base da seção "Implementação do Langfuse" (Langfuse Cloud obrigatório, decisão de 28/12/2026)
 
 Abertas na revisão de 15/12/2026 (hospitalidade conversacional), a partir da pesquisa "a anfitriã que conversa" de 14/12/2026 (página de Skills do Notion, com as marcas de fonte primária e secundária de cada achado), consultadas em 14/12/2026:
 

@@ -701,7 +701,7 @@ Regra: a classe é a do critério mais alto. Um único critério de risco alto f
 | --- | --- | --- | --- |
 | Onde roda | n8n no droplet ou o menor tamanho da plataforma gerenciada | Plataforma gerenciada (App Platform, Container Apps ou ECS) | Plataforma gerenciada com mais de uma réplica e staging dedicado |
 | Banco | Supabase ou Postgres do runtime | Postgres gerenciado do runtime | Postgres gerenciado com alta disponibilidade |
-| Observabilidade | Langfuse Cloud Hobby | Langfuse Cloud Core ou self-host | Langfuse self-host + Grafana com OpenLIT |
+| Observabilidade | Langfuse Cloud Hobby | Langfuse Cloud Core | Langfuse Cloud Core + Grafana com OpenLIT |
 | Evals | Gold set v0 e suíte de erros | • simulação de cenários e A/B | • avaliação online com juiz e red team (promptfoo) |
 | Guardrails | Código + filtro de dado pessoal | • verificador de saída por modelo | • classificador gerenciado (Content Safety ou Bedrock Guardrails) e humano no circuito |
 | Rollout | Shadow curto, depois total | Shadow e canary | Shadow, canary por porcentagem e expansão |

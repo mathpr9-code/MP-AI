@@ -129,7 +129,7 @@ Os componentes são os de "Componentes do serviço próprio". Em produção, vir
 | worker | Pipeline do turno e agendador | Tamanho da fila |
 | valkey | Buffer, trava, deduplicação, fila | Memória |
 | postgres | Histórico, estado, outbox, checkpoints, vetores | Armazenamento |
-| observabilidade | Langfuse (nuvem ou próprio) e, se adotado, Grafana | — |
+| observabilidade | Langfuse Cloud e, se adotado, Grafana | — |
 
 ## DigitalOcean — caminho padrão
 

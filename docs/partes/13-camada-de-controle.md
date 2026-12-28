@@ -66,7 +66,7 @@ Provedor cai, devolve 429 ou demora. O agente não pode depender da sorte do pro
 
 ## Observabilidade
 
-Um trace por turno, um span por etapa. A ferramenta (LangSmith, Langfuse, OpenTelemetry) é escolha de stack.
+Um trace por turno, um span por etapa. A ferramenta é o Langfuse Cloud, obrigatória em todo agente (decisão de 28/12/2026; ver "Implementação do Langfuse"); LangSmith e OpenTelemetry puro ficam como comparação.
 
 | Por span | Por quê |
 | --- | --- |
@@ -147,22 +147,63 @@ Langfuse responde se o agente está bom e quanto custa. Grafana responde se a m�
 
 ### Observabilidade por classe de risco e custo
 
-Regra: **uma ferramenta de tracing padrão para todos os agentes: Langfuse.** Assim o time aprende uma só e compara agentes no mesmo lugar. O que muda por classe de risco é o plano e se ela roda na nuvem ou na infraestrutura da MP. Grafana não substitui o tracing de LLM: ele mostra a saúde da infraestrutura e entra quando há serviço próprio com mais de um processo.
+Regra: **uma ferramenta de tracing padrão para todos os agentes: Langfuse Cloud.** Assim o time aprende uma só e compara agentes no mesmo lugar. O que muda por classe de risco é o plano (Hobby ou Core). Self-host não é opção padrão: só entra quando o contrato do cliente exige que o dado não saia da infraestrutura dele, e aí é decisão registrada. Grafana não substitui o tracing de LLM: ele mostra a saúde da infraestrutura e entra quando há serviço próprio com mais de um processo.
 
 | Ferramenta | Licença e hospedagem | Custo (consultado em 23/11/2026) | Quando usar |
 | --- | --- | --- | --- |
 | Langfuse Cloud Hobby | Nuvem | Grátis: 50 mil unidades por mês (traces, observações e scores), 30 dias de dados, 2 usuários | Risco baixo |
 | Langfuse Cloud Core | Nuvem | US$ 29 por mês com 100 mil unidades; US$ 8 a cada 100 mil extras; 90 dias; usuários ilimitados | Risco moderado |
-| Langfuse self-host | MIT; Docker Compose ou Kubernetes, com Postgres e ClickHouse | Licença grátis e sem limite de uso; paga a infraestrutura e a operação | Risco alto, ou quando o dado não pode sair da infraestrutura |
+| Langfuse self-host | MIT; Docker Compose ou Kubernetes, com Postgres e ClickHouse | Licença grátis e sem limite de uso; paga a infraestrutura e a operação | Só por exigência contratual de dado na infraestrutura do cliente; não é padrão |
 | LangSmith | Nuvem; self-host só no Enterprise | Developer grátis (1 usuário, 5 mil traces por mês); Plus US$ 39 por usuário com 10 mil traces; extra a US$ 2,50 por mil traces | Alternativa quando o time usa o ecossistema LangChain inteiro (deploy, LangGraph) |
 | Arize Phoenix | Source-available (Elastic License 2.0, não é licença OSI); self-host em um container | Grátis no self-host | Alternativa self-host leve |
 | Grafana + OpenLIT | Grafana OSS self-host ou Grafana Cloud | Confira o plano do Grafana Cloud | Infraestrutura e SLO, a partir do risco moderado com serviço próprio |
 
-Conta rápida: no Langfuse, um turno com oito passos instrumentados gasta cerca de dez unidades. O Hobby cobre perto de 5 mil turnos por mês; acima disso, o agente já passa ao plano Core ou vai para self-host. O Langfuse self-host roda no mesmo droplet do n8n só nos riscos baixo e moderado; no risco alto, em máquina própria.
+Conta rápida: no Langfuse, um turno com oito passos instrumentados gasta cerca de dez unidades. O Hobby cobre perto de 5 mil turnos por mês; acima disso, o agente passa ao plano Core.
 
 Fontes: [Langfuse — Pricing](https://langfuse.com/pricing), [Langfuse — Self-host pricing](https://langfuse.com/pricing-self-host), [LangSmith — Pricing](https://www.langchain.com/pricing), [Arize Phoenix](https://arize.com/docs/phoenix).
 
 Fontes: [Langfuse — Docs](https://langfuse.com/docs), [Grafana AI Observability](https://grafana.com/docs/grafana-cloud/observe-and-act/monitor-applications/ai-observability/introduction.md).
+
+### Implementação do Langfuse
+
+Obrigatória em todo agente (decisão de 28/12/2026). O Langfuse Cloud é onde a conversa é aberta, a versão é comparada e a tradução e a ligação são medidas; sem ele, o registro do turno existe no banco mas não dá para olhar. São duas metades, e o texto abaixo segue essa divisão: **observabilidade** (sessão, trace, observação, usuário, tags) responde o que aconteceu; **evaluation** (scores, datasets, experimentos, juiz, anotação) responde se foi bom e se a versão nova é melhor. As duas se encontram pelo mesmo id: todo agente tem um `agente_id` fixo (o slug do repositório), que vai como tag em todo trace e como prefixo dos nomes de prompt, dataset e evaluator; é por ele que a melhoria contínua de um agente é lida sem misturar com a de outro. Um projeto do Langfuse por cliente; os ids `conversa_id` e `turno_id` do registro do turno são os mesmos no Langfuse.
+
+**Observabilidade: como o turno vira trace.** O Langfuse organiza os dados em sessão, trace e observação, e a sessão é o agrupamento recomendado para conversa de vários turnos. O mapeamento do framework:
+
+| Framework | Langfuse | Como |
+| --- | --- | --- |
+| Conversa | Sessão | `session_id` = `conversa_id` |
+| Turno | Trace, com nome `turno` | id do trace = `turno_id`; `user_id` = id pseudonimizado do contato; tags: `agente_id`, canal e versão do agente |
+| Etapa | Observação filha do trace: `span` para código, `generation` para chamada de modelo | Um por etapa: `carregar_contexto`, `traduzir` (generation), `ligar`, `investigar`, `decidir`, `redigir` (generation), `verificar_redacao`, `enviar` |
+| Registro do turno | `metadata` do trace e das observações | Tradução bruta e verificação na observação `traduzir`; ligações com alvo, âncora e marca na `ligar`; árvore por assunto e lacunas na `investigar`; guarda e orientação na `decidir`; agenda antes e depois no trace |
+| Versões | `metadata` e o rótulo do prompt | Versão do agente, do schema e do pacote do cliente no trace; versão do prompt vem do próprio Langfuse (abaixo) |
+
+Metadata leva o registro pseudonimizado; o texto do cliente entra só na entrada e saída das observações, com a retenção do plano. `user_id`, `session_id`, tags e metadata ficam em todas as observações do trace; os SDKs propagam.
+
+**Evaluation: os scores que o código grava a cada turno.** Score é o objeto de avaliação do Langfuse: numérico, categórico, booleano ou texto, preso a um trace, uma observação, uma sessão ou uma rodada de dataset, com `source` `API`, `EVAL` ou `ANNOTATION` conforme a origem. Cada score abaixo tem um `ScoreConfig` criado no projeto antes do primeiro agente, para que o nome e o tipo não variem entre agentes.
+
+| Score | Tipo | Onde | Quem grava |
+| --- | --- | --- | --- |
+| `traducao_reprovada` | booleano | observação `traduzir` | código, na F4 |
+| `marca_nao_conferida` | numérico (quantas no turno) | trace | código, na F4b |
+| `lacuna_cobertura` | categórico (`sem_tipo`, `sem_dado`, `nenhuma`) | trace | código, no Investigar |
+| `redacao_reprovada` | booleano | observação `redigir` | código, na F8 |
+| `guarda` | categórico (G0 a G8) | trace | código, na Decisão |
+| `resolvida_sem_humano` | booleano | sessão | código, ao fechar a conversa |
+| `feedback_cliente` | categórico | sessão | código, a partir do sinal do canal |
+| `leitura_correta` | booleano | trace | revisão humana, pela fila de anotação |
+
+É por esses scores que as métricas da máquina de estados e os alertas da tabela abaixo são calculados; nenhum deles vem de juiz LLM.
+
+**Prompts com rótulo.** O prompt do extrator e o do redator vivem no Langfuse, buscados em runtime pelo rótulo. Sem rótulo e sem versão, o SDK busca a versão com o rótulo `production`; rótulo inexistente dá erro, a não ser que haja um prompt de reserva. O SDK guarda o prompt em cache local (60 segundos por padrão) e devolve o de reserva quando a primeira busca falha. Regras do framework: `production` e `staging` são rótulos protegidos no projeto; promover ou voltar uma versão é mover o rótulo, sem deploy; o prompt de reserva no repositório é a última versão aprovada, nunca um texto diferente; o trace registra a versão do prompt usada. No n8n, o nó oficial `@langfuse/n8n-nodes-langfuse` busca o prompt por rótulo (instalado em Settings > Community Nodes no n8n próprio).
+
+**Juiz LLM e datasets.** Os evaluators do Langfuse rodam sobre observações (tráfego ao vivo) ou sobre experimentos em datasets; o de nível de trace é legado. O juiz avalia a redação (tom, piso de hospitalidade, fidelidade à orientação) na observação `redigir`, em amostra; nunca a tradução nem a ligação, que são medidas por âncora e pela suíte. Juiz só calibrado contra rótulo humano (regra 7). O gold set do passo 0.9 vive como dataset do Langfuse (um item por turno, com a tradução e a ligação esperadas); cada versão de prompt ou de modelo roda como experimento contra ele, e a comparação entre experimentos é o registro da rodada em `docs/evals/rodadas/`. Trace de produção com score negativo vai para o dataset com "Add to dataset" e para a fila de anotação.
+
+**Volume para aprendizado de máquina.** O mesmo acúmulo serve a mais do que medir: quando um agente tem turnos anotados em quantidade (a ordem é de dois a três meses de produção, conforme o volume do cliente e o modelo), o dataset vira base de fine-tuning do extrator e do redator (ver a peça I9 e a regra 6 do Interpretar: só com gold set estável). O limiar entra como alerta na tabela abaixo, por `agente_id`, para que o aviso chegue e a decisão seja tomada com o número na mão, não de memória.
+
+**Tracing a partir do n8n.** Não há integração nativa de tracing do n8n no Langfuse. Enquanto a etapa roda no n8n, o trace vem por uma de duas vias: OpenRouter com Broadcast (as chamadas de modelo chegam como generations) e o nó HTTP gravando o trace do turno e os scores pela API pública ao fim do turno, com os ids do registro. Quando o motor roda em serviço próprio, o SDK instrumenta direto.
+
+Fontes (consultadas em 28/12/2026): [Langfuse — Data model](https://langfuse.com/docs/observability/data-model.md), [Langfuse — Scores data model](https://langfuse.com/docs/evaluation/scores/data-model.md), [Langfuse — Prompt version control](https://langfuse.com/docs/prompt-management/features/prompt-version-control.md), [Langfuse — Caching](https://langfuse.com/docs/prompt-management/features/caching.md), [Langfuse — Prompt label not found](https://langfuse.com/faq/all/prompt-label-not-found.md), [Langfuse — LLM-as-a-Judge](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge.md), [Langfuse — Evaluation concepts](https://langfuse.com/docs/evaluation/core-concepts.md), [Langfuse — n8n node](https://langfuse.com/docs/prompt-management/features/n8n-node.md), [Langfuse — n8n integration](https://langfuse.com/integrations/no-code/n8n.md).
 
 ### Alertas iniciais
 
@@ -179,6 +220,7 @@ Pontos de partida. Calibrar com duas semanas de dados reais de cada cliente.
 | Taxa de transferência | Acima de 2 vezes a média semanal | Avisar; checar regressão de versão |
 | Score do verificador | Queda de 10 pontos percentuais na semana | Revisar amostra; abrir casos na suíte |
 | Lacuna de cobertura repetida | O mesmo assunto sem tipo ou sem dado três vezes em 7 dias | Fila de revisão: entrada nova no pacote ou destino para a equipe |
+| Volume para aprendizado | Por `agente_id`: 2 mil turnos com `leitura_correta` anotada, ou 90 dias de produção | Avisar o Matheus; abrir a decisão de fine-tuning com o dataset do agente |
 | Marca não conferida | Acima de 20% dos turnos em 1 dia | Revisar dicionário de formas e termos do pacote; abrir casos na suíte |
 | Resíduo de tradução | Texto com conteúdo fora dos trechos acima de 5% dos turnos em 1 dia | Revisar o extrator; possível troca de comportamento do modelo |
 
