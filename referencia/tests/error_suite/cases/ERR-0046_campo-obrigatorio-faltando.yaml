@@ -1,18 +1,14 @@
 id: ERR-0046
-title: Campo obrigatório faltando gera uma única pergunta mínima
-origin: development
-stage: decision
+title: Campo obrigatório faltando gera uma única pergunta, pelo próximo campo da ordem
+origin: production
+stage: decisao
 failure: FALSE_RESOLUTION
 critical: false
-conversation:
-  - {id: t1, author: customer, text: "quero agendar uma limpeza"}
-state_before:
-  required_fields: [service, date]
-interpretation:
-  evidence: [{id: ev1, turn: t1, quote: "agendar uma limpeza"}]
-  acts: [request]
-  intent: book_appointment
-  fields: [{name: service, value: limpeza, evidence: ev1}]
-expected:
-  conduct: clarify
-  fields: {service: limpeza}
+mensagem: "quero agendar uma limpeza"
+traducao:
+  - {id: i1, texto: "quero agendar uma limpeza", ato: pedido, mencoes: ["limpeza"]}
+esperado:
+  movimento: collect
+  campo: data
+  dados: {servico: limpeza}
+  nao: [execute, confirm]

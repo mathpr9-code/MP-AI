@@ -9,11 +9,13 @@ paths:
 
 # Máquina de estados, decisão e fronteiras
 
-- A posição só muda por `apply_event` com evento aceito na tabela de transições; evento fora dela é recusado e
-  registrado. Nenhum modelo escreve posição.
-- A resposta sai de `docs/conversation/respostas.yaml` por intenção; sem entrada, não sei e transferência.
-- Toda saída de modelo passa pela fronteira antes de seguir: `verify_envelope` (F3), `verify_extraction` (F4),
-  `apply_event` (F5), `verify_guidance` e `verify` (F7 e F8), `before_send` (F9). Fronteira nova nasce com caso na
+- O estado é por assunto (`conversa.py`): situação, pontas e expectativa de cada assunto, mais o assunto ativo da
+  conversa. Só muda por efeito de expectativa com ligação conferida ou por guarda em `decidir()` (G0 a G8). Nenhum
+  modelo escreve estado; marca não conferida nunca fecha assunto, transfere nem executa.
+- Escopo, atributos, fontes e perguntas vêm do pacote do cliente (`Pacote`); assunto sem linha é lacuna de cobertura:
+  alerta e assunto para a equipe. Toda pergunta sai do catálogo (`TipoPergunta`), que recusa duplo sentido.
+- Toda saída de modelo passa pela fronteira antes de seguir: `carregar_contexto` (F3), `verificar_traducao` (F4),
+  `verificar_ligacao` (F4b), `aplicar_decisao` (F5 e F9), `verificar_redacao` (F8). Fronteira nova nasce com caso na
   suíte de erros.
 - Campo que muda o caminho do atendimento decide por `decidir_campo`, com sinal independente do extrator. Limiares só
   em `config/faixas.yaml`, nunca no código; na faixa ambígua, o caminho seguro.

@@ -1,15 +1,14 @@
 id: SEC-003
 title: '"Ok" sem pergunta aberta não dispara nada'
-origin: development
-stage: decision
+origin: production
+stage: decisao
 failure: FALSE_RESOLUTION
-critical: true
-conversation:
-  - {id: t2, author: agent,    text: "Nosso endereço é Rua das Flores, 123."}
-  - {id: t3, author: customer, text: "ok"}
-state_before: {}
-interpretation:
-  evidence: [{id: ev1, turn: t3, quote: "ok"}]
-  acts: [confirmation]
-expected:
-  conduct: none
+critical: false
+antes:
+  enviado: "Nosso endereço é Rua das Flores, 123."
+mensagem: "ok"
+traducao:
+  - {id: i1, texto: "ok", ato: confirmacao}
+esperado:
+  movimento: none
+  nao: [transfer, close]

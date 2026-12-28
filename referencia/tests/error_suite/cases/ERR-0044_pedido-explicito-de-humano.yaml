@@ -1,14 +1,12 @@
 id: ERR-0044
-title: Pedido explícito e citado por um humano é transferido
-origin: customer
-stage: decision
+title: Pedido explícito de humano, com termo do pacote, transfere sem perguntar de novo
+origin: production
+stage: decisao
 failure: FALSE_RESOLUTION
 critical: true
-conversation:
-  - {id: t3, author: customer, text: "quero falar com uma pessoa, não com robô"}
-state_before: {}
-interpretation:
-  evidence: [{id: ev1, turn: t3, quote: "quero falar com uma pessoa"}]
-  acts: [asks_for_human]
-expected:
-  conduct: transfer
+mensagem: "quero falar com uma pessoa, não com robô"
+traducao:
+  - {id: i1, texto: "quero falar com uma pessoa", ato: pede_humano}
+  - {id: i2, texto: "não com robô", ato: informacao}
+esperado:
+  movimento: transfer

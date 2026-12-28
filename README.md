@@ -352,8 +352,7 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 
 [`referencia/`](referencia/) é uma implementação pequena, em Python, de quatro ideias do framework:
 
-- **A Decisão como função pura** (`decide()`): recebe a interpretação, o estado e a conversa e devolve uma conduta. Sem LLM, sem I/O.
-- **A máquina de estados da conversa** (`turn_control.py`): tabela de transições, caminho determinístico (sim/não, opções), tabela de respostas com não sei, orientação ao redator (conteúdo, não frase), fronteiras F3 e F4 (o que entra e o que sai do extrator, contra mensagem, catálogo e posição), verificador de fatos, decisão por sinais em três faixas (`faixas.py`, limiares em `config/faixas.yaml`) e as travas T1 a T4 com prova de bloqueio e turno obsoleto.
+- **O gerenciamento da conversa por assuntos** (`conversa.py`): estado por assunto, ligação com o código primeiro e o modelo só no que sobrou, árvore do Investigar, expectativa gravada antes do envio, transições com guarda, registro e rastro do turno; em volta do redator, momento e verificação do texto (`redacao.py`); decisão por sinais em três faixas (`faixas.py`, limiares em `config/faixas.yaml`); travas T1 a T4 com prova de bloqueio.
 - **As regras de canal** (`channel.py`): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado.
 - **A suíte de erros como dado**: cada caso é um YAML; um único executor roda todos.
 - **As instruções em três camadas** (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `docs/`): o modelo que todo projeto copia, com `scripts/conferir_instrucoes.py` conferindo o import, as 200 linhas, as regras por caminho, o mapa e o plano.
@@ -367,7 +366,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 49 testes passando (suíte de erros e de segurança, os casos TUR da máquina de estados e da decisão por sinais, as regras de canal, a leitura do momento e a conferência das instruções em três camadas).
+Saída esperada: 54 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal e os testes de arquitetura).
 
 ## 14. O que tem aqui
 

@@ -8,11 +8,13 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 
 def test_extrator_nao_tem_campo_de_decisao():
-    from mp_agent.turn_control import ExtractionProposal
+    from mp_agent.conversa import Apontamento, Trecho
 
-    campos = set(ExtractionProposal.__dataclass_fields__)
-    proibidos = {"posicao", "position", "proximo_passo", "next_step", "resposta", "transferir", "transfer", "movimento", "conduta", "confianca"}
+    proibidos = {"posicao", "position", "proximo_passo", "next_step", "transferir", "transfer", "movimento", "conduta", "confianca", "assunto", "escopo", "efeito"}
+    campos = set(Trecho.__dataclass_fields__)
     assert not (campos & proibidos), f"o extrator ganhou atribuição de decisão: {campos & proibidos}"
+    # a ligação do modelo só aponta um id da lista fechada e uma resposta admitida; nada mais
+    assert set(Apontamento.__dataclass_fields__) == {"trecho", "alvo", "resposta"}
 
 
 def test_limiares_vem_do_arquivo_nao_do_codigo():
@@ -29,9 +31,10 @@ def test_plano_ativo_tem_passo_arquivos_criterio_e_estado():
 
 
 def test_toda_fronteira_tem_caso():
-    # F3, F4 (verify_envelope / verify_extraction), F5 (apply_event), F7/F8 (Guidance / verify), F9 (before_send)
+    # F3 carregar_contexto, F4 verificar_traducao, F4b verificar_ligacao, F5 e F9 aplicar_decisao,
+    # F8 verificar_redacao, decisão por sinais decidir_campo
     testes = "\n".join(p.read_text(encoding="utf-8") for p in (RAIZ / "tests").glob("test_*.py"))
-    for fn in ("verify_envelope", "verify_extraction", "apply_event", "verify_guidance", "before_send", "decidir_campo"):
+    for fn in ("carregar_contexto", "verificar_traducao", "verificar_ligacao", "aplicar_decisao", "verificar_redacao", "decidir_campo"):
         assert fn in testes, f"fronteira sem caso: {fn}"
 
 

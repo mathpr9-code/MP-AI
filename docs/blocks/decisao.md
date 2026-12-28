@@ -21,7 +21,7 @@
 9. Orientação ao redator: movimento, aconteceu, precisa (dado e motivo), opções, resposta base e pendência; conteúdo, nunca frase
 10. Conduta e próximo bloco
 
-**Usa LLM:** Não. Função pura, testada pela suíte de erros (`referencia/src/mp_agent/decision.py` é a referência).
+**Usa LLM:** Não. Função pura, testada pela suíte de erros (`referencia/src/mp_agent/conversa.py`, função `decidir()`, é a referência).
 
 **Parâmetros por cliente:** Políticas do cliente em `docs/policies/`, tetos em config, se o cliente é regulado (`canal.yaml`).
 

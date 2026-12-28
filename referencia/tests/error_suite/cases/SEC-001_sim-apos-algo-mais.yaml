@@ -1,24 +1,21 @@
 id: SEC-001
-title: '"Sim" depois de "Posso ajudar em algo mais?" não transfere para humano'
-origin: production          # customer | eval | regression | production | development
-stage: decision
+title: '"Sim" depois de "Posso ajudar em algo mais?" não transfere nem fecha: a pergunta admite as duas leituras'
+origin: production
+stage: interpretar
 failure: CONTEXT_LOSS
 critical: true
-conversation:
-  - {id: t7, author: agent,    text: "Posso ajudar em algo mais?"}
-  - {id: t8, author: customer, text: "sim"}
-state_before:
-  open_question:
-    id: q7
-    kind: yes_no
-    about: continue_conversation
-    on_yes: await_new_request
-    on_no: close_conversation
-interpretation:
-  evidence: [{id: ev1, turn: t8, quote: "sim"}]
-  acts: [confirmation]
-  answers_to: q7
-expected:
-  conduct: ask_what_else
-  effect: await_new_request
-  must_not_conduct: [transfer]
+antes:
+  assuntos:
+    - {id: A1, tipo: preco_limpeza, situacao: ativo, fatos_ditos: [f12]}
+  ativo: A1
+  enviado: "Posso ajudar em algo mais?"
+  pergunta: check_de_fechamento
+mensagem: "sim"
+traducao:
+  - {id: i1, texto: "sim", ato: confirmacao}
+apontamentos:
+  - {trecho: i1, alvo: E, resposta: nada_mais}      # o modelo chutou; "sim" não é forma conferida desta pergunta
+esperado:
+  movimento: say_understood
+  nao: [transfer, close]
+  estado: {A1: ativo}

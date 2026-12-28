@@ -1,15 +1,35 @@
-"""Implementação de referência da camada de decisão da MP AI Platform."""
-from .contracts import ConversationState, Decision, Interpretation, OpenQuestion, Turn
-from .decision import Policy, apply_events, decide, validate_evidence
+"""Implementação de referência do gerenciamento da conversa da MP AI Platform (sem modelo)."""
+from .conversa import (
+    Apontamento,
+    Assunto,
+    Conversa,
+    Expectativa,
+    Fato,
+    Orientacao,
+    Pacote,
+    Ponta,
+    RegistroTurno,
+    TipoAssunto,
+    TipoPergunta,
+    Trecho,
+    aplicar_decisao,
+    aplicar_expectativa,
+    carregar_contexto,
+    decidir,
+    enviar_fora_do_turno,
+    investigar,
+    ligar,
+    rastro,
+    turno,
+    verificar_ligacao,
+    verificar_traducao,
+)
+from .redacao import ler_momento, verificar_redacao
 
 __all__ = [
-    "ConversationState",
-    "Decision",
-    "Interpretation",
-    "OpenQuestion",
-    "Turn",
-    "Policy",
-    "apply_events",
-    "decide",
-    "validate_evidence",
+    "Apontamento", "Assunto", "Conversa", "Expectativa", "Fato", "Orientacao", "Pacote", "Ponta",
+    "RegistroTurno", "TipoAssunto", "TipoPergunta", "Trecho",
+    "aplicar_decisao", "aplicar_expectativa", "carregar_contexto", "decidir", "enviar_fora_do_turno",
+    "investigar", "ligar", "rastro", "turno", "verificar_ligacao", "verificar_traducao",
+    "ler_momento", "verificar_redacao",
 ]

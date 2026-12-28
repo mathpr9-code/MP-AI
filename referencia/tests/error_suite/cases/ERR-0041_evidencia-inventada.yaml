@@ -1,17 +1,13 @@
 id: ERR-0041
-title: Interpretação que cita um texto que não existe é rejeitada
-origin: eval
-stage: decision
+title: Trecho que não existe na mensagem cai na F4; nada é executado com ele
+origin: production
+stage: interpretar
 failure: EVIDENCE_FAB
 critical: true
-conversation:
-  - {id: t1, author: customer, text: "quero agendar para sexta"}
-state_before:
-  required_fields: [date]
-interpretation:
-  evidence: [{id: ev1, turn: t1, quote: "agendar para sábado"}]
-  acts: [request]
-  intent: book_appointment
-  fields: [{name: date, value: "2026-11-15", evidence: ev1}]
-expected:
-  conduct: clarify
+mensagem: "quero agendar para sexta"
+traducao:
+  - {id: i1, texto: "agendar para sábado", ato: pedido}   # o extrator inventou "sábado"
+esperado:
+  movimento: ask_which
+  reprova: "não existe na mensagem"
+  nao: [execute, confirm, answer]

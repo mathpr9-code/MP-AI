@@ -234,3 +234,65 @@ def test_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro() -
 
 def test_conv005_pedido_amplo_resolvido_pela_opcao_literal() -> None:
     ate_conv005_pedido_amplo_resolvido_pela_opcao_literal()
+
+
+# --------------------------------------------------------------------------- casos TUR do framework, no modelo novo
+
+
+def test_tur001_resposta_fora_do_admitido_e_recusada_e_nada_muda() -> None:
+    c = nova()
+    turno(c, "valor da ceia no morumbi", [t("i1", "valor da ceia no morumbi", "pedido", "valor", "ceia")], PACOTE, fonte)
+    reg = turno(c, "tamo junto", [t("i1", "tamo junto", "confirmacao")], PACOTE, fonte, apontamentos=[Apontamento("i1", "E1", "aceitou")])
+    assert reg.verificacao_ligacao == ["i1: resposta não admitida: aceitou"]
+    assert c.assunto("A1").situacao == "ativo" and c.dono == "agente"
+
+
+def test_tur002_forma_conferida_resolve_sem_apontamento_do_modelo() -> None:
+    c = nova()
+    turno(c, "valor da ceia no morumbi", [t("i1", "valor da ceia no morumbi", "pedido", "valor", "ceia")], PACOTE, fonte)
+    reg = turno(c, "só isso", [t("i1", "só isso", "confirmacao")], PACOTE, fonte)      # sem apontamentos
+    assert reg.ligacoes[0]["ancora"] == "forma:so isso" and c.assunto("A1").situacao == "resolvido"
+
+
+def test_tur002b_opcao_numerada_e_ordinal_sao_ancora() -> None:
+    c = ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
+    reg = turno(c, "a segunda", [t("i1", "a segunda", "informacao")], PACOTE, fonte)
+    assert reg.ligacoes[0]["resposta"] == "espaco_reservado" and reg.orientacao["fatos"] == ["f41"]
+    c = ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
+    reg = turno(c, "3", [t("i1", "3", "informacao")], PACOTE, fonte)
+    assert reg.ligacoes[0]["resposta"] == "rodizio"
+
+
+def test_tur003_e_tur004_assunto_sem_dado_vira_lacuna_e_nao_responde_vizinho() -> None:
+    c = nova()
+    reg = turno(c, "qual o valor da ceia em gramado?", [t("i1", "qual o valor da ceia em gramado?", "pergunta", "valor", "ceia")], PACOTE, fonte)
+    assert reg.lacunas[0]["motivo"] == "sem_dado" and reg.orientacao["fatos"] == []   # nada do Morumbi vaza para Gramado
+    assert c.assunto("A1").situacao == "para_equipe" and reg.orientacao["movimento"] == "announce_transfer"
+
+
+def test_tur005_pergunta_no_meio_de_uma_confirmacao_mantem_a_confirmacao() -> None:
+    c = nova()
+    turno(c, "quero cancelar", [t("i1", "quero cancelar", "pedido", "cancelar")], PACOTE, fonte)   # já anuncia a transferência
+    assert c.expectativa.tipo == "confirmacao_transferencia"
+    reg = turno(c, "tamo junto", [t("i1", "tamo junto", "confirmacao")], PACOTE, fonte)           # sem forma: pergunta de novo, a expectativa fica
+    assert reg.orientacao["movimento"] == "ask_which" and c.expectativa.tipo == "confirmacao_transferencia"
+    reg = turno(c, "antes, qual o valor da ceia no morumbi?", [t("i1", "antes, qual o valor da ceia no morumbi?", "pergunta", "valor", "ceia")], PACOTE, fonte)
+    assert reg.orientacao["movimento"] == "answer" and c.assunto("A1").situacao == "para_equipe" and c.dono == "agente"
+    reg = turno(c, "ok", [t("i1", "ok", "confirmacao")], PACOTE, fonte)                            # fecha a ceia; volta a anunciar
+    assert reg.orientacao["movimento"] == "announce_transfer"
+
+
+def test_tur007_mensagem_nova_durante_o_turno_descarta() -> None:
+    c = nova()
+    turno(c, "valor da ceia no morumbi", [t("i1", "valor da ceia no morumbi", "pedido", "valor", "ceia")], PACOTE, fonte, mensagem_id="m1")
+    from mp_agent.conversa import Orientacao
+    c.ultima_mensagem_id = "m2"                                                       # chegou outra mensagem
+    assert aplicar_decisao(c, Orientacao("close"), "x", "t2", versao_esperada=c.versao, mensagem_id="m1") == ["F9: mensagem nova chegou; turno obsoleto, refazer"]
+
+
+def test_tur008_humano_assumiu_antes_do_envio() -> None:
+    c = nova()
+    turno(c, "valor da ceia no morumbi", [t("i1", "valor da ceia no morumbi", "pedido", "valor", "ceia")], PACOTE, fonte)
+    from mp_agent.conversa import Orientacao
+    c.dono = "humano"
+    assert aplicar_decisao(c, Orientacao("close"), "x", "t2", versao_esperada=c.versao) == ["F9: humano assumiu; nenhuma mensagem do agente"]

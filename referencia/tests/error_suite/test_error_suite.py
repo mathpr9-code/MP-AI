@@ -1,66 +1,87 @@
 """Roda todos os casos da suíte de erros. Um arquivo YAML = um teste.
 
 Registrar um bug novo é criar um arquivo em `cases/`, não escrever código de teste.
-Nada é publicado sem esta suíte inteira passar.
+Nada é publicado sem esta suíte inteira passar. O caso traz a tradução (saída real do
+extrator) e, se houver, os apontamentos do modelo; o resto é o núcleo, sem modelo.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 import yaml
 
-from mp_agent import ConversationState, Interpretation, OpenQuestion, Turn, decide
-from mp_agent.contracts import Correction, Evidence, FieldValue
+from mp_agent import Apontamento, Assunto, Conversa, Fato, Pacote, Ponta, TipoAssunto, Trecho, enviar_fora_do_turno, turno
 
 CASES_DIR = Path(__file__).parent / "cases"
 
+# Pacote fictício da suíte: uma clínica genérica com agendamento, cancelamento e preços.
+PACOTE = Pacote(
+    tipos={
+        "agendar": TipoAssunto("agendar", ("agendar", "marcar"), "ia", acao="executar", campos=("servico", "data", "periodo")),
+        "cancelar": TipoAssunto("cancelar", ("cancelar", "cancela"), "ia", acao="executar", campos=()),
+        "preco_limpeza": TipoAssunto("preco_limpeza", ("limpeza",), "ia", atributos=("preco",)),
+        "convenio": TipoAssunto("convenio", ("convênio", "convenio"), "equipe", acao="transferir"),
+    },
+    parsers={
+        "servico": re.compile(r"\b(limpeza|clareamento|avaliacao|avaliação)\b", re.I),
+        "data": re.compile(r"\b(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo|\d{1,2}/\d{1,2})\b", re.I),
+        "periodo": re.compile(r"\b(manhã|manha|tarde|noite)\b", re.I),
+    },
+    formas_conferidas={
+        "check_de_fechamento": {"nada_mais": ("não", "nao", "só isso", "obrigado"), "faltou_algo": ("faltou",)},
+        "confirmacao_acao": {"aceitou": ("sim", "pode", "confirma", "isso"), "recusou": ("não", "nao")},
+        "confirmacao_transferencia": {"aceitou": ("sim", "sim, por favor", "pode", "ok"), "recusou": ("não", "nao")},
+    },
+)
+FATOS = {"preco_limpeza": [Fato("f12", "preco", "<preço da limpeza>", "tabela#1")]}
+
+
+def fonte(tipo: str, chaves: dict[str, str]) -> list[Fato]:
+    return list(FATOS.get(tipo, []))
+
 
 def load_cases() -> list[dict]:
-    return [
-        yaml.safe_load(p.read_text(encoding="utf-8"))
-        for p in sorted(CASES_DIR.glob("*.yaml"))
-    ]
+    return [yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted(CASES_DIR.glob("*.yaml"))]
 
 
-def build(case: dict):
-    conversation = [Turn(**t) for t in case["conversation"]]
-
-    before = case.get("state_before", {}) or {}
-    oq = before.get("open_question")
-    state = ConversationState(
-        fields=dict(before.get("fields", {})),
-        required_fields=list(before.get("required_fields", [])),
-        open_question=OpenQuestion(**oq) if oq else None,
-        clarify_attempts=before.get("clarify_attempts", 0),
-    )
-
-    raw = case["interpretation"]
-    interp = Interpretation(
-        evidence=[Evidence(**e) for e in raw.get("evidence", [])],
-        acts=raw.get("acts", []),
-        answers_to=raw.get("answers_to"),
-        intent=raw.get("intent"),
-        fields=[FieldValue(**f) for f in raw.get("fields", [])],
-        corrections=[Correction(**c) for c in raw.get("corrections", [])],
-        ambiguities=raw.get("ambiguities", []),
-    )
-    return conversation, state, interp
+def montar(antes: dict) -> Conversa:
+    c = Conversa("suite")
+    for a in antes.get("assuntos", []):
+        assunto = Assunto(a["id"], a.get("tipo"), [a.get("trecho", "")], a.get("situacao", "aberto"), chaves=dict(a.get("chaves", {})), fatos_ditos=list(a.get("fatos_ditos", [])))
+        tipo = PACOTE.tipos.get(a.get("tipo") or "")
+        if tipo and tipo.acao in ("coletar", "executar"):
+            assunto.pontas = [Ponta(f"P{i + 1}", campo) for i, campo in enumerate(tipo.campos)]
+            for campo, valor in a.get("campos", {}).items():
+                p = next(p for p in assunto.pontas if p.atributo == campo)
+                p.valor, p.situacao = valor, "respondida"
+        c.assuntos.append(assunto)
+    c.assunto_ativo = antes.get("ativo")
+    c.esclarecimentos_seguidos = antes.get("esclarecimentos_seguidos", 0)
+    if antes.get("enviado"):
+        pergunta = PACOTE.perguntas[antes["pergunta"]] if antes.get("pergunta") else None
+        sobre = antes.get("assunto") or antes.get("ativo") or (c.assuntos[-1].id if c.assuntos else None)
+        enviar_fora_do_turno(c, antes["enviado"], "agente", pergunta, sobre)
+        if c.expectativa and antes.get("campo"):
+            c.expectativa.campo = antes["campo"]
+    return c
 
 
 @pytest.mark.parametrize("case", load_cases(), ids=lambda c: c["id"])
-def test_error_case(case: dict) -> None:
-    conversation, state, interp = build(case)
-    decision = decide(interp, state, conversation)
-    expected = case["expected"]
-
-    assert decision.conduct == expected["conduct"], (
-        f"{case['id']} ({case['title']}): veio {decision.conduct!r} "
-        f"porque {decision.reason!r}; esperado {expected['conduct']!r}"
-    )
-    if "effect" in expected:
-        assert decision.effect == expected["effect"], f"{case['id']}: efeito errado"
-    for name, value in (expected.get("fields") or {}).items():
-        assert state.fields.get(name) == value, f"{case['id']}: campo {name!r}"
-    for forbidden in expected.get("must_not_conduct", []):
-        assert decision.conduct != forbidden, f"{case['id']}: conduta proibida {forbidden!r}"
+def test_case(case: dict) -> None:
+    c = montar(case.get("antes", {}) or {})
+    exp_id = c.expectativa.id if c.expectativa else None
+    apontamentos = [Apontamento(a["trecho"], exp_id if a.get("alvo") == "E" else a.get("alvo"), a.get("resposta")) for a in case.get("apontamentos", [])]
+    reg = turno(c, case["mensagem"], [Trecho(**t) for t in case["traducao"]], PACOTE, fonte, apontamentos=apontamentos)
+    esperado = case["esperado"]
+    assert reg.orientacao["movimento"] == esperado["movimento"], f"{case['id']}: {case['title']}\n{reg.orientacao}"
+    assert reg.orientacao["movimento"] not in esperado.get("nao", []), case["id"]
+    for assunto_id, situacao in esperado.get("estado", {}).items():
+        assert c.assunto(assunto_id).situacao == situacao, case["id"]
+    if "dados" in esperado:
+        assert reg.orientacao["dados"] == esperado["dados"] or {p.atributo: p.valor for p in c.assunto(reg.orientacao["assunto"] or esperado.get("assunto", "A1")).pontas if p.valor} == esperado["dados"], case["id"]
+    if "campo" in esperado:
+        assert reg.orientacao["campo"] == esperado["campo"], case["id"]
+    if "reprova" in esperado:
+        assert any(esperado["reprova"] in p for p in reg.verificacao_traducao + reg.verificacao_ligacao), case["id"]
