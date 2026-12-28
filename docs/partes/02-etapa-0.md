@@ -38,7 +38,7 @@ Os passos 1 a 4 são a Etapa 0. Nada do passo 5 começa antes do gate.
 | 4 | Arquitetura do agente | `docs/architecture/diagrams/canvas-agente.excalidraw.json` e ADRs | Componentes, responsabilidades, integrações, dependências, porte | Matheus |
 | 5 | Fluxo conversacional | `docs/conversation/fluxo.md`, `docs/conversation/canal.yaml` e `docs/conversation/respostas.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
 | 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por posição, regras do caminho determinístico, validações do código, registro do turno | Matheus |
-| 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; posições da conversa e tabela de transições | Matheus |
+| 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; estado por assunto, guardas e pacote do cliente | Matheus |
 | 8 | Plano de implementação | `docs/plans/plano.md` e `docs/stages/` | Ordem das etapas, dependências, contrato de cada etapa | Matheus |
 | 9 | Plano de testes | `docs/quality/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
 
@@ -53,9 +53,9 @@ Antes do gate, o desenho é executado no papel. Escolha no mínimo seis conversa
 3. Correção de um dado já informado.
 4. Pedido fora do horário, com transferência.
 5. Assunto fora do escopo.
-6. Pergunta que a tabela de respostas não cobre, com não sei e transferência.
+6. Pedido sem tipo no pacote do cliente, ou tipo sem dado: lacuna de cobertura, com aviso honesto e equipe.
 
-Para cada turno de cada conversa, escreva: a posição antes do turno, o que o Carregar Contexto entrega, se o caminho determinístico resolve sem LLM, o que o extrator deve devolver, o evento proposto e se a tabela de transições o aceita, a posição depois, a entrada da tabela de respostas usada, qual movimento sai e qual é a fala. Toda vez que faltar um dado, uma regra ou uma ligação entre componentes, o desenho volta para correção. O teste de mesa vira os primeiros casos do gold set.
+Para cada turno de cada conversa, escreva: a agenda antes do turno (assuntos, situações, expectativa aberta), o que o Carregar Contexto entrega, os trechos que o extrator deve devolver, a ligação de cada trecho (âncora ou marca não conferida) e o efeito da expectativa, o que a árvore por assunto responde, a guarda que decide, a agenda depois, qual movimento sai e qual é a fala. Toda vez que faltar um dado, uma regra ou uma ligação entre componentes, o desenho volta para correção. O teste de mesa vira os primeiros casos do gold set.
 
 O desenho só está validado quando estas perguntas têm resposta escrita, sem ambiguidade:
 
@@ -65,7 +65,7 @@ O desenho só está validado quando estas perguntas têm resposta escrita, sem a
 - [ ] Que informações extrai, por estado da conversa?
 - [ ] Que decisões são do código?
 - [ ] Como o estado é controlado e registrado?
-- [ ] Como o agente sabe onde está na conversa: posições, transições e pergunta aberta?
+- [ ] Como o agente sabe onde está na conversa: agenda de assuntos, assunto ativo e expectativa aberta?
 - [ ] O que o agente sabe responder, de que fonte, e o que faz quando não sabe?
 - [ ] Que regras de negócio se aplicam, e onde cada uma mora?
 - [ ] Como cada componente se liga ao outro?
@@ -206,9 +206,9 @@ O que o framework pede e o fluxo padrão ainda não tem, para entrar na próxima
 | Decisão | Função de decisão (um nó de código só) | Saída validada + estado | Conduta e próximo bloco |
 | Investigar | Consultas, RAG, APIs | Conduta que pede fato | Evidência com fonte |
 | Resolver | Execução de ação, redator, verificador | Orientação da Decisão (conteúdo, não frase) + evidência + persona | Texto aprovado |
-| Esclarecer | Pergunta mínima, gravação da pendência | Conduta de lacuna | Pergunta aberta registrada |
+| Esclarecer | Pergunta mínima, do catálogo, gravação da expectativa | Conduta de lacuna | Expectativa registrada antes do envio |
 | Transferir e fechar | Pacote de handoff, integração DeskRio, encerramento | Gatilho TR ou fim | Conversa entregue ou fechada |
-| Saída | Envio em bolhas, outbox, gravação da fala do agente com a pergunta aberta, registro do turno | Texto aprovado | Mensagem no canal; evento gravado |
+| Saída | Envio em bolhas, outbox, gravação da fala enviada com a expectativa, registro do turno | Texto aprovado | Mensagem no canal; evento gravado |
 
 **Post-it obrigatório por bloco.** No quadro, cada bloco tem uma nota colada. Embaixo da nota, no repositório, fica o README do bloco, em `docs/blocks/<bloco>.md`. Nenhum bloco é construído sem o README preenchido, e o agente de código lê o README antes de tocar no bloco.
 
@@ -331,9 +331,9 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
    `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
 1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
    qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
-2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
-   da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
-   campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
+2. O extrator só traduz língua para código: não julga, não decide, não planeja. Sem ver
+   o estado, devolve trechos literais da mensagem atual com ato e menções; nenhum campo de
+   assunto, posição, resposta ou transferência; ligar é do código (`docs/architecture/extrator.md`).
 3. O estado é do código, por assunto: situação, pontas e expectativa só mudam por efeito
    de ligação conferida ou por guarda satisfeita; marca não conferida nunca fecha,
    transfere nem executa (`docs/architecture/dados-estados.md`).
@@ -512,7 +512,7 @@ A descoberta deve produzir respostas verificáveis em sete dimensões. Ausência
 - Há informações dinâmicas, com validade temporal?
 - Como tratar divergência entre documentos e sistemas?
 - Quem aprova, atualiza e mantém cada fonte?
-- Para cada pergunta que os clientes fazem: qual é a resposta autorizada e de qual fonte? O que o agente não deve responder, e para quem transfere? As respostas viram a tabela de respostas (`docs/conversation/respostas.yaml`).
+- Para cada pergunta que os clientes fazem: qual é a resposta autorizada e de qual fonte? O que o agente não deve responder, e para quem transfere? As respostas viram o pacote do cliente (`docs/conversation/respostas.yaml`): tipos de assunto com fonte, ação e atributos.
 - Que informações são públicas, internas, sensíveis ou restritas por usuário ou tenant?
 
 ### E. Risco, operação e restrições

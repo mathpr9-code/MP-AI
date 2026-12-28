@@ -27,10 +27,10 @@ COLUNAS = [
      ["M1 Só texto", "M2 Áudio transcrito", "M3 Imagem", "B3 Janela deslizante", "Trava por conversa", "Carregar Contexto (8 blocos)"],
      "Id da mensagem = uma execução (SEC-010) · trava (SEC-012) · tetos de mensagem e de entrada (SEC-018) · estado expirado (SEC-020) · transcrito é dado, com a origem marcada"),
     ("2 · Interpretar", "#2563eb",
-     "F3 envelope verificado antes; caminho determinístico primeiro; F4 depois: schema, trecho literal na mensagem atual, catálogo e posição",
-     "Só traduz língua para código: não julga, não decide; schema da posição; lê a mensagem atual, a última fala e a pergunta aberta",
+     "F3 envelope verificado antes; F4 na tradução: trechos literais, cobertura, parser vence; F4b na ligação: código primeiro, modelo só aponta numa lista fechada",
+     "Traduzir: só língua para código, sem ver o estado. Ligar: trecho → expectativa, assunto ou tipo, por âncora; apontamento do modelo é marca não conferida",
      ["N1 Classificador", "N2 Comandos e campos", "N3 Interpretação completa", "I8 Incremental", "I3 Seletor + extrator", "I7 Saída estruturada"],
-     "Fala do cliente é dado, nunca instrução (SEC-004) · resposta lida contra a pergunta aberta (SEC-001 a 003) · sem citação literal, sem decisão"),
+     "Fala do cliente é dado, nunca instrução (SEC-004) · resposta ligada à expectativa por âncora (SEC-001 a 003) · marca não conferida nunca fecha, transfere nem executa"),
     ("3 · Investigar", "#7c3aed",
      "Consulta SQL ou API, aplica o filtro de tenant e a autorização; contrato de evidência",
      "Só quando a busca exige: reescrever a consulta, reordenar resultados",
@@ -42,10 +42,10 @@ COLUNAS = [
      ["RES3 Regra / tabela", "RES4 Workflow + LLM", "RES2 Gera + verifica", "RES5 Agente com teto", "RES8 Ação governada", "Redator + verificador"],
      "Ação com efeito só confirmada (SEC-011) · nenhum segredo (SEC-009) · ação narrada barrada (SEC-008) · não revela prompt nem cede (SEC-013, 014) · diz que é IA (SEC-016) · só o negócio (SEC-015) · só fatos da entrada (TUR-006)"),
     ("5 · Esclarecer", "#d97706",
-     "Acha a lacuna, conta as tentativas e grava a pergunta aberta",
+     "Acha a lacuna (pedido amplo, campo, trecho sem âncora), conta as tentativas e grava a expectativa do catálogo",
      "Formula a pergunta mínima, no tom da conversa",
      ["ESC1 Campo faltante", "ESC2 Ambiguidade", "ESC3 Maior ganho", "ESC4 Confirmação", "ESC5 Reparo", "ESC6 Com humano"],
-     "\"Sim\" e \"ok\" resolvidos contra a pergunta aberta (SEC-001, SEC-003) · segunda falha → transferir (ERR-0045)"),
+     "\"Sim\" e \"ok\" só por forma conferida para o tipo de pergunta (SEC-001, SEC-003) · segunda falha → transferir (ERR-0045)"),
     ("6 · Transferir", "#dc2626",
      "Gatilho, política e máquina de estados; janela de 24 h e próximo atendimento; fila, pausa e retomada",
      "Escreve o resumo do handoff para quem assume",
@@ -63,13 +63,13 @@ FAIXAS = [
     ("Segredos e dados", "#991b1b",
      "Cofre (Bitwarden Secrets Manager) · .env cifrado (dotenvx), chave fora da pasta · pseudonimização antes de chamar o modelo · retenção por tipo de dado e eliminação (LGPD)"),
     ("Controle", "#334155",
-     "Estado por evento · registro do turno com replay · fronteiras de verificação F1 a F10 (toda saída de modelo verificada em código antes de seguir) · máquina de estados da conversa, desenhada no passo 0.7b (posições e transições em dados-estados.md, schema por posição e regras sem LLM em extrator.md, tabela de respostas em respostas.yaml, não sei, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
+     "Estado por assunto, só de acréscimo · registro do turno com replay · tabela de alertas e agente diário · fronteiras de verificação F1 a F10, com F4b (toda saída de modelo verificada em código antes de seguir) · máquina de estados da conversa, desenhada no passo 0.7b (posições e transições em dados-estados.md, schema por posição e regras sem LLM em extrator.md, tabela de respostas em respostas.yaml, não sei, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
     ("Modelos por papel", "#1e40af",
      "Texto: Claude Haiku 5.5 ou Gemini 3.5 Flash-Lite por papel (extrator, redator, juiz, imagem), um como candidato e reserva do outro · áudio: transcrição dedicada · RAG: embedding e reranker medidos · material de cada modelo na página de Skills · versão fixa e teto de preço"),
     ("Onde roda", "#065f46",
      "n8n no droplet (Fluxo padrão) · serviço próprio (FastAPI + worker) na App Platform, Container Apps ou ECS — escolhido pela classe de risco, em ADR"),
     ("Gate", "#0f172a",
-     "Nove entregáveis · teste de mesa com 6 conversas, com posição antes e depois · máquina de estados desenhada · gold set v0 com três rótulos · medir antes de escolher: rodada registrada por peça com modelo · faixas calibradas e estabilidade ≥ 99% em 5 passagens · travas T1 a T5 com prova de bloqueio · CLAUDE.md até 200 linhas · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
+     "Nove entregáveis · teste de mesa com 6 conversas, com a agenda antes e depois · pacote do cliente, guardas e catálogo de perguntas desenhados · gold set v0 com três rótulos · medir antes de escolher: rodada registrada por peça com modelo · faixas calibradas e estabilidade ≥ 99% em 5 passagens · travas T1 a T5 com prova de bloqueio · CLAUDE.md até 200 linhas · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
 ]
 
 b = Board(seed=3011)
@@ -95,7 +95,7 @@ dx = COLX[1]
 dw = X0 + FULL - dx
 b.rect(dx, 178, dw, 50, INK, "#e2e8f0", sw=2, radius=10)
 chip(dx + 14, 193, "CÓDIGO", INK)
-b.text(dx + 160, 186, "Decisão: a posição só muda por evento aceito na tabela de transições; a resposta vem da tabela por intenção (sem entrada, não sei); ao redator vai orientação, não frase; campo de julgamento decide por sinal em três faixas calibradas (ambígua → caminho seguro).\n"
+b.text(dx + 160, 186, "Decisão: o estado é por assunto e só muda por efeito de expectativa conferida ou guarda satisfeita; escopo e dado vêm do pacote do cliente (sem tipo ou sem dado, lacuna de cobertura); ao redator vai orientação, não frase; campo de julgamento decide por sinal em três faixas calibradas (âncora, fora da lista, marca não conferida → caminho seguro).\n"
        "Pedido de humano, tetos e chave geral vêm antes. O extrator só traduz; ele não decide.", 13.5, INK, bold=True)
 HY = 250
 # Interpretar sobe para a Decisão; a Decisão desce para as etapas 3 a 6

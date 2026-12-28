@@ -104,8 +104,8 @@ r1.append(block(
         ("Só a última execução segue", "n"),
         ("Trava por ticket (TTL 30 s)", "n"),
         ("Consolidar → Mensagem", "n"),
-        ("Carregar Contexto: posição na conversa, pergunta aberta, schema do estado, expiração, janela", "cod"),
-        ("F3 · Verificar o envelope antes do modelo: posição no enum, pergunta coerente, schema fechado, teto", "cod"),
+        ("Carregar Contexto: última fala enviada e expectativa aberta (vão ao extrator); agenda de assuntos, assunto ativo, fatos ditos e lista fechada de alvos (vão à ligação); expiração, janela", "cod"),
+        ("F3 · Verificar o envelope antes do modelo: expectativa aponta para a última fala, assunto ativo existe, lista fechada montada, schema fechado, teto", "cod"),
     ],
     "entrada",
     "SEC-010 uma execução por id · SEC-012 trava\nSEC-018 tetos de mensagens e de entrada\n"
@@ -113,31 +113,32 @@ r1.append(block(
 ))
 r1.append(block(
     COLS[1], Y1, "2 INTERPRETAR", "srv",
-    "traduzir a mensagem atual para o vocabulário do código, sem julgar nem decidir", "envelope verificado (F3)", "evento proposto, verificado contra mensagem, catálogo e posição (F4)",
+    "traduzir a mensagem em trechos literais (extrator, sem ver o estado) e ligar cada trecho ao assunto (código primeiro)", "envelope verificado (F3)", "trechos conferidos (F4) e ligações com âncora ou marca não conferida (F4b)",
     [
-        ("Caminho determinístico: sim/não, opção, CPF, data, botão → evento sem LLM", "cod"),
-        ("Extrator (só traduz): roda se o código não resolveu; schema da posição; lê só a mensagem atual, a última fala e a pergunta aberta", "llm"),
-        ("F4 · Verificar: schema e enums; trecho literal na mensagem atual; id e valor no catálogo e permitidos na posição; parser vence", "cod"),
-        ("Reprovou schema → um reparo; reprovou trecho ou catálogo → fora_da_lista e esclarecer", "cod"),
-        ("Registro do turno (entrada e saída brutas)", "cod"),
+        ("Traduzir (extrator, só traduz): trechos literais com ato e menções; lê só a mensagem atual, a última fala e a expectativa; sem assunto, posição, resposta ou transferência", "llm"),
+        ("F4 · Verificar a tradução: enums; trecho literal na mensagem, sem sobreposição; menção dentro do trecho; cobertura; parser vence", "cod"),
+        ("Ligar, código primeiro (A1 a A5): termo do pacote, opção oferecida, forma conferida para o tipo de pergunta, parser, segue o anterior → âncora", "cod"),
+        ("Sobrou → o modelo aponta um id da lista fechada (A6) → marca não conferida", "llm"),
+        ("F4b · Verificar a ligação: alvo na lista, resposta admitida; fora disso, nenhum. Marca não conferida nunca fecha, transfere nem executa", "cod"),
+        ("Registro do turno (tradução bruta, ligações, apontamentos)", "cod"),
     ],
     "interpretar",
-    "SEC-004 texto do cliente é dado, nunca ordem\nSEC-001 a 003 resposta lida contra a pergunta aberta\n"
-    "TUR-002 previsível resolvido sem extrator\nA11 modelo reserva testado e versão fixa\nsem campo de posição, resposta nem transferência",
+    "SEC-004 texto do cliente é dado, nunca ordem\nSEC-001 a 003 resposta ligada à expectativa, por âncora\n"
+    "TUR-001 apontamento fora da lista → nenhum · TUR-002 âncora sem modelo\nCONV-002 dois pedidos, dois assuntos · CONV-009 marca não conferida não fecha\nA11 modelo reserva testado e versão fixa",
 ))
 r1.append(block(
     COLS[2], Y1, "DECISÃO · código", "dec",
-    "aceitar ou recusar o evento e escolher a conduta", "evento proposto + estado", "posição nova e conduta: investigar, resolver, esclarecer, não sei ou transferir",
+    "aplicar o efeito da expectativa, abrir a árvore por assunto e escolher o movimento do assunto ativo, com guardas", "trechos e ligações + agenda + pacote do cliente", "orientação do assunto ativo e a expectativa a gravar antes do envio",
     [
-        ("Aplicar eventos ao estado (redutor)", "cod"),
-        ("Regras que vêm antes: pedido de humano, teto de turnos e de custo, chave geral", "cod"),
-        ("Autoridade: evidência → estado → interpretação citada → na dúvida, esclarecer", "cod"),
-        ("Ação com efeito só com confirmação", "cod"),
-        ("Tabela de transições: evento fora da tabela é recusado; a posição não muda", "cod"),
-        ("Tabela de respostas por intenção: tem entrada, responde; não tem, não sei e transfere", "cod"),
+        ("Efeito da expectativa, só com ligação conferida: fechar, abrir ponta, preencher campo, aceitar", "cod"),
+        ("Regras que vêm antes: pedido explícito de humano, limite de esclarecimentos, tetos, chave geral", "cod"),
+        ("Autoridade: âncora → estado → apontamento do modelo (marca não conferida) → na dúvida, perguntar", "cod"),
+        ("Ação com consequência só com confirmação explícita", "cod"),
+        ("Guardas G0 a G8: um assunto ativo; fecha só com check aceito; anuncia a equipe só sem assunto da IA aberto; transfere só com aceite", "cod"),
+        ("Pacote do cliente: tipo de assunto → escopo, ação, atributos, fonte; sem tipo ou sem dado → lacuna de cobertura (alerta e equipe)", "cod"),
         ("Decisão por sinais: campo de julgamento decide por sinal independente (reranker, parser, catálogo) em três faixas de config/faixas.yaml; ambígua → caminho seguro", "cod"),
-        ("Orientação ao redator: movimento, aconteceu, precisa (dado e motivo), opções, resposta base — conteúdo, não frase", "cod"),
-        ("Conduta + próximo bloco", "cod"),
+        ("Orientação ao redator: movimento, assunto, aconteceu, precisa, opções, resposta base, anunciar, pergunta do catálogo — conteúdo, não frase", "cod"),
+        ("F5 · Gravar expectativa e fatos ditos antes do envio; versão do estado conferida", "cod"),
     ],
     "decisao",
     "A2 pessoa a qualquer momento (SEC-017)\nA7 confirmação antes de ação (SEC-011)\n"
@@ -209,15 +210,15 @@ r2.append(block(
 ))
 r2.append(block(
     COLS[2], Y2, "5 ESCLARECER", "srv",
-    "fazer a pergunta mínima que destrava o turno", "conduta de lacuna + estado", "pergunta aberta registrada",
+    "fazer a pergunta mínima que destrava o turno", "ponta a esclarecer, campo a coletar ou trecho sem âncora + estado", "expectativa gravada antes do envio",
     [
-        ("Achar a lacuna", "cod"),
+        ("Achar a lacuna: pedido amplo (opções da base), campo a coletar, trecho sem âncora, resposta que não encaixou", "cod"),
         ("Contar tentativas; no limite → Transferir", "cod"),
-        ("Pergunta mínima, no tom da conversa", "llm"),
-        ("Gravar a pergunta aberta (OpenQuestion)", "cod"),
+        ("Pergunta mínima, do catálogo, no tom da conversa; uma por mensagem", "llm"),
+        ("Gravar a expectativa: tipo, assunto, respostas admitidas e efeito de cada uma", "cod"),
     ],
     "esclarecer",
-    "SEC-001 a 003 o \"sim\" é lido contra esta pergunta\nSEC-011 confirmação antes de ação\nERR-0045 limite de esclarecimento",
+    "SEC-001 a 003 a resposta é ligada a esta expectativa\nSEC-011 confirmação antes de ação\nERR-0045 limite de esclarecimento\npergunta de duplo sentido não entra no catálogo",
 ))
 r2.append(block(
     COLS[3], Y2, "6 TRANSFERIR E FECHAR", "srv",
@@ -254,7 +255,7 @@ r3 = block(
         ("Dividir em bolhas", "cod"),
         ("Antes de enviar: mensagem nova? humano assumiu? → refazer ou descartar", "cod"),
         ("Enviar pela DeskRio (outbox, nova tentativa)", "cod"),
-        ("Gravar a fala do agente com a pergunta aberta", "cod"),
+        ("Gravar a fala enviada com a expectativa (qualquer autor)", "cod"),
         ("Registro do turno (replay) e trace por etapa", "cod"),
         ("Liberar a trava", "novo"),
     ],

@@ -27,9 +27,9 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
    `docs/FRAMEWORK.md` inteiro; o que ficou incoerente é corrigido no mesmo commit.
 1. Entrada só pelo Fluxo padrão: mídia, buffer, trava e Carregar Contexto antes de
    qualquer modelo. Toda mensagem tem resposta (`docs/blocks/entrada.md`).
-2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
-   da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
-   campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
+2. O extrator só traduz língua para código: não julga, não decide, não planeja. Sem ver
+   o estado, devolve trechos literais da mensagem atual com ato e menções; nenhum campo de
+   assunto, posição, resposta ou transferência; ligar é do código (`docs/architecture/extrator.md`).
 3. O estado é do código, por assunto: situação, pontas e expectativa só mudam por efeito
    de ligação conferida ou por guarda satisfeita; marca não conferida nunca fecha,
    transfere nem executa (`docs/architecture/dados-estados.md`).

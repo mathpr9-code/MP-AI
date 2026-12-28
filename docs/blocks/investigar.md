@@ -10,19 +10,20 @@
 
 **Nós ou módulos:**
 
-1. Filtro de tenant vindo do estado
-2. SQL ou API do cliente
-3. RAG com a peça escolhida no gold set
-4. Reescrever ou reordenar a busca, só se a peça exigir
-5. Montar a evidência
-6. Verificar (F6): afirmação sem trecho de origem é descartada; trecho fora do resultado da busca é descartado
-7. Fonte insuficiente → Esclarecer ou Transferir
+1. A árvore por assunto: para cada trecho ligado, abrir o assunto (tipo do pacote: escopo, ação, atributos, fonte) ou a ponta no assunto aberto; sem tipo → lacuna de cobertura
+2. Filtro de tenant e chaves do assunto (unidade, filial) vindos do estado
+3. SQL ou API do cliente, por ponta
+4. RAG com a peça escolhida no gold set
+5. Reescrever ou reordenar a busca, só se a peça exigir
+6. Montar a evidência por ponta: fatos que respondem ao atributo pedido; fatos fora do pedido à parte; fatos já ditos descontados; pedido amplo → ponta a esclarecer com as opções
+7. Verificar (F6): afirmação sem trecho de origem é descartada; trecho fora do resultado da busca é descartado
+8. Sem dado → lacuna de cobertura: alerta na tabela, assunto para a equipe; nunca responder por aproximação
 
 **Usa LLM:** Só se a peça de RAG exigir (reescrita de consulta, rerank, síntese com citação). Prompt versionado em `prompts/investigar/`. Toda saída de modelo aqui passa por F6; o modelo nunca é a fonte.
 
 **Parâmetros por cliente:** Fontes e donos (mapa de dados), peça de RAG, índices, credenciais de API.
 
-**Depende de:** Mapa de dados e mapa de cobertura do conhecimento.
+**Depende de:** Mapa de dados e pacote do cliente (tipos de assunto, atributos, fontes); Interpretar (ligações).
 
 **Regras:** Tenant nunca vem da fala. Documento recuperado não dá ordem.
 

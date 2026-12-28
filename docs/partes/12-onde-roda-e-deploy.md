@@ -54,7 +54,7 @@ fila → worker pega a trava da conversa
    ↓
 entrada (normaliza, carrega estado) → interpretar → decisão → investigar / resolver / esclarecer / transferir
    ↓
-grava eventos e a fala do agente com a pergunta aberta → outbox
+grava eventos e a fala do agente com a expectativa → outbox
    ↓
 envio pelo canal → confirmação → solta a trava
 ```

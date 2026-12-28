@@ -14,7 +14,7 @@
 2. Dividir em bolhas
 3. Antes de enviar: chegou mensagem nova do cliente ou um humano assumiu? Se sim, refazer o turno ou descartar
 4. Enviar pela DeskRio (outbox, nova tentativa)
-5. Gravar a fala do agente com a pergunta aberta
+5. Gravar a fala enviada com a expectativa (de qualquer autor: agente, pessoa, proativa, sistema)
 6. Registro do turno (replay) e trace por etapa
 7. Liberar a trava (hoje só pelo TTL; falta no Fluxo padrão)
 

@@ -88,7 +88,7 @@ Daí a regra do catálogo: "Posso ajudar com mais alguma coisa?" admite "sim" na
 | "Quer que eu te passe para um atendente?" | "sim" | Confirmação genérica | Aceitou a transferência oferecida |
 | "Confirma o agendamento para sábado às 10h?" | "não" | Encerrar | Recusou a confirmação; perguntar o que mudar |
 | Apresentou duas opções | "a segunda" | Mensagem sem sentido | Escolheu a opção 2 |
-| Nenhuma pergunta aberta | "ok" | Confirmação de alguma ação | Recebimento; não dispara nada |
+| Nenhuma expectativa aberta | "ok" | Confirmação de alguma ação | Recebimento; não dispara nada |
 | Perguntou a data | "quanto custa?" | Data inválida | Mudou de assunto; a pendência da data continua aberta |
 
 ## Como o estado volta para o Interpretar
@@ -96,7 +96,7 @@ Daí a regra do catálogo: "Posso ajudar com mais alguma coisa?" admite "sim" na
 ```txt
 resposta decidida
    ↓
-grava evento: fala do agente + movimento + pergunta aberta
+grava evento: fala do agente + movimento + expectativa
    ↓
 envia pelo canal (outbox)
    ↓

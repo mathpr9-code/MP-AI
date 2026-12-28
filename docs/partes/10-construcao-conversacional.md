@@ -56,7 +56,7 @@ Hospitalidade não é adjetivo no prompt. "Seja acolhedora" não muda nada; o qu
 
 | Camada | O que é | Onde vive | Quem muda |
 | --- | --- | --- | --- |
-| Fatos e conduta | O que o agente pode afirmar e fazer | Core: tabela de respostas, políticas, decisão em código | Código, com o cliente |
+| Fatos e conduta | O que o agente pode afirmar e fazer | Core: pacote do cliente, políticas, decisão em código | Código, com o cliente |
 | Voz do cliente | Tratamento, formalidade, vocabulário da casa, emoji, tamanho | `voz.yaml` e `persona.yaml` | Cliente aprova |
 | Piso de hospitalidade | Como todo agente ouve, responde, lê o momento, encaminha e fecha | Este framework e a skill | Framework |
 
@@ -358,7 +358,7 @@ Fine-tuning não é o primeiro uso do histórico. O gold set é: um conjunto de 
 **Como se constrói (Etapa 0, passo 0.6, e a cada mês depois).**
 
 1. **Curar.** Pseudonimizar (nome, telefone, documento, endereço viram marcador) antes de qualquer leitura por modelo. Selecionar: só conversa que o cliente aprovaria como exemplo entra; conversa ruim entra só como caso de erro, marcada. Sem histórico: as cinco a sete conversas do teste de mesa, encenadas com o atendente, são o gold set v0.
-2. **Mapear intenções com frequência.** Cada turno do cliente recebe a intenção do enum fechado (ou `fora_da_lista`); a contagem diz o que o extrator precisa ler bem e quais entradas a tabela de respostas precisa ter primeiro. Arquivo: `docs/quality/gold/intencoes.csv`.
+2. **Mapear tipos de assunto com frequência.** Cada turno do cliente recebe o tipo de assunto do pacote (ou `sem_tipo`, que é lacuna de cobertura); a contagem diz o que o extrator precisa ler bem e quais tipos o pacote do cliente precisa ter primeiro. Arquivo: `docs/quality/gold/intencoes.csv`.
 3. **Anotar por etapa.** Cada turno ganha três rótulos, feitos à mão pelo Matheus ou pelo atendente: *leitura* (o evento que o extrator deveria propor, com o trecho literal), *decisão* (posição antes, evento aceito ou recusado, posição depois, movimento) e *fala de referência* (o que o atendente humano respondeu, quando foi boa). Arquivo: `docs/quality/gold/casos/NN_nome.json`, no formato do caso de `rodar_casos.py`, para o mesmo arquivo servir ao teste.
 4. **Extrair o tom das falas humanas, não de adjetivos.** Do conjunto de falas de referência saem: o banco de falas por movimento (as três a cinco melhores de cada movimento, `docs/conversation/falas/`); os pares "assim sim, assim não" do guia de voz, tirados de falas reais (uma boa e uma ruim do mesmo movimento); e a régua de tom (o que aparece nas falas ruins vira item da régua: secura, termo interno, gíria). O cliente valida reconhecendo, não descrevendo.
 5. **Separar os conjuntos.** Por conversa, nunca por turno solto: *desenvolvimento* (de onde saem os exemplos dos prompts), *regressão* (roda a cada mudança) e *holdout* (nunca vai a prompt nem a exemplo; é a única medida honesta). Um turno que virou exemplo de prompt não mede mais nada.
@@ -367,7 +367,7 @@ Fine-tuning não é o primeiro uso do histórico. O gold set é: um conjunto de 
 
 | Etapa | Como o gold set é usado | Como se decide |
 | --- | --- | --- |
-| Etapa 0 (0.6 a 0.8) | Gold set v0 anotado; o mapa de intenções define o schema do extrator e a tabela de respostas; as falas de referência definem o banco de falas e o guia de voz; o teste de mesa é percorrido sobre ele | Gate: gold set v0 com os três rótulos em toda conversa, conjuntos separados |
+| Etapa 0 (0.6 a 0.8) | Gold set v0 anotado; o mapa de tipos de assunto define o pacote do cliente e os termos da ligação; as falas de referência definem o banco de falas e o guia de voz; o teste de mesa é percorrido sobre ele | Gate: gold set v0 com os três rótulos em toda conversa, conjuntos separados |
 | Build: extrator | Os exemplos do prompt (few-shot ou recuperados por situação) saem do conjunto de desenvolvimento: fala → evento, com o trecho literal. Contrastivos de propósito: a fala parecida que não é o evento | Rodada de `rodar_casos.py` no conjunto de regressão: JSON 100%, evento igual ao rótulo de leitura; o holdout dá o número que vai ao ADR |
 | Build: redator | O treino é por exemplo, não por regra: pares orientação → fala de referência humana, variados, no prompt; e dois ou três trechos parecidos recuperados por situação a cada turno, como referência de tom. Quando uma fala sai ruim, troca-se ou acrescenta-se o exemplo que ensina aquele caso; não se escreve regra nova | Rodada: tom e cópia de frase contra a meta; leitura humana das falas lado a lado com a fala de referência; a rubrica de naturalidade aplicada pelo cliente numa amostra |
 | Build: busca | As perguntas-ouro da medição da busca vêm do mapa de intenções e das perguntas reais do gold set, com a entrada certa marcada | `medir_rag.py`: erro perigoso até 1%, acerto e tempo contra a meta |

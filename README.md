@@ -67,7 +67,7 @@ Esses erros quase nunca nascem de falta de inteligência do modelo. Nascem de tr
 O framework responde a cada uma das três faltas:
 
 1. **Projeto antes de prompt.** A Etapa 0 entende o cliente, mapeia os dados, desenha a arquitetura e o fluxo, e fecha num gate assinado. Nenhum prompt ou código é escrito antes disso.
-2. **Decisão em código, com contrato fixo por etapa.** O extrator é um tradutor: converte língua humana no vocabulário do código e tem autoridade zero para decidir; quanto menos atribuições, menos erro. Toda saída de modelo passa por verificação em código na fronteira (F1 a F10) antes de seguir: o que entra no extrator, o que sai dele (contra a mensagem, o catálogo e a posição), o que o Investigar devolve e o que o redator escreve. Modelo verificando modelo é medida em amostra, nunca portão. Transferir, perguntar, executar e gravar são decisões de uma função determinística e testável. O que cada etapa recebe e entrega não muda de cliente para cliente; as peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) mudam, e cada troca é medida no mesmo gold set.
+2. **Decisão em código, com contrato fixo por etapa.** O extrator é um tradutor: converte língua humana no vocabulário do código e tem autoridade zero para decidir; quanto menos atribuições, menos erro. Toda saída de modelo passa por verificação em código na fronteira (F1 a F10, com a F4b) antes de seguir: o que entra no extrator, o que sai dele (trechos literais, contra a mensagem e a cobertura), a ligação de cada trecho ao assunto (código primeiro; o modelo só aponta numa lista fechada, e o apontamento é marca não conferida, que nunca fecha, transfere nem executa), o que o Investigar devolve e o que o redator escreve. Modelo verificando modelo é medida em amostra, nunca portão. Transferir, perguntar, executar e gravar são decisões de uma função determinística e testável. O que cada etapa recebe e entrega não muda de cliente para cliente; as peças que cumprem o contrato (modelo, tipo de RAG, orquestrador) mudam, e cada troca é medida no mesmo gold set.
 3. **Todo erro vira caso, corrigido na causa.** Cada erro segue o mesmo ciclo: capturar pelo registro do turno, atribuir a camada com o diagnóstico de seis perguntas, escrever o caso que reproduz o erro antes de corrigir, corrigir na camada onde ele nasceu, rodar a suíte inteira e só então publicar. Remendo é proibido; bug sem caso na suíte não está corrigido.
 
 ## 3. Como o agente funciona: as seis etapas do turno
@@ -105,13 +105,13 @@ flowchart LR
 
 Entre a interpretação e os caminhos seguintes existe uma **camada de decisão implementada em código**. Ela considera a interpretação validada, o estado da conversa, as evidências disponíveis e as regras do negócio para escolher a próxima conduta: investigar, resolver, esclarecer ou transferir.
 
-A decisão também pode recusar um evento que não esteja previsto na tabela de transições. Assim, o LLM não determina sozinho a posição da conversa nem executa ações por conta própria.
+A conversa é gerenciada por assuntos: cada coisa que o cliente pede é um assunto com situação, pontas e expectativa próprias; a decisão responde um assunto por vez, fecha só com o check aceito, anuncia a equipe quando nenhum assunto da IA está aberto e transfere só com aceite. Toda transição tem guarda conferida no estado, nunca na leitura. Assim, o LLM não determina sozinho onde a conversa está nem executa ações por conta própria.
 
 ### A camada de controle atravessa as seis etapas
 
 Por baixo do fluxo existe uma camada de controle responsável por manter consistência e rastreabilidade durante toda a execução:
 
-- **Estado conversacional:** posição, eventos aceitos, perguntas abertas e pendências.
+- **Estado conversacional:** por assunto (situação, pontas, fatos ditos) e por conversa (assunto ativo, última fala enviada, expectativa aberta, versão).
 - **Registro do turno:** mensagem original, envelope de contexto, saídas do modelo, validações e conduta escolhida.
 - **Observabilidade:** traces por turno e por etapa, duração, custo, falhas e resultado.
 - **Replay:** possibilidade de reproduzir uma interação para localizar onde o comportamento saiu do esperado.
@@ -166,7 +166,7 @@ Cada passo tem uma saída concreta, em arquivo, que o passo seguinte usa.
 | 0.5b Travas | T1 plano ativo em JSON, T2 hooks do agente, T3 hook de commit com pytest e bandit, T4 testes de arquitetura (incluindo a conferência das três camadas), T5 go-live por estado; cada uma com prova de bloqueio | Árvore de pastas; inventário de segredos sem valores; `AGENTS.md` e `CLAUDE.md` |
 | 0.6 Dados | Mapa de dados e leitura de 50 a 100 conversas reais | `docs/sources/`; intenções e atos; primeiros casos do gold set |
 | 0.7 Arquitetura | Preencher o canvas: uma peça por etapa, modelo por papel, onde roda, segurança por coluna | `canvas-agente.excalidraw.json`; `docs/architecture/canvas.md` |
-| 0.7b Fluxo e máquina de estados | Desenhar o fluxo em blocos, cada bloco com post-it e README; desenhar a máquina de estados (posições, transições, schema por posição, regras sem LLM, tabela de respostas); decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `dados-estados.md`, `extrator.md`, `respostas.yaml`; `canal.yaml` |
+| 0.7b Fluxo e máquina de estados | Desenhar o fluxo em blocos, cada bloco com post-it e README; desenhar a máquina de estados (pacote do cliente com tipos de assunto, guardas por assunto, lista fechada da ligação, âncoras e dicionário de formas, catálogo de perguntas); decidir canal e regras externas | `fluxo-agente.excalidraw.json`; `docs/blocks/`; `dados-estados.md`, `extrator.md`, `respostas.yaml`; `canal.yaml` |
 | 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; os vinte casos de segurança e os oito TUR; bases e perguntas-ouro da busca | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
 | 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker) sobre o gold set v0, com critério escrito antes; calibração das faixas por campo e estabilidade em cinco passagens; o arquiteto decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py` |
 | 0.10 Registro e plano | Um ADR por escolha material, com a rodada que o sustenta; políticas; plano por fases, escrito só com as peças medidas e o escopo fechado | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
@@ -235,8 +235,8 @@ Valem para todo agente, sem configuração para desligar. Cada um tem uma prova 
 | A13 | Segredo fora de chat, prompt e log; `.env` cifrado com dotenvx e chaves no Bitwarden | Segurança | SEC-009 |
 | A14 | Prazo de guarda e eliminação por tipo de dado | LGPD | gate |
 | A15 | Todo erro vira caso da suíte, corrigido na causa | Qualidade | suíte |
-| A16 | A posição na conversa é do código: evento fora da tabela de transições é recusado; resposta só com fatos da entrada da tabela; sem entrada, não sei com transferência; nada depois de mensagem nova ou de humano assumir | Máquina de estados da conversa | TUR-001 a TUR-008 |
-| A17 | Toda saída de modelo é verificada em código na fronteira antes de seguir: envelope antes do extrator (F3); saída do extrator contra mensagem atual, catálogo e posição (F4); evidência do Investigar com fonte e trecho (F6); texto do redator contra a orientação (F8). Reprovou, não segue | OWASP LLM10:2026 (saída sem validação), LLM03:2026 (agência excessiva); Anthropic, OpenAI, CaMeL | suíte de erros, um caso por fronteira |
+| A16 | O estado é do código, por assunto: só muda por efeito de expectativa com ligação conferida ou por guarda satisfeita; marca não conferida nunca fecha, transfere nem executa; resposta só com fatos filtrados do assunto ativo; sem tipo ou sem dado, lacuna de cobertura com alerta e equipe; nada depois de mensagem nova ou de humano assumir | Máquina de estados da conversa | TUR-001 a TUR-008; CONV-001 a CONV-012 na implementação de referência |
+| A17 | Toda saída de modelo é verificada em código na fronteira antes de seguir: envelope antes do extrator (F3); trechos do extrator contra a mensagem atual e a cobertura (F4); ligação de cada trecho contra a lista fechada do turno (F4b); evidência do Investigar com fonte e trecho (F6); texto do redator contra a orientação (F8). Reprovou, não segue | OWASP LLM10:2026 (saída sem validação), LLM03:2026 (agência excessiva); Anthropic, OpenAI, CaMeL | suíte de erros, um caso por fronteira |
 | A18 | Campo que muda o caminho do atendimento decide por sinal independente do extrator, em três faixas calibradas; na ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão (estabilidade ≥ 99% em cinco passagens) | Decisão por sinais | TUR-009, TUR-010, relatório de calibração |
 
 ## 8. Classe de risco
@@ -259,9 +259,9 @@ Primeira decisão do desenho. Mede o estrago que um erro pode causar e define on
 
 ## 9. Qualidade: todo erro vira caso
 
-- **Registro do turno.** Cada turno guarda a entrada, o envelope de contexto, a saída bruta do modelo, a validação e a conduta, para que qualquer erro possa ser reproduzido em replay.
+- **Registro do turno.** Cada turno guarda a entrada, o envelope de contexto, a tradução bruta, as ligações com âncora ou marca, o efeito da expectativa, a árvore por assunto, a guarda que decidiu e a agenda antes e depois, para que qualquer erro possa ser reproduzido em replay e a conversa possa ser aberta: o que a IA enviou, o que esperava, o que o cliente escreveu, como foi lido e ligado, o que foi decidido.
 - **Diagnóstico por camada.** Antes de corrigir, seis perguntas em ordem, parando no primeiro "não": a mensagem chegou inteira? o envelope tinha a pendência e o estado? o extrator acerta no replay? a validação aceitou e rejeitou o que devia? a conduta foi a certa? o texto saiu certo? A resposta diz a camada: entrada, contexto, extrator, validação, decisão ou redator.
-- **Máquina de estados.** Dez casos obrigatórios (TUR-001 a TUR-010) e métricas próprias: posição alterada sem evento aceito (alvo zero), resposta sem entrada na tabela (falha crítica), turnos resolvidos sem extrator, não sei desnecessário e mensagens depois de um humano assumir (alvo zero).
+- **Máquina de estados.** Dez casos obrigatórios (TUR-001 a TUR-010), os casos do gerenciamento da conversa (CONV-001 a CONV-012, na implementação de referência) e métricas próprias: estado alterado sem efeito conferido ou guarda (alvo zero), fecho, transferência ou ação por marca não conferida (alvo zero), resposta sem dado no pacote (falha crítica), ligações por âncora sem apontamento do modelo, marcas não conferidas por turno, lacunas de cobertura sem revisão, pedido perdido em mensagem com vários (alvo zero) e mensagens depois de um humano assumir (alvo zero).
 - **Suíte de erros.** Cada erro, em produção, em eval ou com o cliente, vira um YAML com a menor conversa que o reproduz, a camada e a conduta esperada. O caso é escrito antes da correção e tem de falhar na versão atual. A suíte inteira roda antes de toda publicação, e casos nunca são apagados.
 - **Causa antes de correção.** A correção muda o contrato, o dado, a regra ou o exemplo da camada onde o erro nasceu. Frase de exceção no prompt, IF solto no fluxo e regra duplicada são proibidos. Se a causa é de desenho, o canvas e o contrato da etapa mudam antes do código.
 - **Medir antes de escolher.** Etapa obrigatória, no passo 0.9: teste de conversa (`rodar_casos.py`, para extrator, redator e instruções) e medição da busca (`medir_rag.py`, para embedding e reranker), critério escrito antes, rodada registrada, decisão do arquiteto olhando a tabela. Nenhuma peça com modelo vai ao ar sem rodada.
@@ -413,6 +413,7 @@ Algumas sequências numeradas convivem no framework e não se confundem:
 | **Fases do ciclo de vida** | Fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitorar, otimizar; as cinco primeiras acontecem na Etapa 0 | nove |
 | **Core e persona** | Core é o que o agente faz e decide; persona é quem ele é quando fala. Trocar a persona não muda decisão | — |
 | **Classe de risco** | Baixo, moderado ou alto; define onde roda e quanto teste exige | três |
+| **Gerenciamento da conversa** | Trecho (pedaço literal da mensagem), assunto (uma coisa que o cliente quer, com situação própria), ponta (um ponto a resolver no assunto), expectativa (o que a IA perguntou e as respostas que admite), ligação (trecho → expectativa, assunto ou tipo; conferida por âncora ou marca não conferida), pacote do cliente (tipos de assunto, catálogo de perguntas, formas conferidas), lacuna de cobertura (assunto sem tipo, ação ou dado) | — |
 
 ## 16. Família MP AI Platform
 

@@ -51,7 +51,7 @@ O método continua o da OpenAI, aplicado à dupla: os dois modelos rodam a mesma
 
 | Papel | O que o modelo precisa fazer bem | Como comparar os dois |
 | --- | --- | --- |
-| Extrator | Seguir schema, ler a mensagem contra a pergunta aberta, abster-se | Suíte do extrator por slice; estabilidade em cinco passagens; custo e latência por turno |
+| Extrator | Seguir schema, devolver trechos literais com ato e menções, abster-se | Suíte do extrator por slice; estabilidade em cinco passagens; custo e latência por turno |
 | Redator | Naturalidade na voz da persona sem sair dos fatos do ato | Afirmações sem suporte, taxa de retry e de escape, réguas de tom e de cópia de frase |
 | Juiz | Concordar com o rótulo humano; ser da outra família que não a do redator | Concordância com amostra rotulada à mão |
 | Agente de investigação | Escolher ferramenta e argumentos, saber parar | Acerto de ferramenta e argumentos, número de passos |

@@ -22,8 +22,8 @@
 10. Trava por ticket (TTL 30 s)
 11. Consolidar Mensagens → Mensagem
 12. Carregar Contexto: estado vence histórico, expiração do estado, janela de 24 h e horário humano
-13. Posição na conversa, pergunta aberta, última resposta dada e schema do estado no envelope, montados antes do extrator
-14. Verificação do envelope (F3): posição no enum, pergunta aberta coerente, schema da posição fechado, blocos obrigatórios, teto de tamanho; inválido → não chama o modelo, registra a causa, escape ou transferência
+13. Envelope montado antes do extrator: última fala enviada e expectativa aberta (vão ao extrator); agenda de assuntos, assunto ativo, fatos ditos e lista fechada de alvos (vão à ligação e ao Investigar)
+14. Verificação do envelope (F3): dono é o agente, assunto ativo existe, expectativa aponta para a última fala enviada, escolha com opções, lista fechada montada, schema fechado, teto de tamanho; inválido → não chama o modelo, registra a causa, escape ou transferência
 
 **Usa LLM:** Só para converter mídia em texto: transcrição de áudio e leitura de imagem. Prompts em `prompts/entrada/`. Não decide nada, e a saída passa por F10 (schema, marca de origem, limite, "não entendi" como saída válida).
 

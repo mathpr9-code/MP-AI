@@ -10,14 +10,14 @@
 
 **Nós ou módulos:**
 
-1. Achar a lacuna
+1. Achar a lacuna: ponta a esclarecer (pedido amplo, com as opções da base), campo a coletar, trecho sem âncora, resposta que não encaixou na expectativa
 2. Contar as tentativas; no limite, transferir
-3. Pergunta mínima, no tom da conversa
-4. Gravar a pergunta aberta (OpenQuestion)
+3. Pergunta mínima, do catálogo de perguntas, no tom da conversa; uma por mensagem
+4. Gravar a expectativa (tipo, assunto, respostas admitidas e efeito de cada uma) antes do envio
 
 **Usa LLM:** Sim, só para formular a pergunta. O que perguntar é decidido pelo código.
 
-**Parâmetros por cliente:** Limite de tentativas, opções por campo.
+**Parâmetros por cliente:** Catálogo de perguntas, limite de tentativas, opções por ocasião, parsers por campo.
 
 **Depende de:** Decisão.
 
