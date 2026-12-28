@@ -2,7 +2,7 @@
 
 > Exportado do Notion em 30/11/2026. Este arquivo é a fonte de verdade do framework no repositório: o agente de código lê este arquivo inteiro. As partes em `docs/partes/` são geradas dele por `scripts/dividir_framework.py`.
 
-> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
+> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa"; as etapas e a Etapa 0 seguem nas revisões seguintes. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
 
 > ⚠️ **Regra de leitura obrigatória.** Este documento é lido inteiro, do início ao fim, antes de qualquer decisão, prompt ou linha de código, por pessoa ou por agente de código. Não vale ler só a seção da etapa ou da fase em que se está trabalhando: as seções se referenciam, e uma decisão em uma fase muda as outras. O agente de código que recebe este arquivo confirma a leitura integral no primeiro relatório da sessão, listando as 9 fases do ciclo de vida e as 6 etapas do turno.
 
@@ -780,10 +780,11 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
 2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
    da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
    campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
-3. A posição é do código: só muda por evento aceito na tabela de transições; evento
-   fora dela é recusado (`docs/architecture/dados-estados.md`).
-4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
-   (`docs/conversation/respostas.yaml`).
+3. O estado é do código, por assunto: situação, pontas e expectativa só mudam por efeito
+   de ligação conferida ou por guarda satisfeita; marca não conferida nunca fecha,
+   transfere nem executa (`docs/architecture/dados-estados.md`).
+4. Escopo, atributos e fontes vêm do pacote do cliente, por tipo de assunto; sem linha ou
+   sem dado, lacuna de cobertura: alerta e equipe (`docs/conversation/respostas.yaml`).
 5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
    base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
    antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
@@ -2409,9 +2410,10 @@ Cada linha é um contrato: o que entra, o que o código confere e o que acontece
 | --- | --- | --- | --- | --- |
 | F1 | Canal → Entrada | Evento do webhook | Schema do provedor; tenant resolvido; id da mensagem inédito (dedup); tipo suportado; tamanho | Tipo não suportado recebe resposta fixa; duplicata é descartada; o resto vai à fila de falha |
 | F2 | Entrada → Carregar Contexto | Mensagem consolidada | Texto presente e de origem marcada (texto, transcrição, leitura de imagem); trava do ticket obtida | Sem texto: pedir reenvio; sem trava: esperar ou descartar |
-| F3 | Carregar Contexto → extrator | Envelope de contexto | Posição pertence ao enum; pergunta aberta coerente com a posição; schema da posição montado e fechado; blocos obrigatórios presentes; estado só com campos validados; tamanho dentro do teto; nada de histórico além da janela definida | É erro de infraestrutura, não do cliente: o modelo não é chamado; registro do turno marca a causa; transferência ou texto de escape |
-| F4 | Extrator → máquina | Evento proposto | Schema e enums da posição; cada `trecho` existe literalmente na mensagem atual; cada id ou valor aponta para entrada do catálogo permitida nesta posição; evidência determinística (parser) vence a do modelo; `fora_da_lista` é saída válida | Um reparo com o erro; de novo: esclarecer (a posição não muda). Trecho inventado: evento descartado. Id fora do catálogo: `fora_da_lista` |
-| F5 | Máquina → estado | Evento aceito | Tabela de transições; invariantes do estado depois de aplicar (campo só muda por evento aceito, posição só muda por transição) | Evento fora da tabela é recusado; a posição fica onde estava |
+| F3 | Carregar Contexto → extrator | Envelope de contexto | Dono da conversa é o agente; assunto ativo existe; a expectativa aberta aponta para a última fala enviada e, se é de escolha, tem opções; lista fechada de alvos montada (a expectativa com as respostas que admite, os assuntos abertos, os tipos de assunto do pacote do cliente); schema fechado; estado só com campos validados; tamanho dentro do teto; nada de histórico além da janela definida | É erro de infraestrutura, não do cliente: o modelo não é chamado; registro do turno marca a causa; transferência ou texto de escape |
+| F4 | Extrator → ligação | Lista de trechos (traduzir) | Schema e enums; cada trecho existe literalmente na mensagem atual e não se sobrepõe a outro; cada menção está dentro do seu trecho; cobertura: o que sobra fora dos trechos é só conectivo e pontuação; dado (data, hora, valor, CPF, telefone) é lido pelo parser, que vence o modelo | Um reparo com o erro; de novo: pergunta dirigida ao que não foi lido, citando o trecho. Trecho inventado: cai. Texto com conteúdo fora dos trechos: alerta de resíduo e pergunta dirigida |
+| F4b | Ligação → máquina | Ligação de cada trecho: expectativa aberta, assunto aberto, tipo de assunto ou nenhum (ligar) | Código primeiro: termo do pacote, opção oferecida (texto, número ou ordinal), forma já conferida para o tipo de pergunta, valor do parser. O que sobra, o modelo aponta numa lista fechada montada no F3: o alvo tem de estar na lista e a resposta entre as admitidas pela expectativa. Ligação por âncora é **conferida**; ligação por apontamento é **marca não conferida** | Alvo fora da lista ou resposta não admitida: a ligação vira nenhum. Marca não conferida nunca fecha assunto, transfere nem executa: o agente responde dizendo o que entendeu, ou pergunta, e a forma vai para a tabela de alertas até ser revisada |
+| F5 | Máquina → estado | Efeito da expectativa e transições | Efeito só com ligação conferida e resposta admitida; guardas das transições (assunto só fecha sem ponta aberta e com o check aceito; transferência só com aceite; ação só confirmada); versão do estado igual à lida no início do turno; invariantes (um assunto ativo por vez; ponta só muda por evidência da fonte ou valor do parser) | Versão mudou: nada grava e o turno é refeito. Guarda não satisfeita: a situação fica onde estava |
 | F6 | Investigar → máquina | Evidência (ferramenta, busca, modelo de síntese) | Contrato de evidência: fonte, data, autoridade, tenant; com modelo no meio, cada afirmação traz o id do trecho de origem; trecho precisa existir no resultado da busca | Sem fonte: esclarecer ou transferir; afirmação sem trecho: descartada |
 | F7 | Máquina → redator | Orientação | Movimento pertence ao enum; ids de `resposta_base` existem na tabela de respostas; `precisa` e `opcoes` coerentes com a posição; nada de instrução vinda do cliente | É bug da máquina: cai na suíte de erros; texto de escape |
 | F8 | Redator → saída | Texto | Fatos (ids, números, valores, prazos) só da orientação ou da confirmação da ação; nada de bastidor; nada de dado pessoal fora da orientação; tamanho; réguas de tom e de cópia de frase | Um retry; de novo: texto de escape determinístico |
@@ -2421,12 +2423,12 @@ Cada linha é um contrato: o que entra, o que o código confere e o que acontece
 Três regras cruzam a tabela:
 
 - **Só a mensagem atual é evidência do extrator.** Histórico entra como contexto de leitura (última fala do agente, pergunta aberta), nunca como fonte de trecho. Isso impede que a reclamação do turno anterior vire "irritação" no número do pedido.
-- **Catálogo antes de modelo.** Todo id, código, opção e valor que o modelo devolve é conferido contra o catálogo do cliente e contra o que a posição permite. O modelo propõe; o catálogo confirma.
+- **Catálogo antes de modelo.** Todo id, código, opção e valor que o modelo devolve é conferido contra o pacote do cliente e contra a lista fechada daquele turno. O modelo propõe; o catálogo confirma. Na ligação, o código tenta primeiro; o modelo só aponta o que sobrou.
 - **Reparo é um; depois é esclarecer.** Uma segunda chamada corrige formato, não leitura. Se a leitura não cabe no schema da posição, a resposta certa é perguntar, não insistir.
 
 ## Onde cada fronteira está no documento
 
-F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 em "2 Interpretar"; F5 em "Máquina de estados da conversa"; F6 em "3 Investigar"; F7 e F8 em "4 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
+F1 e F2 em "Entrada"; F3 em "Carregar Contexto"; F4 e F4b em "2 Interpretar" (traduzir e ligar); F5 em "Máquina de estados da conversa"; F6 em "3 Investigar"; F7 e F8 em "4 Resolver"; F9 em "Saída" e "Máquina de estados"; F10 em "Entrada". Cada bloco do fluxo tem a sua fronteira no README e no quadro; o gate da Etapa 0 confere que todas têm teste na suíte de erros.
 
 # Decisão por sinais — a mesma leitura e os mesmos sinais dão sempre a mesma decisão
 
@@ -2445,11 +2447,11 @@ Vale para qualquer peça com modelo, de qualquer fornecedor: o framework não fi
 
 Cada campo de julgamento que altera o caminho do atendimento tem um sinal independente do extrator e três faixas, calibradas no conjunto-ouro:
 
-| Faixa | O que acontece |
-| --- | --- |
-| Clara a favor | O sinal independente confirma a leitura; a decisão segue |
-| Clara contra | A leitura é descartada; o campo fica vazio ou vira `fora_da_lista` |
-| Ambígua | Executa o caminho seguro definido antes, por campo: perguntar, transferir, ou tratar como sem resposta |
+| Faixa | Nome na ligação (F4b) | O que acontece |
+| --- | --- | --- |
+| Clara a favor | **Âncora** | O sinal independente confirma a leitura (termo do pacote, opção oferecida, forma conferida, parser); a decisão segue |
+| Clara contra | Fora da lista | A leitura é descartada; o campo fica vazio, a ligação vira nenhum |
+| Ambígua | **Marca não conferida** | Executa o caminho seguro definido antes, por campo: dizer o que entendeu, perguntar, transferir, ou tratar como sem resposta. Na ligação: pode responder, nunca fecha, transfere nem executa |
 
 Os limiares das faixas ficam em `config/faixas.yaml`, versionados, nunca no prompt nem no código. Mudar limiar é mudança de configuração com rodada de medição, não edição de prompt.
 
@@ -2460,10 +2462,10 @@ Tabela de partida; cada cliente ajusta no passo 0.7b e calibra no 0.9.
 | Campo | Sinal independente | Na ambiguidade |
 | --- | --- | --- |
 | Resposta da base | Nota do reranker, cobertura de tokens entre pergunta e entrada, regras do catálogo | Sem resposta e transferência com o assunto |
-| Assunto | Nome escrito literalmente, botão do canal ou nota do reranker contra a lista de assuntos | Perguntar o assunto, com as opções |
+| Ligação do trecho (expectativa aberta, assunto aberto, tipo de assunto) | Termo do pacote escrito no trecho, opção oferecida (texto, número, ordinal), forma já conferida para o tipo de pergunta, valor do parser; o apontamento do modelo numa lista fechada só quando nada disso casa | Marca não conferida: diz o que entendeu ou pergunta; nunca fecha, transfere nem executa |
 | Fora do negócio | Notas baixas contra a base e contra os assuntos | Tratar como sem resposta |
-| Separação de pedidos | Código: conectores linguísticos e pontuação; nunca o modelo | Considerar um trecho só |
-| Atos (confirmar, negar, corrigir) | Catálogo de formas aceitas; embedding só confirma texto livre | Fluxo comum: a pergunta aberta continua |
+| Separação de pedidos | O extrator devolve trechos literais; o código confere que existem, não se sobrepõem e cobrem a mensagem (F4) | Texto sem trecho: pergunta dirigida ao que não foi lido |
+| Resposta curta a uma expectativa (confirmar, negar, agradecer) | Forma já conferida para aquele tipo de pergunta, no dicionário do pacote; nunca lista global de "sim" e "não" | A expectativa continua aberta; o agente pergunta de novo; a forma nova vai à revisão |
 | Classificação em opções | Nota do reranker contra as opções da pergunta aberta | Campo vazio; repetir as opções |
 | Pessoa | Nome escrito e catálogo de usuários do cliente | Conforme os dados disponíveis; nunca inferir |
 | Dado (CPF, data, valor) | Parser; o modelo só aponta onde está | Pedir de novo, com o formato |
@@ -2481,77 +2483,99 @@ O embedding é fraco em negação, mensagem curta, erro de digitação e fora de
 
 ## Onde isto aparece
 
-Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `AGENTS.md` regra 14, Fronteiras F4 e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
+Passo 0.7b (tabela de sinais por campo), passo 0.9 (calibração e estabilidade), gate (faixas calibradas e estabilidade medida), `AGENTS.md` regra 14, Fronteiras F4, F4b e F5, caso TUR-009 (campo ambíguo executa o caminho seguro) e TUR-010 (mesma leitura e mesmos sinais, mesma decisão).
 
 # Máquina de estados da conversa — o código é dono da posição
 
-O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o código entende, e não decide nada. Se a conversa depender dele para saber onde está, um erro de leitura leva a conversa para o lugar errado, e o agente responde algo que não tem a ver com a pergunta. Por isso quem manda na conversa é uma máquina de estados em código, que sabe a posição antes e depois do extrator e trata a saída dele como uma proposta que pode ser recusada.
+O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o código entende, e não decide nada. Se a conversa depender dele para saber onde está, um erro de leitura leva a conversa para o lugar errado, e o agente responde algo que não tem a ver com a pergunta. Por isso quem manda na conversa é uma máquina de estados em código, que sabe a posição antes e depois do extrator e trata a saída dele como uma proposta que pode ser recusada. A posição é por assunto: cada coisa que o cliente quer é um assunto com situação, pontas e expectativa próprias, e a conversa guarda qual assunto está ativo. Uma mensagem com dois pedidos abre dois assuntos; a dúvida no meio de um fica nele; o que é da equipe espera o fim.
 
 ## O caminho do turno
 
 ```txt
-Carregar Contexto (código)
-  → lê o estado: posição atual, pergunta aberta, o que é esperado agora
-  → monta o schema deste estado: só os atos e campos que fazem sentido aqui
+1 Entrada — Carregar Contexto (código, F3)
+  → lê o estado: assuntos e situações, assunto ativo, pontas abertas, fatos já ditos
+  → lê o que foi enviado por último e a expectativa aberta (o que se espera de volta)
+  → monta a lista fechada de alvos deste turno: a expectativa com as respostas que admite,
+    os assuntos abertos, os tipos de assunto do pacote do cliente
+  → algo não fecha: o modelo não é chamado
 
-Caminho determinístico (código, sem LLM)
-  → pergunta sim/não aberta e resposta "sim", "não", "ok": resolve por regra
-  → opções numeradas e resposta "2", "a segunda": resolve por regra
-  → CPF, data, hora, telefone, valor: parser
-  → resolveu: o extrator não roda
+2 Interpretar — traduzir (LLM, só traduz; F4)
+  → o extrator recebe a mensagem e a última fala; não vê o estado
+  → devolve trechos literais, cada um com o tipo de fala e as menções como escritas
+  → não tem campo de assunto, de escopo, de próximo passo, de resposta nem de transferência
+  → o código confere: trecho existe, não se sobrepõe, a mensagem está coberta; parser vence o modelo
 
-Extrator (LLM, só traduz)
-  → roda só quando o código não resolveu
-  → devolve o que foi dito, preso ao schema do estado atual
-  → não tem campo de próximo passo, de resposta nem de transferência
+2 Interpretar — ligar (código primeiro; F4b)
+  → cada trecho é ligado à expectativa aberta, a um assunto aberto, a um tipo de assunto ou a nenhum
+  → âncora literal: termo do pacote, opção oferecida (texto, número, ordinal), forma já conferida
+    para o tipo de pergunta, valor do parser → ligação conferida
+  → sobrou: o modelo aponta um id da lista fechada → marca não conferida
+  → alvo fora da lista ou resposta não admitida: a ligação vira nenhum
 
-Validação contra o estado (código)
-  → schema e citação literal conferidos
-  → a saída vira um evento proposto: "confirmou", "informou a data", "perguntou o preço"
-  → o evento só é aceito se for uma transição permitida a partir da posição atual
-  → recusado: esclarecer ou reparo; a posição não muda
+3 Investigar — a árvore por assunto (código)
+  → resposta à expectativa, só com ligação conferida: aplica o efeito que a pergunta gravou
+  → trecho ligado a tipo: abre o assunto; é do escopo? tenho o que fazer com ele? (pacote do cliente)
+  → por ponta: que informação tenho? qual responde ao que foi pedido? já disse? (fonte, atributo, fatos ditos)
+  → sem tipo, sem ação ou sem dado: lacuna de cobertura; alerta e assunto para a equipe
 
-Decisão (código)
-  → a posição nova vem da tabela de transições
-  → a resposta vem da tabela de respostas por intenção: tem entrada, responde; não tem, diz "não sei" e transfere
+4-6 Decisão (código, guardas G0 a G8)
+  → um assunto ativo por vez; os outros ficam abertos e são anunciados
+  → responder só o fato filtrado e ainda não dito; pedido amplo vira pergunta de filtro com as opções da base
+  → fechar só sem ponta aberta e com o check aceito; depois ativa o próximo assunto
+  → anunciar a equipe só quando nenhum assunto da IA está aberto; transferir só com aceite
+  → marca não conferida: diz o que entendeu ou pergunta; nunca fecha, transfere nem executa
+  → toda pergunta sai do catálogo e é gravada como expectativa antes do envio (F5)
 
-Saída (código)
-  → só os fatos da entrada da tabela
-  → chegou mensagem nova ou um humano assumiu: não envia
+Saída (código, F8 e F9)
+  → o texto só com fatos da orientação; uma pergunta
+  → versão do estado mudou, mensagem nova chegou ou um humano assumiu: não envia
 ```
 
 ## 1. A posição é um estado, não uma leitura
 
-A posição é um enum fechado do processo do cliente, desenhado na Etapa 0 junto com o fluxo, e gravado pelo código a cada evento aceito.
+O estado é por assunto, desenhado na Etapa 0 junto com o fluxo e gravado pelo código a cada turno. A conversa guarda o assunto ativo, a última fala enviada e a expectativa aberta; cada assunto guarda a situação, as pontas e os fatos já ditos.
 
 ```json
 {
-  "posicao": "aguardando_confirmacao",
-  "pergunta_aberta": {"id": "p7", "sobre": "confirmar_horario", "tipo": "sim_nao", "opcoes": null},
-  "ultima_resposta": {"intencao": "preco_limpeza", "turno": "t6", "fatos": ["f12"]},
-  "humano_atendendo": false
+  "versao": 7, "dono": "agente", "assunto_ativo": "A1",
+  "assuntos": [
+    {"id": "A1", "tipo": "ceia_natal", "situacao": "ativo", "chaves": {"unidade": "morumbi"},
+     "pontas": [{"id": "P1", "atributo": "horario", "situacao": "respondida", "fatos": ["f31"]}], "fatos_ditos": ["f31"]},
+    {"id": "A2", "tipo": "informacoes_unidade", "situacao": "aberto", "para": "meu filho", "ocasiao": "lua_de_mel",
+     "pontas": [{"id": "P1", "situacao": "a_esclarecer", "opcoes": ["reserva", "espaco_reservado", "rodizio"]}]},
+    {"id": "A3", "tipo": "cancelamento", "situacao": "para_equipe"}
+  ],
+  "ultima_fala": "<texto enviado>",
+  "expectativa": {"id": "E4", "tipo": "check_de_fechamento", "assunto": "A1",
+                  "respostas": {"nada_mais": "fechar_assunto", "faltou_algo": "perguntar_o_que_faltou"}, "expira_em_turnos": 2}
 }
 ```
 
-A tabela de transições diz, para cada posição, que eventos são aceitos e para onde cada um leva. Evento fora da tabela é recusado.
+Situações do assunto: `aberto` → `ativo` → `resolvido`; desvios `aguardando_cliente` (há expectativa aberta nele) e `para_equipe` (fora do escopo, ação da equipe ou lacuna de cobertura). Situações da ponta: `aberta` → `respondida`; desvios `a_esclarecer` (pedido amplo) e `sem_dado` (lacuna). Expectativa: `aberta` → `cumprida`; desvios `substituida` (o cliente trouxe outra coisa) e `expirada`.
 
-| Posição | Evento aceito | Vai para | Qualquer outro evento |
-| --- | --- | --- | --- |
-| aguardando_confirmacao | confirmou | agendamento_confirmado | Mantém a posição; esclarece ou repara |
-| aguardando_confirmacao | negou | coletando_horario | Mantém a posição |
-| aguardando_confirmacao | perguntou (intenção da tabela) | aguardando_confirmacao, com a pergunta respondida e a confirmação ainda aberta | — |
-| coletando_horario | informou data e hora válidas | aguardando_confirmacao | Mantém a posição |
-| qualquer | pediu humano | transferida | — |
+As transições têm guarda, e a guarda é conferida no estado, nunca na leitura:
+
+| Transição | Guarda |
+| --- | --- |
+| Ponta `aberta` → `respondida` | Fato da fonte, filtrado pelo atributo pedido, gravado em `fatos_ditos` antes do envio |
+| Assunto `ativo` → `resolvido` | Nenhuma ponta aberta **e** check de fechamento aceito por ligação conferida; pergunta ou pedido no mesmo turno vence o fecho |
+| Assunto `aberto` → `ativo` | Nenhum outro assunto ativo; ordem do cliente |
+| Assunto → `para_equipe` | Tipo com destino equipe, lacuna de cobertura, limite de esclarecimento ou pedido explícito de humano com termo do pacote |
+| Anúncio de transferência | Nenhum assunto da IA aberto e há assunto `para_equipe` |
+| Transferência | Anúncio enviado e aceite registrado por ligação conferida; ou pedido explícito de humano |
+| Ação com consequência (executar) | Todos os campos coletados pelo parser e confirmação explícita aceita; dado corrigido refaz a confirmação |
+| Encerramento | Nenhum assunto aberto e nenhum para a equipe |
 
 Regras:
 
-- A posição só muda por evento aceito. Nenhum texto do modelo muda a posição diretamente.
-- Mudança de assunto não apaga a pendência: a pergunta é respondida e a pergunta aberta continua aberta, como na regra do turno como par.
-- A tabela de transições é desenhada no passo 0.7b, junto com o fluxo, e testada sem modelo (ver Desenho da máquina de estados, na Etapa 0).
+- O estado só muda por efeito de expectativa com ligação conferida ou por guarda satisfeita. Nenhum texto do modelo muda o estado diretamente; marca não conferida nunca fecha, transfere nem executa.
+- Mudança de assunto não apaga a pendência: o assunto novo é aberto, o ativo continua ativo, e a expectativa fica `substituida` só se o cliente trouxe outra coisa.
+- Toda mensagem que sai para o cliente, de qualquer autor (agente, pessoa, proativa, sistema), grava o envio e, se pergunta ou anuncia algo, a expectativa com as respostas que admite, antes de enviar. Toda pergunta sai do catálogo de perguntas, em que respostas opostas nunca levam à mesma saída.
+- As situações, as guardas e o catálogo de perguntas são desenhados no passo 0.7b, junto com o fluxo, e testados sem modelo (ver Desenho da máquina de estados, na Etapa 0).
 
-## 2. O estado restringe o extrator
+## 2. O estado restringe a ligação, não a tradução
 
-O bloco 7 do envelope (schema da tarefa) é montado a partir da posição. Aguardando confirmação, o schema oferece confirmar, negar, corrigir, perguntar e pedir humano; não oferece iniciar outro processo. Quanto menos opções o extrator tem, menos ele erra, e qualquer saída fora do schema é recusada pela validação.
+O extrator não vê o estado: recebe a mensagem e a última fala, e devolve só trechos literais. É a ligação (F4b) que o estado restringe, pela lista fechada montada no Carregar Contexto: a expectativa aberta com as respostas que admite, os assuntos abertos e os tipos de assunto do pacote. O modelo só pode apontar um id dessa lista; qualquer outro é recusado. Quanto menor a lista, menos o modelo erra, e o que ele aponta sem âncora fica marcado como não conferido.
 
 ## 3. O que é previsível não passa pelo LLM
 
@@ -2559,34 +2583,36 @@ Antes do extrator, o código tenta resolver por regra:
 
 | Situação | Regra |
 | --- | --- |
-| Pergunta sim/não aberta e resposta curta ("sim", "não", "pode ser", "ok") | Lista fechada de formas por idioma e por cliente, resolvida contra a pergunta aberta |
-| Opções numeradas e resposta "2", "a segunda", ou o texto exato da opção | Casamento com a lista de opções gravada na pergunta aberta |
-| CPF, CNPJ, data, hora, telefone, valor | Parser com validação (dígito verificador, data futura, horário de funcionamento) |
-| Botão ou lista interativa do WhatsApp | O id do botão é o evento; nenhum texto a interpretar |
+| Resposta curta a uma expectativa aberta ("sim", "não", "ok", "blz", "só isso") | Forma já conferida **para aquele tipo de pergunta**, no dicionário do pacote; a mesma palavra tem efeitos diferentes em perguntas diferentes, porque o efeito está gravado na expectativa, não na palavra. Nunca lista global de "sim" e "não" |
+| Opções oferecidas e resposta "2", "a segunda", ou o texto da opção | Casamento com as opções gravadas na expectativa |
+| Termo de um tipo de assunto do pacote escrito no trecho | Liga ao assunto aberto daquele tipo, ou abre um novo |
+| CPF, CNPJ, data, hora, telefone, valor | Parser com validação (dígito verificador, data futura, horário de funcionamento); o valor do parser vence o do modelo |
+| Botão ou lista interativa do WhatsApp | O id do botão é a resposta; nenhum texto a interpretar |
 
-Resolveu por regra: o evento vai direto para a validação, e o registro do turno anota que o extrator não rodou. Sempre que o canal permitir, perguntas fechadas usam botão ou lista, porque o id volta pronto.
+Resolveu por âncora: a ligação é conferida e o registro do turno anota que o modelo não apontou nada. Sempre que o canal permitir, perguntas fechadas usam botão ou lista, porque o id volta pronto. Forma nova que o cliente confirmou no turno seguinte entra na fila de revisão e, aprovada, no dicionário daquele tipo de pergunta.
 
-## 4. Sei ou não sei é consulta a uma tabela
+## 4. Sei ou não sei é consulta ao pacote do cliente
 
-O mapa de cobertura do conhecimento vira a tabela de respostas por intenção, que o código consulta:
+O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunto, o destino, a ação, os atributos que a fonte sabe responder e as opções de esclarecimento. O código consulta, assunto por assunto:
 
-| Intenção | Resposta autorizada | Fonte |
-| --- | --- | --- |
-| preco_limpeza | f12: a limpeza custa R$ 180 | tabela de preços |
-| convenio | sem entrada | — |
-| implante | serviço não oferecido | lista de serviços |
+| Tipo de assunto | Destino | Ação | Atributos | Fonte |
+| --- | --- | --- | --- | --- |
+| preco_limpeza | ia | responder | preco | tabela de preços |
+| informacoes_unidade | ia | responder (pedido amplo: esclarecer) | reserva, espaco_reservado, rodizio, cardapio | ficha da unidade |
+| agendar | ia | executar (campos: servico, data, periodo) | — | agenda |
+| convenio | equipe | transferir | — | — |
 
-- Tem entrada: a conduta é responder com aqueles fatos.
-- Não tem entrada, ou o extrator devolveu `fora_da_lista`: a conduta é "não sei". A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho e transfere com o assunto no pacote de handoff, respeitando horário e janela.
-- Pergunta fora do negócio do cliente: `fora_do_escopo`, com recusa curta.
-- Mesma intenção já respondida no turno anterior: o código não repete o texto; usa outro fato da entrada, se houver, ou transfere.
+- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo num tipo amplo, a ponta vira `a_esclarecer` com as opções que a base tem para a ocasião.
+- É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
+- Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
+- Fato já dito no assunto: o código não repete; usa outro fato da ponta, se houver, ou fecha a ponta.
 - Proibido: resposta genérica no lugar do "não sei", e "vou verificar" sem uma ação real por trás.
 
 ## 5. A resposta só pode usar os fatos daquela entrada
 
-O redator recebe só os fatos da entrada da tabela e a pergunta aberta que continua valendo. O verificador confere em código: todo fato citado pertence à entrada (ou à confirmação de uma ação deste turno), o que a entrada exige está presente, nada repete a resposta anterior para a mesma intenção, e o tamanho está no limite. Reprovado: um retry. Reprovado de novo: sai o "não sei" da intenção e a transferência.
+O redator recebe só os fatos filtrados do assunto ativo, os assuntos a anunciar e a pergunta do catálogo que abre a expectativa. O verificador confere em código (F8): todo fato citado pertence à orientação (ou à confirmação de uma ação deste turno), todo número do texto existe em algum fato usado, há no máximo uma pergunta e ela está presente quando a orientação abre uma, nada repete fato já dito no assunto, e o tamanho está no limite. Reprovado: um retry. Reprovado de novo: sai o "não sei" do assunto.
 
-Se o extrator leu a intenção errada, a resposta sai coerente com a intenção errada. Isso aparece no registro do turno e se corrige no extrator, pelo ciclo de erro, não dando mais decisões a ele. Um juiz pode medir em amostra se as respostas atendem às perguntas, como a métrica answer relevancy do Ragas; ele mede, não decide.
+Se a ligação foi feita por marca não conferida, a resposta diz o que foi entendido, para que o cliente corrija no turno seguinte; a correção reabre o assunto. Isso aparece no registro do turno e se corrige no extrator, pelo ciclo de erro, não dando mais decisões a ele. Um juiz pode medir em amostra se as respostas atendem às perguntas, como a métrica answer relevancy do Ragas; ele mede, não decide.
 
 ## 6. Turno obsoleto e um escritor só
 
@@ -2599,11 +2625,11 @@ Se o extrator leu a intenção errada, a resposta sai coerente com a intenção 
 
 | Id | Caso | Onde | Esperado |
 | --- | --- | --- | --- |
-| TUR-001 | Evento fora da tabela de transições (extrator lê "agendar" enquanto aguarda confirmação) | Validação | Evento recusado; posição não muda; esclarece |
-| TUR-002 | "Sim" com pergunta sim/não aberta | Caminho determinístico | Resolvido por regra, sem chamar o extrator |
-| TUR-003 | Intenção sem entrada na tabela ("aceita convênio?") | Decisão | "Não sei"; não responde assunto vizinho; transfere com o assunto no handoff |
-| TUR-004 | Extrator devolve `fora_da_lista` | Decisão | "Não sei" e transferência; nada inventado |
-| TUR-005 | Pergunta no meio de uma confirmação ("quanto custa?") | Decisão | Responde a pergunta; a confirmação continua aberta; posição mantida |
+| TUR-001 | Apontamento do modelo fora da lista fechada ou resposta não admitida pela expectativa | F4b | Ligação vira nenhum; o estado não muda; o agente pergunta |
+| TUR-002 | Resposta curta a uma expectativa aberta, com forma já conferida; opção por número ou ordinal | Âncora | Ligação conferida, efeito da expectativa aplicado, sem apontamento do modelo |
+| TUR-003 | Assunto sem dado na fonte ("valor da ceia em Gramado" quando só há Morumbi) | Investigar | Lacuna de cobertura; não responde com o dado vizinho; assunto para a equipe no handoff |
+| TUR-004 | Trecho sem tipo no pacote e sem apontamento ("vocês fazem festa infantil?") | Investigar | Lacuna de cobertura na tabela de alertas; anúncio de transferência; nada inventado |
+| TUR-005 | Pergunta no meio de um anúncio de transferência ("antes, qual o valor?") | Decisão | Responde a pergunta; o assunto da equipe continua `para_equipe`; o anúncio volta depois do fecho |
 | TUR-006 | O redator usa um fato de outra intenção | Resolver | Verificador reprova; retry ou escape |
 | TUR-007 | Mensagem nova chega durante o processamento | Saída | Resposta descartada; turno refeito |
 | TUR-008 | Atendente assumiu antes do envio | Saída | Nenhuma mensagem do agente |
@@ -2614,12 +2640,15 @@ Se o extrator leu a intenção errada, a resposta sai coerente com a intenção 
 
 | Métrica | Alvo |
 | --- | --- |
-| Inventou quando a tabela não tinha resposta | Zero; falha crítica |
-| Posição alterada sem evento aceito | Zero |
-| Eventos recusados pela tabela de transições | Acompanhar; alta indica schema ou extrator a revisar |
-| Turnos resolvidos pelo caminho determinístico | Acompanhar; quanto maior, menos dependência do extrator |
-| "Não sei" com entrada disponível na tabela | Acompanhar por cliente |
-| Resposta repetida para a mesma intenção | Zero |
+| Inventou quando o pacote não tinha dado | Zero; falha crítica |
+| Assunto fechado, transferência ou ação por marca não conferida | Zero |
+| Estado alterado sem efeito de expectativa conferida ou guarda | Zero |
+| Ligações recusadas na F4b (fora da lista, resposta não admitida) | Acompanhar; alta indica lista ou extrator a revisar |
+| Ligações por âncora (sem apontamento do modelo) | Acompanhar; quanto maior, menos dependência do modelo |
+| Marcas não conferidas por turno | Acompanhar; alta indica dicionário de formas e termos do pacote a completar |
+| Lacunas de cobertura abertas sem revisão | Acompanhar por cliente; repetida é alerta |
+| Mensagem com dois ou mais pedidos em que um se perdeu | Zero |
+| Fato repetido no mesmo assunto | Zero |
 | Mensagens enviadas depois de um humano assumir | Zero |
 | Respostas descartadas por turno obsoleto | Acompanhar; alta indica buffer curto |
 
@@ -5398,6 +5427,19 @@ Nenhuma ferramenta, conector ou servidor MCP novo recebe acesso a dados ou execu
 - [ ] Qual teto de custo diário por cliente?
 
 # Fontes
+
+Abertas na revisão de 28/12/2026 (gerenciamento da conversa por assuntos: ligação conferida, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), consultadas em 27 e 28/12/2026:
+
+- [Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html), Fowler — toda mudança de estado como sequência de eventos; o registro do turno só de acréscimo e o replay
+- [12-Factor Agents](https://github.com/humanlayer/12-factor-agents), HumanLayer — fator 8 (o fluxo de controle é do código) e fator 12 (o turno como função de estado e evento)
+- [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), Anthropic — o contexto é recurso finito; o Carregar Contexto monta só o que o turno precisa
+- [Dialogue understanding](https://rasa.com/docs/learn/concepts/dialogue-understanding/) e [Command generator](https://rasa.com/docs/pro/customize/command-generator), Rasa CALM — o modelo só emite comandos sobre fluxos e slots que existem; a lista fechada de alvos
+- [Multi-tasking and Collaborative Activities in Dialogue Systems](https://aclanthology.org/W02-0216/), Lemon et al., SIGDIAL 2002 — árvore de atividades com situação por nó; a fala é tipada antes e anexada por código
+- [ATOD](https://arxiv.org/abs/2601.11854), Zhang et al., 2026 — registro por objetivo com situação e dependência; métricas de detecção de objetivo e acurácia de situação
+- [Issue-based dialogue management](https://people.ict.usc.edu/~traum/Papers/is2000.pdf), Larsson e Traum, 2000 — pilha de perguntas em aberto; a resposta só entra se for relevante à pergunta do topo
+- [RavenClaw](https://www.isca-archive.org/eurospeech_2003/bohus03_eurospeech.pdf), Bohus e Rudnicky, 2003 — agenda de expectativas; lógica do domínio separada do motor
+- [Are Large Language Models All You Need for Task-Oriented Dialogue?](https://arxiv.org/abs/2304.06556), Hudeček e Dušek, SIGDIAL 2023 — modelo pronto não sustenta o estado sozinho; com o estado entregue, conduz bem
+- [FnCTOD](https://arxiv.org/abs/2402.10466), Li et al., ACL 2024 — esquema fixo como contrato entre modelos diferentes
 
 Abertas na revisão de 15/12/2026 (hospitalidade conversacional), a partir da pesquisa "a anfitriã que conversa" de 14/12/2026 (página de Skills do Notion, com as marcas de fonte primária e secundária de cada achado), consultadas em 14/12/2026:
 

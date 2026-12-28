@@ -27,6 +27,19 @@
 
 # Fontes
 
+Abertas na revisão de 28/12/2026 (gerenciamento da conversa por assuntos: ligação conferida, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), consultadas em 27 e 28/12/2026:
+
+- [Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html), Fowler — toda mudança de estado como sequência de eventos; o registro do turno só de acréscimo e o replay
+- [12-Factor Agents](https://github.com/humanlayer/12-factor-agents), HumanLayer — fator 8 (o fluxo de controle é do código) e fator 12 (o turno como função de estado e evento)
+- [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), Anthropic — o contexto é recurso finito; o Carregar Contexto monta só o que o turno precisa
+- [Dialogue understanding](https://rasa.com/docs/learn/concepts/dialogue-understanding/) e [Command generator](https://rasa.com/docs/pro/customize/command-generator), Rasa CALM — o modelo só emite comandos sobre fluxos e slots que existem; a lista fechada de alvos
+- [Multi-tasking and Collaborative Activities in Dialogue Systems](https://aclanthology.org/W02-0216/), Lemon et al., SIGDIAL 2002 — árvore de atividades com situação por nó; a fala é tipada antes e anexada por código
+- [ATOD](https://arxiv.org/abs/2601.11854), Zhang et al., 2026 — registro por objetivo com situação e dependência; métricas de detecção de objetivo e acurácia de situação
+- [Issue-based dialogue management](https://people.ict.usc.edu/~traum/Papers/is2000.pdf), Larsson e Traum, 2000 — pilha de perguntas em aberto; a resposta só entra se for relevante à pergunta do topo
+- [RavenClaw](https://www.isca-archive.org/eurospeech_2003/bohus03_eurospeech.pdf), Bohus e Rudnicky, 2003 — agenda de expectativas; lógica do domínio separada do motor
+- [Are Large Language Models All You Need for Task-Oriented Dialogue?](https://arxiv.org/abs/2304.06556), Hudeček e Dušek, SIGDIAL 2023 — modelo pronto não sustenta o estado sozinho; com o estado entregue, conduz bem
+- [FnCTOD](https://arxiv.org/abs/2402.10466), Li et al., ACL 2024 — esquema fixo como contrato entre modelos diferentes
+
 Abertas na revisão de 15/12/2026 (hospitalidade conversacional), a partir da pesquisa "a anfitriã que conversa" de 14/12/2026 (página de Skills do Notion, com as marcas de fonte primária e secundária de cada achado), consultadas em 14/12/2026:
 
 - [Learn about conversation](https://developers.google.com/assistant/conversation-design/learn-about-conversation), [Language](https://developers.google.com/assistant/conversation-design/language), [Confirmations](https://developers.google.com/assistant/conversation-design/confirmations), [Acknowledgements](https://developers.google.com/assistant/conversation-design/acknowledgements) e [Create a persona](https://developers.google.com/assistant/conversation-design/create-a-persona), Google — princípio cooperativo, uma pergunta por vez, confirmação implícita, variar a fala, persona que não engana

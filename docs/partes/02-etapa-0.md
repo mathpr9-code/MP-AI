@@ -322,10 +322,11 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
 2. O extrator só traduz língua para código: não julga, não decide, não planeja. Schema
    da posição atual, uma tarefa por chamada, evidência literal da mensagem atual, nenhum
    campo de posição, resposta ou transferência (`docs/architecture/extrator.md`).
-3. A posição é do código: só muda por evento aceito na tabela de transições; evento
-   fora dela é recusado (`docs/architecture/dados-estados.md`).
-4. A resposta vem da tabela por intenção; sem entrada, não sei e transferência
-   (`docs/conversation/respostas.yaml`).
+3. O estado é do código, por assunto: situação, pontas e expectativa só mudam por efeito
+   de ligação conferida ou por guarda satisfeita; marca não conferida nunca fecha,
+   transfere nem executa (`docs/architecture/dados-estados.md`).
+4. Escopo, atributos e fontes vêm do pacote do cliente, por tipo de assunto; sem linha ou
+   sem dado, lacuna de cobertura: alerta e equipe (`docs/conversation/respostas.yaml`).
 5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
    base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
    antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
