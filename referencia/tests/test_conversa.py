@@ -103,7 +103,7 @@ def ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha() -> Conversa:
         t("i1", "blz", "confirmacao"), t("i2", "obgd", "agradecimento"),
         t("i3", "tem opção vegetariana?", "pergunta", "opção vegetariana"),
     ], PACOTE, fonte, apontamentos=[Apontamento("i3", "A1")])
-    ligs = {l["trecho"]: l for l in reg.ligacoes}
+    ligs = {lig["trecho"]: lig for lig in reg.ligacoes}
     assert ligs["i1"]["conferida"] and ligs["i1"]["resposta"] == "nada_mais"   # forma conferida
     assert ligs["i2"]["classe"] == "nenhum"                                      # "obgd" sem forma: gravado, sem efeito
     assert not ligs["i3"]["conferida"]                                            # apontamento do modelo, sem âncora
@@ -199,7 +199,7 @@ def test_conv012_replay_do_registro_reconstroi_o_mesmo_estado() -> None:
     b = nova()
     for reg in a.turnos:
         turno(b, reg.mensagem, [Trecho(**x) for x in reg.traducao], PACOTE, fonte,
-              apontamentos=[Apontamento(l["trecho"], l["alvo"], l["resposta"]) for l in reg.ligacoes if not l["conferida"]])
+              apontamentos=[Apontamento(lig["trecho"], lig["alvo"], lig["resposta"]) for lig in reg.ligacoes if not lig["conferida"]])
     assert [r.estado_depois for r in a.turnos] == [r.estado_depois for r in b.turnos]
 
 

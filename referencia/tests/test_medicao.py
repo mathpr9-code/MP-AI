@@ -8,18 +8,28 @@ from pathlib import Path
 
 import yaml
 
-from mp_agent import Apontamento, Fato, ItemGold, Pacote, TipoAssunto, Trecho, TurnoRegistrado, comparar_traducao, medir, replay
+from mp_agent import (
+    Fato,
+    ItemGold,
+    Pacote,
+    TipoAssunto,
+    Trecho,
+    TurnoRegistrado,
+    comparar_traducao,
+    medir,
+    replay,
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import medir_traducao  # noqa: E402
-import replay as replay_cli  # noqa: E402
+import medir_traducao
+import replay as replay_cli
 
 PACOTE = Pacote(
     tipos={
         "agendar": TipoAssunto("agendar", ("agendar", "marcar"), "ia", acao="executar", campos=("servico", "data")),
         "preco_limpeza": TipoAssunto("preco_limpeza", ("limpeza",), "ia", atributos=("preco",)),
     },
-    parsers={"servico": re.compile(r"\b(limpeza|clareamento)\b", re.I), "data": re.compile(r"\b(segunda|terça|sexta)\b", re.I)},
+    parsers={"servico": re.compile(r"\b(limpeza|clareamento)\b", re.IGNORECASE), "data": re.compile(r"\b(segunda|terça|sexta)\b", re.IGNORECASE)},
     formas_conferidas={"confirmacao_acao": {"aceitou": ("sim", "pode"), "recusou": ("não", "nao")},
                        "check_de_fechamento": {"nada_mais": ("não", "nao", "só isso"), "faltou_algo": ("faltou",)}},
 )
@@ -68,7 +78,8 @@ def test_replay_aponta_so_a_divergencia():
 
 
 def test_scripts_leem_os_formatos(tmp_path: Path):
-    gold = tmp_path / "gold"; gold.mkdir()
+    gold = tmp_path / "gold"
+    gold.mkdir()
     (gold / "lote.yaml").write_text(yaml.safe_dump([
         {"id": "G-1", "mensagem": "quanto custa a limpeza?", "traducao_esperada": [{"id": "i1", "texto": "quanto custa a limpeza?", "ato": "pergunta", "mencoes": ["limpeza"]}], "ligacao_esperada": {"i1": "preco_limpeza"}},
     ], allow_unicode=True), encoding="utf-8")
@@ -76,7 +87,7 @@ def test_scripts_leem_os_formatos(tmp_path: Path):
     assert list((tmp_path / "rodadas").glob("*-prova.json"))
 
     arq = tmp_path / "reg.jsonl"
-    arq.write_text("\n".join(json.dumps(l, ensure_ascii=False) for l in [
+    arq.write_text("\n".join(json.dumps(linha, ensure_ascii=False) for linha in [
         {"conversa": "c1", "mensagem": "quanto custa a limpeza?", "traducao": [{"id": "i1", "texto": "quanto custa a limpeza?", "ato": "pergunta", "mencoes": ["limpeza"]}], "movimento": "answer"},
         {"conversa": "c1", "autor": "agente", "mensagem": "Algo mais?", "pergunta": "check_de_fechamento"},
         {"conversa": "c1", "mensagem": "não", "traducao": [{"id": "i1", "texto": "não", "ato": "negacao"}], "apontamentos": [], "movimento": "close"},

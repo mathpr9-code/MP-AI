@@ -13,10 +13,19 @@ O resultado de `medir()` é o que vai para `docs/evals/rodadas/` e para o experi
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
-from .conversa import Apontamento, Conversa, Fonte, Pacote, Trecho, _norm, enviar_fora_do_turno, turno
+from .conversa import (
+    Apontamento,
+    Conversa,
+    Fonte,
+    Pacote,
+    Trecho,
+    _norm,
+    enviar_fora_do_turno,
+    turno,
+)
 
 # --------------------------------------------------------------------------- gold set
 

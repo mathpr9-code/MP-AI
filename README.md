@@ -366,7 +366,7 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Saída esperada: 58 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura).
+Saída esperada: 62 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura).
 
 ## 14. O que tem aqui
 
@@ -393,7 +393,7 @@ scripts/
   dividir_framework.py            gera docs/partes/ a partir do FRAMEWORK.md
   diagramas/                      gera os dois quadros (.excalidraw.json) e as prévias
 referencia/                       implementação de referência em Python e modelo de projeto
-  AGENTS.md, CLAUDE.md            modelo das instruções que todo projeto copia (regras 0 a 17 e mapa)
+  AGENTS.md, CLAUDE.md            modelo das instruções que todo projeto copia (regras 0 a 18 e mapa)
   .claude/                        hooks das travas, início de sessão e regras por caminho (prompts, máquina, testes)
   docs/                           plano ativo, planos, decisões, histórico e pendências (modelo)
   scripts/conferir_instrucoes.py  T4 das instruções

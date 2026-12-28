@@ -90,8 +90,8 @@ def conferir(raiz: Path | str = ".") -> list[str]:
     if not agents.exists():
         problemas.append("AGENTS.md não existe")
     if not claude.exists():
-        return problemas + ["CLAUDE.md não existe"]
-    primeira = next((l.strip() for l in claude.read_text(encoding="utf-8").splitlines() if l.strip()), "")
+        return [*problemas, "CLAUDE.md não existe"]
+    primeira = next((linha.strip() for linha in claude.read_text(encoding="utf-8").splitlines() if linha.strip()), "")
     if primeira != "@AGENTS.md":
         problemas.append("a primeira linha do CLAUDE.md não é @AGENTS.md")
 

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # T3 — instalar com: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-# Recusa o commit com teste vermelho ou achado de segurança. --no-verify é bloqueado pelo T2.
+# Recusa o commit com teste vermelho, achado de segurança, lint sujo, instruções fora das três camadas,
+# trava que deixou de bloquear, passo sem proposta, correção sem causa ou sem caso, remendo em src/.
+# --no-verify é bloqueado pelo T2.
 set -e
 python -m pytest -q || { echo "T3: pytest vermelho; commit recusado" >&2; exit 1; }
 python -m bandit -q -lll -r src || { echo "T3: bandit encontrou problema de severidade alta; commit recusado" >&2; exit 1; }
+python -m ruff check src tests scripts || { echo "T3: ruff encontrou problema; código limpo é regra (18)" >&2; exit 1; }
 python scripts/conferir_instrucoes.py >/dev/null || { echo "T3: instruções fora das três camadas (rode scripts/conferir_instrucoes.py)" >&2; exit 1; }
+python scripts/conferir_passo.py --staged "$(git diff --cached --name-only)" || { echo "T3: passo sem proposta, correção sem causa/caso ou remendo em src/ (regra 18)" >&2; exit 1; }
 bash .claude/hooks/prova.sh >/dev/null || { echo "T3: uma trava deixou de bloquear; commit recusado" >&2; exit 1; }

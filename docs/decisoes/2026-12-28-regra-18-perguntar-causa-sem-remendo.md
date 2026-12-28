@@ -1,0 +1,38 @@
+# Regra 18: perguntar com contexto, corrigir na causa, sem remendo — e tudo isso como trava
+
+**Data:** 28/12/2026
+**Quem decidiu:** Matheus
+
+## Decisão
+
+Entra no bloco "Regras do framework — uma por etapa" a regra 18, e ela vira trava, não lembrete:
+
+1. **Perguntar com contexto.** Tudo que o agente de código for fazer fora do que está escrito no passo ativo
+   (recomendação, refatoração, dependência, arquivo novo, mudança de abordagem, passo ou plano novo) é proposta antes
+   de ser ação, com o contexto inteiro: o que pretende fazer, por que esse caminho e não outro, o que já verificou e
+   testou, o que muda no projeto. Só executa com o sim. Objetividade não substitui contexto: sem o porquê, a
+   recomendação fica confusa e a decisão sai errada. O campo `proposta` do passo (`o_que`, `por_que`, `verificado`,
+   `testado`, `impacto`) registra isso no plano, não só no chat.
+2. **Corrigir na causa, nunca o sintoma.** Toda correção começa pelo rastro do turno (registro do turno e trace no
+   Langfuse) até a etapa onde o erro nasceu; um erro do redator costuma nascer no Carregar Contexto. O caso da suíte é
+   escrito nessa etapa, a correção é feita nela e a suíte inteira roda depois. Passo `correcao` leva `causa` (etapa,
+   fronteira, rastro) e exige caso novo ou alterado em `tests/error_suite/cases/`.
+3. **Código limpo, sem remendo.** Nenhum `if` para um caso, nenhum `except` que engole erro, nenhum valor fixo para
+   passar teste, nenhum ajuste de prompt para tapar erro de código. O `ruff` (regras fixadas no `pyproject.toml`) e o
+   teste de remendo (`TODO`, `FIXME`, `HACK`, `XXX`, `workaround`, `gambiarra`, `except ...: pass` em `src/`) pegam o
+   que a máquina consegue pegar; o resto é revisão do Matheus, que a proposta torna visível.
+
+Como trava: `scripts/conferir_passo.py` roda no T3 (pre-commit) e recusa o commit nos três casos; os casos de
+bloqueio têm prova em `tests/test_arquitetura.py`. Vale para o framework de IA, para o Framework Chatbot e para todo
+projeto que copia `referencia/`.
+
+## Por quê
+
+A trava existe para o modelo fazer o que foi planejado, não o que ele quer. O que estava só em texto ("proponha e
+espere a aprovação", "corrigido na causa") não segura: o agente recomenda e já faz, trata o sintoma onde o erro
+apareceu, e o projeto acumula remendo até precisar ser regenerado. Com a regra em código, a permissão fica registrada,
+a causa fica mapeada e o remendo é recusado antes do commit.
+
+## Fontes
+
+Hooks do Claude Code (código de saída 2 bloqueia), já citados na seção "Travas — passo 0.5b" do `docs/FRAMEWORK.md`.

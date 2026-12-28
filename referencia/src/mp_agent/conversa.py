@@ -21,8 +21,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from typing import Callable, Literal
+from typing import Literal
 
 # --------------------------------------------------------------------------- pacote do cliente
 
@@ -78,7 +79,7 @@ class Pacote:
     chaves: dict[str, tuple[str, ...]] = field(default_factory=dict)       # valor de chave -> termos
     termos_humano: tuple[str, ...] = ("atendente", "humano", "pessoa", "alguém")
     formas_conferidas: dict[str, dict[str, tuple[str, ...]]] = field(default_factory=dict)  # tipo de pergunta -> resposta -> formas
-    parsers: dict[str, "re.Pattern[str]"] = field(default_factory=dict)    # campo -> regex (o parser vence o modelo)
+    parsers: dict[str, re.Pattern[str]] = field(default_factory=dict)    # campo -> regex (o parser vence o modelo)
     limite_esclarecimento: int = 2
 
 
@@ -153,7 +154,7 @@ class Conversa:
     ultima_fala: str = ""
     ultima_mensagem_id: str = ""              # F9: turno obsoleto
     esclarecimentos_seguidos: int = 0
-    turnos: list["RegistroTurno"] = field(default_factory=list)   # só acréscimo
+    turnos: list[RegistroTurno] = field(default_factory=list)   # só acréscimo
 
     def assunto(self, id_: str) -> Assunto:
         return next(a for a in self.assuntos if a.id == id_)
@@ -425,16 +426,16 @@ def aplicar_expectativa(c: Conversa, ligacoes: list[Ligacao]) -> str | None:
     exp = c.expectativa
     if not exp or exp.situacao != "aberta":
         return None
-    resp = next((l for l in ligacoes if l.classe == "expectativa" and l.conferida), None)
+    resp = next((lig for lig in ligacoes if lig.classe == "expectativa" and lig.conferida), None)
     if resp is None:
-        if any(l.classe in ("tipo", "assunto") for l in ligacoes):
+        if any(lig.classe in ("tipo", "assunto") for lig in ligacoes):
             exp.situacao = "substituida"            # o cliente trouxe outra coisa
         return None
     exp.situacao = "cumprida"
     efeito = exp.respostas.get(resp.resposta)
     alvo = c.assunto(exp.assunto) if exp.assunto else None
     if efeito == "fechar_assunto" and alvo:
-        if any(l.classe == "assunto" and l.alvo == alvo.id for l in ligacoes):
+        if any(lig.classe == "assunto" and lig.alvo == alvo.id for lig in ligacoes):
             return "manter"                         # A5: pergunta no mesmo turno vence o fecho
         if not alvo.pontas_abertas():
             alvo.situacao = "resolvido"
@@ -737,16 +738,16 @@ def rastro(reg: RegistroTurno) -> str:
         linhas.append(f"  trecho {t['id']} [{t['ato']}]: {t['texto']!r}")
     for p in reg.verificacao_traducao:
         linhas.append(f"    F4 reprovou: {p}")
-    for l in reg.ligacoes:
-        prova = f"âncora {l['ancora']!r}" if l["conferida"] else "NÃO CONFERIDA"
-        extra = (" resposta=" + str(l["resposta"]) if l["resposta"] else "") + (" valores=" + str(l["valores"]) if l["valores"] else "")
-        linhas.append(f"  ligação {l['trecho']} → {l['classe']} {l['alvo']}{extra} ({prova})")
+    for lig in reg.ligacoes:
+        prova = f"âncora {lig['ancora']!r}" if lig["conferida"] else "NÃO CONFERIDA"
+        extra = (" resposta=" + str(lig["resposta"]) if lig["resposta"] else "") + (" valores=" + str(lig["valores"]) if lig["valores"] else "")
+        linhas.append(f"  ligação {lig['trecho']} → {lig['classe']} {lig['alvo']}{extra} ({prova})")
     for p in reg.verificacao_ligacao:
         linhas.append(f"    F4b reprovou: {p}")
     for e in reg.evidencias:
         linhas.append(f"  investigar {e['assunto']}.{e['ponta']}: {e['situacao']} fatos={e['fatos']} fora_do_pedido={e['fora_do_pedido']}")
-    for l in reg.lacunas:
-        linhas.append(f"  LACUNA ({l['motivo']}) {l['assunto']}: {l['trecho']!r}")
+    for lac in reg.lacunas:
+        linhas.append(f"  LACUNA ({lac['motivo']}) {lac['assunto']}: {lac['trecho']!r}")
     o = reg.orientacao
     if o.get("efeito"):
         linhas.append(f"  expectativa cumprida → efeito {o['efeito']}")
@@ -787,9 +788,9 @@ def turno(c: Conversa, mensagem: str, traducao: list[Trecho], pacote: Pacote, fo
         tid, mensagem, autor, antes,
         {"ultima_fala": ctx.ultima_fala, "alvos": [a.id for a in ctx.alvos]},
         [t.__dict__ for t in trechos], prob_trad,
-        [l.__dict__ for l in ligs], prob_lig,
+        [lig.__dict__ for lig in ligs], prob_lig,
         [{"assunto": e.assunto, "ponta": e.ponta, "situacao": e.situacao, "fatos": [f.id for f in e.fatos], "fora_do_pedido": e.fora_do_pedido} for e in evid],
-        [l.__dict__ for l in lacunas],
+        [lac.__dict__ for lac in lacunas],
         {"movimento": o.movimento, "assunto": o.assunto, "anunciar": o.anunciar, "pergunta": o.pergunta, "regra": o.regra,
          "fatos": [f.id for f in o.fatos], "opcoes": o.opcoes, "efeito": efeito, "nao_conferidas": o.nao_conferidas,
          "campo": o.campo, "acao": o.acao, "dados": o.dados},

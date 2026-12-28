@@ -11,8 +11,10 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
 - Fale sempre em português com o Matheus.
 - O plano em execução é `docs/plano-ativo.json`. Execute só o passo ativo, nos arquivos que ele permite. Fora disso a
   trava bloqueia: não tente contornar; explique na conversa o que precisa e por quê.
-- Este arquivo, o CLAUDE.md, `.claude/`, o plano aprovado e o plano ativo só o Matheus muda. Mudança de escopo, passo
-  novo ou plano novo: proponha na conversa e espere a aprovação.
+- Este arquivo, o CLAUDE.md, `.claude/`, o plano aprovado e o plano ativo só o Matheus muda. Tudo que não está escrito
+  no passo ativo (recomendação, refatoração, dependência, arquivo novo, mudança de abordagem, passo ou plano novo) é
+  proposta com contexto, no campo `proposta` do passo e na conversa: o quê, por quê, o que verificou, o que testou, o
+  que muda. Só executa com o sim (regra 18).
 - Toda decisão do Matheus ou do cliente é registrada em `docs/decisoes/` antes de qualquer execução que dependa dela;
   escolha de peça com medição vira ADR em `docs/architecture/decisions/`. Decisão nunca entra aqui nem no CLAUDE.md.
 - Antes de perguntar, consulte `docs/decisoes/` e o plano: o que já foi decidido não se pergunta de novo.
@@ -67,11 +69,17 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
 15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
     `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
     go-live só no estado `autorizado`.
-16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `debugpy`.
+16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `ruff`, `debugpy`.
 17. Instruções em três camadas: este arquivo (regras de toda sessão e o mapa), importado
     pelo CLAUDE.md, até 200 linhas somando o que carrega sempre; regra de uma parte do
     código em `.claude/rules/` com `paths:`; plano, decisão, histórico e pendências em
     `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`).
+18. Perguntar com contexto, corrigir na causa, sem remendo: nada fora do passo ativo sem
+    proposta (o quê, por quê, verificado, testado, impacto) e sem o sim; toda correção
+    segue o rastro do turno (registro e trace no Langfuse) até a etapa onde o erro nasceu,
+    o caso é escrito nela, a correção é feita nela e a suíte inteira roda depois; nenhum
+    `if` para um caso, `except` que engole erro, valor fixo para passar teste ou ajuste de
+    prompt para tapar erro de código. A T3 confere (`scripts/conferir_passo.py`, `ruff`).
 
 O como de cada regra, para a parte do código em que ela vale, está em `.claude/rules/`.
 
@@ -81,7 +89,9 @@ O como de cada regra, para a parte do código em que ela vale, está em `.claude
 python -m pip install -r requirements.txt          # dependências, versões fixas (==)
 python -m pytest -q                                # verificação (precisa estar verde)
 python -m bandit -q -lll -r src                    # segurança do código
+python -m ruff check src tests scripts             # código limpo (regra 18)
 python scripts/conferir_instrucoes.py              # três camadas, mapa e plano
+python scripts/conferir_passo.py                   # proposta, causa e remendo (regra 18)
 bash .claude/hooks/prova.sh                        # prova de bloqueio das travas
 cp scripts/pre-commit .git/hooks/pre-commit        # uma vez por clone: trava do commit
 ```
@@ -116,7 +126,7 @@ O agente:
 
 | Assunto | Arquivo |
 |---|---|
-| Passo ativo, arquivos permitidos, critério, estado e plano citado | `docs/plano-ativo.json` |
+| Passo ativo, arquivos permitidos, critério, estado, proposta, causa e plano citado | `docs/plano-ativo.json` |
 | Texto inteiro de cada plano aprovado; gate e handoff | `docs/plans/` |
 | Decisões do Matheus e do cliente, uma por arquivo, com data e motivo | `docs/decisoes/` |
 | Passos concluídos, com data e prova (commit, teste) | `docs/historico.md` |

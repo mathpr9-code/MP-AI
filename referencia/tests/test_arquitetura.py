@@ -39,7 +39,7 @@ def test_toda_fronteira_tem_caso():
 
 
 def test_hooks_bloqueiam_de_verdade():
-    r = subprocess.run(["bash", ".claude/hooks/prova.sh"], cwd=RAIZ, capture_output=True, text=True)
+    r = subprocess.run(["bash", ".claude/hooks/prova.sh"], cwd=RAIZ, capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -77,3 +77,59 @@ def test_import_dentro_de_crase_nao_conta(tmp_path):
     (tmp_path / "CLAUDE.md").write_text("@AGENTS.md\nexemplo: `@docs/grande.md`\n", encoding="utf-8")
     (tmp_path / "AGENTS.md").write_text("# regras\n", encoding="utf-8")
     assert _conferir().conferir(tmp_path) == []
+
+
+def _modulo(nome: str):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(nome, RAIZ / "scripts" / f"{nome}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _plano(tmp_path: Path, passo: dict) -> Path:
+    (tmp_path / "docs").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "src").mkdir(exist_ok=True)
+    plano = {"passo_ativo": passo["id"], "passos": [passo], "estados_validos": ["planejado", "implementado", "validado", "autorizado"]}
+    (tmp_path / "docs" / "plano-ativo.json").write_text(json.dumps(plano, ensure_ascii=False), encoding="utf-8")
+    return tmp_path
+
+
+PROPOSTA = {"o_que": "x", "por_que": "y", "verificado": "z", "testado": "w", "impacto": "v"}
+
+
+def test_t3_recusa_passo_sem_proposta_com_contexto(tmp_path):
+    conferir_passo = _modulo("conferir_passo")
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": {"o_que": "x"}})
+    problemas = conferir_passo.conferir(raiz, [])
+    assert any("proposta sem por_que" in p for p in problemas), problemas
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": PROPOSTA})
+    assert conferir_passo.conferir(raiz, []) == []
+
+
+def test_t3_recusa_correcao_sem_causa_e_sem_caso(tmp_path):
+    conferir_passo = _modulo("conferir_passo")
+    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA, "causa": {"etapa": "carregar_contexto"}})
+    problemas = conferir_passo.conferir(raiz, ["src/mp_agent/conversa.py"])
+    assert any("sem causa (fronteira, rastro)" in p for p in problemas), problemas
+    assert any("sem caso novo ou alterado" in p for p in problemas), problemas
+    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA,
+                             "causa": {"etapa": "carregar_contexto", "fronteira": "F3", "rastro": "trace 4c695d0c"}})
+    assert conferir_passo.conferir(raiz, ["src/mp_agent/conversa.py", "tests/error_suite/cases/ERR-0047.yaml"]) == []
+
+
+def test_t3_recusa_remendo_em_src(tmp_path):
+    conferir_passo = _modulo("conferir_passo")
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": PROPOSTA})
+    (raiz / "src" / "a.py").write_text("x = 1  # FIXME depois\ntry:\n    pass\nexcept Exception:\n    pass\n", encoding="utf-8")
+    (raiz / "src" / "b.py").write_text("# todo assunto aberto fica na agenda\n", encoding="utf-8")
+    problemas = conferir_passo.conferir(raiz, [])
+    assert any("a.py:1: marcador de remendo (FIXME)" in p for p in problemas), problemas
+    assert any("a.py: except que engole erro" in p for p in problemas), problemas
+    assert not any("b.py" in p for p in problemas), problemas
+
+
+def test_t3_no_repositorio_da_referencia_passa():
+    conferir_passo = _modulo("conferir_passo")
+    assert conferir_passo.conferir(RAIZ, []) == []

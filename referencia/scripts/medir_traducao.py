@@ -13,14 +13,14 @@ import argparse
 import importlib
 import json
 import sys
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mp_agent import Trecho  # noqa: E402
-from mp_agent.medicao import ItemGold, medir  # noqa: E402
+from mp_agent import Trecho
+from mp_agent.medicao import ItemGold, medir
 
 
 def carregar_gold(pasta: Path) -> list[ItemGold]:
@@ -54,14 +54,16 @@ def main(argv: list[str] | None = None) -> int:
         tradutor = importar(args.tradutor)
     else:
         esperado = {i.mensagem: i.traducao_esperada for i in itens}
-        tradutor = lambda m, u, e: esperado[m]  # noqa: E731 — modo de prova
+
+        def tradutor(m, u, e):  # modo de prova: devolve o esperado
+            return esperado[m]
     rodada = medir(itens, tradutor, args.passagens, args.modelo)
     print(rodada.resumo())
     for linha in rodada.por_item:
         if not linha["exato"] or not linha["estavel"]:
             print(f"  {linha['item']}: certos {linha['trechos_certos']} a_mais {linha['a_mais']}")
     args.saida.mkdir(parents=True, exist_ok=True)
-    destino = args.saida / f"{date.today().isoformat()}-{args.modelo}.json"
+    destino = args.saida / f"{datetime.now(tz=UTC).date().isoformat()}-{args.modelo}.json"
     destino.write_text(json.dumps(rodada.__dict__, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"rodada gravada em {destino}")
     return 0

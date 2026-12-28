@@ -12,7 +12,18 @@ from pathlib import Path
 import pytest
 import yaml
 
-from mp_agent import Apontamento, Assunto, Conversa, Fato, Pacote, Ponta, TipoAssunto, Trecho, enviar_fora_do_turno, turno
+from mp_agent import (
+    Apontamento,
+    Assunto,
+    Conversa,
+    Fato,
+    Pacote,
+    Ponta,
+    TipoAssunto,
+    Trecho,
+    enviar_fora_do_turno,
+    turno,
+)
 
 CASES_DIR = Path(__file__).parent / "cases"
 
@@ -25,9 +36,9 @@ PACOTE = Pacote(
         "convenio": TipoAssunto("convenio", ("convênio", "convenio"), "equipe", acao="transferir"),
     },
     parsers={
-        "servico": re.compile(r"\b(limpeza|clareamento|avaliacao|avaliação)\b", re.I),
-        "data": re.compile(r"\b(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo|\d{1,2}/\d{1,2})\b", re.I),
-        "periodo": re.compile(r"\b(manhã|manha|tarde|noite)\b", re.I),
+        "servico": re.compile(r"\b(limpeza|clareamento|avaliacao|avaliação)\b", re.IGNORECASE),
+        "data": re.compile(r"\b(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo|\d{1,2}/\d{1,2})\b", re.IGNORECASE),
+        "periodo": re.compile(r"\b(manhã|manha|tarde|noite)\b", re.IGNORECASE),
     },
     formas_conferidas={
         "check_de_fechamento": {"nada_mais": ("não", "nao", "só isso", "obrigado"), "faltou_algo": ("faltou",)},

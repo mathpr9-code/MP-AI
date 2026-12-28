@@ -19,7 +19,7 @@ Regras de uso, válidas para qualquer projeto:
 3. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set, e toda decisão vira ADR.
 4. Uma etapa por vez, com o contrato da etapa lido antes e a suíte rodada depois.
 5. O que não estiver no material do cliente é pendência, não suposição.
-6. Todo erro vira caso da suíte de erros, corrigido na causa.
+6. Todo erro vira caso da suíte de erros, corrigido na causa: o rastro do turno diz em que etapa o erro nasceu, e é lá que o caso e a correção entram; sintoma não se trata. Nada fora do passo ativo sem proposta com contexto e sem o sim; código limpo, sem remendo (regra 18 do bloco do `AGENTS.md`).
 7. Toda revisão do framework termina com a releitura do documento inteiro, de ponta a ponta, antes de publicar: contagens e números (etapas, fases, entregáveis, casos SEC e TUR), nomes, quadros e fluxo, contratos, exemplos e o README do repositório. O que a mudança deixou incoerente em outra seção é corrigido na mesma revisão; mudança que vale só para uma seção não existe.
 8. As instruções do agente de código ficam em três camadas desde o primeiro arquivo do projeto: `AGENTS.md` com as regras de toda sessão e o mapa, importado pelo `CLAUDE.md`; regras de uma parte do código em `.claude/rules/` com `paths:`; plano, decisões, histórico e pendências em `docs/` (ver "Organização das instruções — passo 0.5").
 
@@ -829,11 +829,17 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
 15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
     `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
     go-live só no estado `autorizado`.
-16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `debugpy`.
+16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `ruff`, `debugpy`.
 17. Instruções em três camadas: este arquivo (regras de toda sessão e o mapa), importado
     pelo CLAUDE.md, até 200 linhas somando o que carrega sempre; regra de uma parte do
     código em `.claude/rules/` com `paths:`; plano, decisão, histórico e pendências em
     `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`).
+18. Perguntar com contexto, corrigir na causa, sem remendo: nada fora do passo ativo sem
+    proposta (o quê, por quê, verificado, testado, impacto) e sem o sim; toda correção
+    segue o rastro do turno (registro e trace no Langfuse) até a etapa onde o erro nasceu,
+    o caso é escrito nela, a correção é feita nela e a suíte inteira roda depois; nenhum
+    `if` para um caso, `except` que engole erro, valor fixo para passar teste ou ajuste de
+    prompt para tapar erro de código. A T3 confere (`scripts/conferir_passo.py`, `ruff`).
 ```
 
 ### Travas — passo 0.5b
@@ -844,11 +850,13 @@ Cinco travas, instaladas no passo 0.5b, antes de qualquer alteração funcional:
 
 | Trava | O que é | O que protege | Prova de bloqueio |
 | --- | --- | --- | --- |
-| T1 Plano ativo | `docs/plano-ativo.json`: passo atual, arquivos permitidos, critério de aceite, estado (`implementado`, `validado`, `autorizado`) | O escopo. Passo novo, arquivo fora da lista ou mudança do plano só com aprovação do Matheus, registrada no próprio arquivo | Teste que lê o plano e reprova se houver passo sem critério ou sem arquivos |
+| T1 Plano ativo | `docs/plano-ativo.json`: passo atual, tipo (`construcao`, `correcao`, `medicao`), arquivos permitidos, critério de aceite, estado (`planejado`, `implementado`, `validado`, `autorizado`), `proposta` (o quê, por quê, verificado, testado, impacto) e, em correção, `causa` (etapa onde o erro nasceu, fronteira, rastro no Langfuse ou no registro do turno) | O escopo e a permissão. Passo novo, arquivo fora da lista ou mudança do plano só com aprovação do Matheus, registrada no próprio arquivo; tudo que não está escrito no passo é proposta com contexto antes de ser ação | Teste que lê o plano e reprova se houver passo sem critério, sem arquivos ou sem proposta |
 | T2 Hooks do agente | `.claude/settings.json` com `PreToolUse` em `Edit`, `Write` e `Bash`: bloqueia edição fora dos arquivos do passo ativo; bloqueia edição de `AGENTS.md`, `CLAUDE.md`, `docs/plano-ativo.json`, do plano aprovado que ele cita e de `.claude/` (regras e hooks) sem aprovação, deixando livres os `sempre_editaveis` (decisões, histórico, pendências, handoff); `SessionStart` mostra o passo ativo no início da sessão; bloqueia `.env.keys`; bloqueia `git push --force` e `--no-verify` | O agente fora do passo e as regras que ele não pode mudar sozinho | Script `.claude/hooks/prova.sh` que simula cada caso e exige código 2 |
-| T3 Hook de commit | `.git/hooks/pre-commit` (ou pre-commit com Bandit): `pytest` e `bandit -lll` antes de todo commit; `--no-verify` proibido pelo T2 | Commit com teste vermelho ou falha de segurança | Commit de teste com um teste quebrado é recusado |
+| T3 Hook de commit | `.git/hooks/pre-commit`: `pytest`, `bandit -lll`, `ruff check`, `conferir_instrucoes.py`, `conferir_passo.py` e a prova de bloqueio antes de todo commit; `--no-verify` proibido pelo T2. O `conferir_passo.py` é a regra 18 em código: passo ativo sem `proposta` preenchida, passo `correcao` sem `causa` ou sem caso novo ou alterado em `tests/error_suite/cases/`, e `src/` com marcador de remendo (`TODO`, `FIXME`, `HACK`, `XXX`, `workaround`, `gambiarra`) ou `except` que engole erro recusam o commit | Commit com teste vermelho, falha de segurança, código sujo, ação sem permissão registrada, correção de sintoma ou remendo | Commit de teste com um teste quebrado, com proposta vazia, com correção sem caso e com `FIXME` em `src/` é recusado; `tests/test_arquitetura.py` prova cada um |
 | T4 Testes de arquitetura | `tests/test_arquitetura.py`: o schema do extrator não tem campo de posição, resposta ou transferência; toda fronteira F1 a F10 tem caso; os limiares vêm de `config/faixas.yaml`. `scripts/conferir_instrucoes.py`: o `CLAUDE.md` importa o `AGENTS.md` na primeira linha, o que carrega sempre soma até 200 linhas, toda regra de `.claude/rules/` tem `paths:`, cada caminho do mapa e o plano citado existem | Divergência entre o desenho e o código, e instruções que voltam a crescer | Rodam no `pytest` e no T3 |
 | T5 Go-live | Publicação só com os três estados no plano: implementado (código e testes unitários), validado (robustez, replay, estabilidade), autorizado (documentação atualizada e aprovação expressa do Matheus) | Teste verde virar autorização automática para publicar | Script de deploy lê o estado e recusa fora de `autorizado` |
+
+A regra 18 fecha o que as travas T1 a T5 deixavam ao texto: o agente não age fora do passo sem propor com contexto (o campo `proposta` registra a permissão no plano, não só no chat); correção começa no rastro do turno e termina na etapa onde o erro nasceu, com caso na suíte e a suíte inteira verde, porque um erro do redator costuma nascer no Carregar Contexto, e tratar o sintoma deixa a causa viva; e código limpo é verificado pelo `ruff` e pelo teste de remendo, que pegam o que a máquina consegue pegar, enquanto o `if` para um caso e o valor fixo para passar teste ficam para a revisão do Matheus, que a proposta torna visível.
 
 Com as travas, as instruções ficam enxutas: uma regra por etapa no `AGENTS.md`, com o arquivo que a prova, até 200 linhas somando o que carrega sempre. O que era histórico vai para `docs/historico.md`; o que era plano vai para `docs/plans/` e o passo atual para `docs/plano-ativo.json`; o que era decisão vai para `docs/decisoes/`; o que era regra de uma parte do código vai para `.claude/rules/`; o que era regra repetida vira hook ou teste.
 
@@ -864,10 +872,11 @@ CLAUDE.md                # @AGENTS.md e só o que é do Claude Code
 │   ├── plano-ativo.sh   # bloqueia edição fora dos arquivos do passo e dos sempre_editaveis
 │   ├── protegidos.sh    # AGENTS.md, CLAUDE.md, planos, .claude/, .env.keys, push --force, --no-verify
 │   └── prova.sh         # demonstra cada bloqueio (código 2)
+scripts/conferir_passo.py # T3: proposta, causa e remendo (regra 18)
 ├── rules/               # regras por caminho, com paths: (prompts, máquina, testes)
 ├── commands/            # atalhos do projeto
 └── skills/
-docs/plano-ativo.json    # T1: passo, arquivos, critério, estado, plano citado, sempre_editaveis
+docs/plano-ativo.json    # T1: passo, tipo, arquivos, critério, estado, proposta, causa, plano citado, sempre_editaveis
 docs/plans/              # planos aprovados, gate-0.md, handoff.md
 docs/decisoes/           # uma decisão do Matheus ou do cliente por arquivo
 docs/historico.md        # passos concluídos, com prova

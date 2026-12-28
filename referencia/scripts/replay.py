@@ -16,8 +16,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mp_agent import Apontamento, Trecho  # noqa: E402
-from mp_agent.medicao import TurnoRegistrado, replay  # noqa: E402
+from mp_agent import Apontamento, Trecho
+from mp_agent.medicao import TurnoRegistrado, replay
 
 
 def carregar_registros(arq: Path) -> list[TurnoRegistrado]:

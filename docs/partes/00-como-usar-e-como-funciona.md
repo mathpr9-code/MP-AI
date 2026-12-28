@@ -21,7 +21,7 @@ Regras de uso, válidas para qualquer projeto:
 3. Nenhuma peça ou modelo é fixo: a escolha sai da comparação no mesmo gold set, e toda decisão vira ADR.
 4. Uma etapa por vez, com o contrato da etapa lido antes e a suíte rodada depois.
 5. O que não estiver no material do cliente é pendência, não suposição.
-6. Todo erro vira caso da suíte de erros, corrigido na causa.
+6. Todo erro vira caso da suíte de erros, corrigido na causa: o rastro do turno diz em que etapa o erro nasceu, e é lá que o caso e a correção entram; sintoma não se trata. Nada fora do passo ativo sem proposta com contexto e sem o sim; código limpo, sem remendo (regra 18 do bloco do `AGENTS.md`).
 7. Toda revisão do framework termina com a releitura do documento inteiro, de ponta a ponta, antes de publicar: contagens e números (etapas, fases, entregáveis, casos SEC e TUR), nomes, quadros e fluxo, contratos, exemplos e o README do repositório. O que a mudança deixou incoerente em outra seção é corrigido na mesma revisão; mudança que vale só para uma seção não existe.
 8. As instruções do agente de código ficam em três camadas desde o primeiro arquivo do projeto: `AGENTS.md` com as regras de toda sessão e o mapa, importado pelo `CLAUDE.md`; regras de uma parte do código em `.claude/rules/` com `paths:`; plano, decisões, histórico e pendências em `docs/` (ver "Organização das instruções — passo 0.5").
 
