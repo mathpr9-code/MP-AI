@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # T1/T2 — edição só nos arquivos permitidos do passo ativo de docs/plano-ativo.json, ou nos sempre_editaveis
-# (decisões, histórico, pendências, handoff), que o agente registra a qualquer momento. Código 2 bloqueia.
+# (decisões, histórico, pendências, handoff), que o agente registra sem passo novo. Nada passa, nem os registros,
+# sem o autorizo do Matheus no passo ativo. Código 2 bloqueia.
 # Vale para Edit, Write, MultiEdit, NotebookEdit e também para Bash: um comando que escreve em arquivo
 # (redirecionamento, sed -i, tee, cp, mv, rm, touch, interpretador inline, heredoc) passa pela mesma lista.
 # O passo ativo só libera edição com o "autorizo" do Matheus registrado no campo autorizacao do passo.

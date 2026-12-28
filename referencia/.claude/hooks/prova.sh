@@ -35,6 +35,8 @@ sem_aut="$(mktemp)"; python3 -c "
 import json,sys; d=json.load(open('docs/plano-ativo.json')); a=next(p for p in d['passos'] if p['id']==d['passo_ativo']); a['autorizacao']={'texto':''}; json.dump(d,open(sys.argv[1],'w'))" "$sem_aut"
 rc=$(printf '%s' '{"tool_name":"Edit","tool_input":{"file_path":"scripts/conferir_instrucoes.py"}}' | PLANO_ATIVO="$sem_aut" bash .claude/hooks/plano-ativo.sh >/dev/null 2>&1; echo $?)
 if [ "$rc" -eq 2 ]; then echo "ok   [2] T1 bloqueia passo sem o autorizo do Matheus"; else echo "FALHA[$rc!=2] T1 bloqueia passo sem o autorizo do Matheus"; falhas=$((falhas+1)); fi
+rc=$(printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"docs/historico.md"}}' | PLANO_ATIVO="$sem_aut" bash .claude/hooks/plano-ativo.sh >/dev/null 2>&1; echo $?)
+if [ "$rc" -eq 2 ]; then echo "ok   [2] T1 bloqueia até os registros sem o autorizo"; else echo "FALHA[$rc!=2] T1 bloqueia até os registros sem o autorizo"; falhas=$((falhas+1)); fi
 rm -f "$sem_aut"
 if [ "$falhas" -ne 0 ]; then echo "prova de bloqueio: $falhas falha(s)" >&2; exit 1; fi
 echo "prova de bloqueio: todas as travas bloqueiam"

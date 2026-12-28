@@ -68,6 +68,6 @@
     "tipo": "construcao | correcao | medicao",
     "proposta": "obrigatória em todo passo: o_que, por_que, verificado, testado, impacto (regra 18; a T3 recusa commit sem ela)",
     "causa": "obrigatória em passo correcao: etapa (onde o erro nasceu), fronteira (F1 a F10), rastro (id do trace no Langfuse ou do registro do turno); a T3 exige caso em tests/error_suite/cases/",
-    "autorizacao": "obrigatória: o Matheus escreve a palavra autorizo (texto), com por e em; sem ela a T1 bloqueia toda edição e todo comando que escreve, mesmo no arquivo permitido. O agente não preenche este campo: o plano é protegido pela T2, inclusive por Bash"
+    "autorizacao": "obrigatória: o Matheus escreve a palavra autorizo (texto), com por e em; sem ela a T1 bloqueia toda edição e todo comando que escreve, inclusive nos sempre_editaveis. O agente não preenche este campo: o plano é protegido pela T2, inclusive por Bash"
   }
 }

@@ -34,6 +34,10 @@ projeto que copia `referencia/`.
    `core.hooksPath`, `push --force` e `.env.keys` são recusados em qualquer forma; `.git/hooks` e
    `scripts/pre-commit` entram nos protegidos.
 
+5. **Os registros também dependem do `autorizo`** (complemento de 28/12, 18h30). Decisões, histórico, pendências e
+   handoff continuam fora da lista de arquivos do passo (o agente registra sem pedir passo novo), mas não fora da
+   permissão: sem o `autorizo` no passo ativo, nem os registros passam. Tudo depende da permissão do Matheus.
+
 ## Por quê
 
 A trava existe para o modelo fazer o que foi planejado, não o que ele quer. O que estava só em texto ("proponha e

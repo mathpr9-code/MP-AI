@@ -21,7 +21,9 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
 - Antes de perguntar, consulte `docs/decisoes/` e o plano: o que já foi decidido não se pergunta de novo.
 - Terminou o passo: mostre a evidência pedida e pare. Quem muda o estado (implementado → validado → autorizado) é o
   Matheus. Testes verdes não autorizam publicar.
-- Ao fim da sessão: `docs/plans/handoff.md`, `docs/historico.md` e `docs/pendencias.md` atualizados.
+- Decisões, histórico, pendências e handoff você registra sem pedir passo novo, mas só com o `autorizo` no passo ativo;
+  sem ele, nada é editado, nem os registros. Ao fim da sessão: `docs/plans/handoff.md`, `docs/historico.md` e
+  `docs/pendencias.md` atualizados.
 
 ## Regras do framework — uma por etapa
 
