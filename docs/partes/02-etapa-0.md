@@ -95,15 +95,16 @@ Contratos-base do framework. O projeto copia e completa com o que é do cliente:
 
 | Etapa | Objetivo | Depende de | Não fazer | Pronta quando |
 | --- | --- | --- | --- | --- |
-| Entrada e Carregar Contexto | Entregar ao extrator a mensagem completa e o envelope de contexto | Dados e estados definidos | Chamar LLM; decidir qualquer coisa | Testes do montador de envelope e casos SEC de duplicata e concorrência passam |
-| Interpretar | Transformar a fala em saída estruturada com evidência | Envelope, schema por estado, glossário | Aplicar regra de negócio; gravar estado; escolher conduta | Suíte do extrator no alvo; padrões de reparo cobertos |
-| Decisão | Validar a extração, aplicar regras e escolher a conduta | Regras do agente, contrato de saída do extrator | Depender de texto livre do modelo | Gold set de decisão passa; toda regra tem teste |
-| Investigar | Trazer o fato da fonte autorizada | Mapa de dados, acessos | Responder ao cliente; inventar fato sem fonte | Suíte de recuperação no alvo; contrato de evidência cumprido |
-| Resolver | Executar a ação e redigir a resposta | Decisão, ferramentas, guia de voz | Decidir se a ação é permitida; afirmar ação não confirmada | Testes de ação e verificador do redator passam |
-| Esclarecer | Fazer a pergunta mínima para fechar a lacuna | Estado de pendência, política de perguntas | Perguntar o que já foi dito; duas perguntas na mesma mensagem | Casos de lacuna passam |
-| Transferir e fechar | Entregar ao humano com pacote completo, ou encerrar | Gatilhos TR, calendário operacional, integração DeskRio | Prometer prazo que o calendário não confirma | Casos de handoff e de entrega passam |
+| Entrada e Carregar Contexto | Entregar a mensagem completa, a última fala enviada, a expectativa aberta, a agenda de assuntos e a lista fechada de alvos | Pacote do cliente e estado por assunto definidos | Chamar LLM; decidir qualquer coisa | Teste do montador de envelope (F3) e casos SEC de duplicata e concorrência passam |
+| Interpretar: traduzir | Transformar a fala em trechos literais com ato e menções, sem ver o estado | Última fala, expectativa, glossário, schema da tradução | Dizer assunto, escopo ou próximo passo; ver a agenda | Acerto de trecho e de ato no gold set; cobertura (F4) no alvo |
+| Interpretar: ligar | Ligar cada trecho à expectativa, a um assunto aberto, a um tipo ou a nenhum, por âncora; o modelo só aponta o que sobrou | Trechos conferidos, estado, pacote do cliente, dicionário de formas | Mover estado por marca não conferida | Toda ligação tem âncora ou marca (F4b); taxa de marcas não conferidas medida |
+| Investigar | Abrir e atualizar a árvore por assunto; trazer o fato da fonte autorizada, filtrado pelo atributo pedido | Pacote do cliente (tipos, atributos, fontes), acessos | Responder ao cliente; inventar fato sem fonte; responder por aproximação quando há lacuna de cobertura | Suíte de recuperação no alvo; situação da ponta certa; lacuna de cobertura detectada |
+| Decisão | Aplicar o efeito da expectativa e as guardas; escolher o movimento do assunto ativo | Guardas G0 a G8, catálogo de perguntas, saída do Investigar | Depender de texto livre do modelo; fechar, transferir ou executar sem guarda satisfeita | Núcleo testado sem modelo: casos CONV e TUR passam; replay do registro dá o mesmo estado |
+| Resolver | Executar a ação e redigir a resposta do assunto ativo | Orientação, ferramentas, guia de voz | Decidir se a ação é permitida; afirmar ação não confirmada; citar fato de outro assunto | Testes de ação e verificador do redator (F8) passam |
+| Esclarecer | Fazer a pergunta mínima, do catálogo, e gravá-la como expectativa antes de enviar | Pontas abertas, catálogo de perguntas, política de perguntas | Perguntar o que já foi dito; duas perguntas na mesma mensagem; pergunta de duplo sentido | Casos de lacuna passam; toda expectativa aponta para a fala enviada |
+| Transferir e fechar | Entregar ao humano com a agenda inteira no pacote, só depois dos assuntos da IA e com aceite, ou encerrar | Guardas de transferência, calendário operacional, integração DeskRio | Prometer prazo que o calendário não confirma; transferir no meio; transferir por marca não conferida | Casos de handoff e de entrega passam |
 | Construção conversacional | Definir como o agente fala em cada movimento | Entendimento do cliente | Guardar regra de negócio na persona ou no guia de voz | Diálogos de amostra aprovados pelo cliente; rubrica de naturalidade no alvo |
-| Controle e evals | Estado por evento, registro do turno, tracing, portão | Todas as anteriores | Publicar sem a suíte de erros | Portão de promoção verde |
+| Controle e evals | Estado por assunto, registro do turno só de acréscimo, tabela de alertas e agente diário, tracing, portão | Todas as anteriores | Publicar sem a suíte de erros | Portão de promoção verde |
 
 ## Passo a passo literal da Etapa 0
 
@@ -127,11 +128,11 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
 | 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); montar as instruções em três camadas, antes de qualquer outro arquivo do projeto (ver "Organização das instruções — passo 0.5"): `AGENTS.md` com o bloco "Regras do framework — uma por etapa" e o mapa, `CLAUDE.md` com `@AGENTS.md` na primeira linha, `.claude/rules/` com `paths:`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md` e `docs/pendencias.md`, até 200 linhas somando o que carrega sempre; stack Python obrigatória: `requirements.txt` com versões fixas, `pytest`, `bandit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `AGENTS.md` com o bloco e o mapa, importado pelo `CLAUDE.md`, até 200 linhas somados; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
 | 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, `scripts/conferir_instrucoes.py`, relatório da prova de bloqueio |
-| 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais, marcando por turno movimento, momento do cliente e nota na rubrica (ver "Hospitalidade conversacional") | Matheus mais agente | `docs/sources/`; lista de intenções e atos; sinais de momento do público; primeiros casos do gold set |
+| 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais, marcando por turno movimento, momento do cliente e nota na rubrica (ver "Hospitalidade conversacional"); começar o pacote do cliente: tipos de assunto com termos, destino, ação, atributos e fonte, e as formas de resposta curta vistas por tipo de pergunta | Matheus mais agente | `docs/sources/`; lista de tipos de assunto e atos; sinais de momento do público; primeiros casos do gold set; pacote do cliente v0 |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
-| 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: posições, transições, schema por posição, regras sem LLM e tabela de respostas (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
-| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; sem conversas no padrão, o gold set elevado (conversas reescritas pelo piso de hospitalidade, marcadas como simuladas, aprovadas pelo cliente); os vinte casos SEC (SEC-001 a SEC-020) e os dez casos TUR (TUR-001 a TUR-010) escritos sobre as tabelas e as faixas do passo 0.7b; bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
-| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher"); calibração das faixas por campo e medição de estabilidade em cinco passagens (ver "Decisão por sinais") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py`, `scripts/calibrar_faixas.py`, `config/faixas.yaml` |
+| 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: situações e guardas por assunto, lista fechada da ligação, âncoras e dicionário de formas, catálogo de perguntas e pacote do cliente (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
+| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; sem conversas no padrão, o gold set elevado (conversas reescritas pelo piso de hospitalidade, marcadas como simuladas, aprovadas pelo cliente); os vinte casos SEC (SEC-001 a SEC-020) e os dez casos TUR (TUR-001 a TUR-010) escritos sobre as tabelas e as faixas do passo 0.7b; os slices do gerenciamento da conversa (dois a quatro pedidos na mesma mensagem, resposta curta por tipo de expectativa, dúvida no meio do assunto ativo, pedido amplo, lacuna de cobertura, marca não conferida); bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
+| 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator na tradução, modelo da ligação nos apontamentos, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o núcleo sem modelo passa nos casos antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher"); calibração das faixas por campo, taxa de marcas não conferidas e medição de estabilidade em cinco passagens (ver "Decisão por sinais") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py`, `scripts/calibrar_faixas.py`, `config/faixas.yaml` |
 | 0.10 Registro e plano | Um ADR por escolha material, cada um com a rodada que o sustenta; políticas; plano por fases, escrito só agora, com as peças já medidas e o escopo fechado | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.11 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
 
@@ -243,32 +244,43 @@ Alinhamento com o setup do Matt: o `/setup-matt-pocock-skills` pergunta o issue 
 
 O fluxo diz por onde a mensagem passa; a máquina de estados diz onde a conversa está. Ela é o coração do fluxo: sem ela, quem decide a posição é o extrator, e um erro de leitura leva a conversa para o lugar errado. É desenhada no mesmo passo do fluxo, depois da descoberta e antes de qualquer prompt, em cinco passos e nesta ordem. O funcionamento está em Máquina de estados da conversa; aqui fica como desenhar.
 
-1. **Posições.** A partir do processo de atendimento (descoberta C) e das conversas reais lidas no passo 0.4, liste as posições em que uma conversa pode estar: um enum fechado, com nomes do processo do cliente (`inicio`, `coletando_horario`, `aguardando_confirmacao`, `agendamento_confirmado`, `transferida`, `encerrada`). Cada posição diz o que é esperado do cliente nela. Vai para `docs/architecture/dados-estados.md`.
-2. **Transições.** Para cada posição, os eventos aceitos e para onde cada um leva. O que não está na tabela é recusado e a posição não muda. Inclua as transições válidas a partir de qualquer posição: pediu humano, estado expirou, humano assumiu. Mesmo arquivo, no formato da tabela de Máquina de estados da conversa.
-3. **Schema por posição.** Para cada posição, os atos e campos que o extrator pode devolver nela. Aguardando confirmação: confirmar, negar, corrigir, perguntar, pedir humano; nada de iniciar outro processo. É o bloco 7 do envelope de contexto. Vai para `docs/architecture/extrator.md`.
-4. **Regras sem LLM.** Para cada pergunta fechada que o agente faz: o tipo (sim/não, opções ou campo); as formas de resposta aceitas, tiradas das conversas reais ("pode ser", "fechado", "a segunda"); botão ou lista do WhatsApp quando o canal permite; e o parser de cada campo (CPF, data, hora, telefone, valor) com a sua validação. Vai para `docs/architecture/extrator.md`, seção caminho determinístico.
-5. **Tabela de respostas.** Para cada intenção da lista do passo 0.4: a resposta autorizada, com os fatos e a fonte com autoridade (descoberta D); ou sem entrada, com o destino da transferência; ou fora do escopo. Vai para `docs/conversation/respostas.yaml`, aprovada pelo cliente. O que não está nela, o agente não sabe.
+1. **Pacote do cliente: tipos de assunto.** A partir do processo de atendimento (descoberta C), do mapa de dados (descoberta D) e das conversas reais lidas no passo 0.6, liste cada coisa que o cliente pede como um tipo de assunto: os termos pelos quais ele aparece nas conversas, o destino (`ia` ou `equipe`), a ação (`responder`, `transferir`, `coletar` com os campos, `executar` com os campos), os atributos que a fonte sabe responder, se o pedido costuma vir amplo (e as opções de esclarecimento por ocasião) e a fonte com autoridade. Vai para `docs/conversation/respostas.yaml`, aprovado pelo cliente. O que não está nele é lacuna de cobertura: o agente não responde por aproximação.
+2. **Situações e guardas.** As situações do assunto, da ponta e da expectativa são as do framework (ver Máquina de estados da conversa); o que o projeto desenha é a guarda de cada transição que depende do cliente: o que fecha um assunto, quando a transferência pode ser anunciada, que ações exigem confirmação, o limite de esclarecimentos. Vai para `docs/architecture/dados-estados.md`, no formato da tabela de guardas.
+3. **Lista fechada da ligação e schema da tradução.** O schema do extrator é um só, em toda posição: os atos e os tipos de menção. A lista fechada que a ligação pode apontar é montada pelo código a cada turno (expectativa aberta, assuntos abertos, tipos de assunto); o que o projeto define é o rótulo de cada tipo e as chaves (unidade, filial, produto) que separam dois assuntos do mesmo tipo. Vai para `docs/architecture/extrator.md`.
+4. **Âncoras e dicionário de formas.** Para cada tipo de pergunta do catálogo: as formas de resposta curta já vistas nas conversas reais, por resposta ("só isso", "blz" e "obrigado" para `nada_mais`; "faltou" para `faltou_algo`); botão ou lista do WhatsApp quando o canal permite; e o parser de cada campo (CPF, data, hora, telefone, valor) com a sua validação. Forma nova entra pela fila de revisão. Vai para `docs/architecture/extrator.md`, seção âncoras.
+5. **Catálogo de perguntas.** Toda pergunta que o agente pode enviar, com o tipo, as respostas que admite e o efeito de cada uma (`check_de_fechamento`, `escolha`, `coleta` por campo, `confirmacao_acao`, `confirmacao_transferencia` e as do cliente). Pergunta em que respostas opostas levam à mesma saída não entra. Vai para `docs/conversation/respostas.yaml`, junto do pacote.
 
 ```yaml
-# docs/conversation/respostas.yaml
-preco_limpeza:
-  conduta: responder
-  fatos:
-    - id: f12
-      texto: "A limpeza custa R$ 180."
-      fonte: tabela de preços
-implante:
-  conduta: responder
-  fatos:
-    - id: f20
-      texto: "A clínica não faz implante."
-      fonte: lista de serviços
-convenio:
-  conduta: nao_sei
-  transferir_para: recepção
+# docs/conversation/respostas.yaml — o pacote do cliente
+tipos_de_assunto:
+  preco_limpeza:
+    termos: ["limpeza", "profilaxia"]
+    destino: ia
+    acao: responder
+    atributos: [preco, duracao]
+    fonte: tabela de preços
+  agendar:
+    termos: ["agendar", "marcar"]
+    destino: ia
+    acao: executar
+    campos: [servico, data, periodo]     # cada campo tem parser
+    fonte: agenda
+  convenio:
+    termos: ["convênio", "convenio", "plano"]
+    destino: equipe
+    acao: transferir
+chaves:
+  unidade: {centro: ["centro"], norte: ["zona norte", "norte"]}
+perguntas:
+  check_de_fechamento: {nada_mais: fechar_assunto, faltou_algo: perguntar_o_que_faltou}
+  confirmacao_acao: {aceitou: executar, recusou: perguntar_o_que_mudar}
+  confirmacao_transferencia: {aceitou: transferir, recusou: manter}
+formas_conferidas:
+  check_de_fechamento: {nada_mais: ["só isso", "ok", "obrigado"], faltou_algo: ["faltou"]}
+  confirmacao_acao: {aceitou: ["sim", "pode", "confirma"], recusou: ["não"]}
 ```
 
-Como se valida: no teste de mesa, cada turno registra a posição antes, o evento proposto, se a tabela de transições o aceitou e a posição depois. Um turno que não cabe na tabela de transições, ou uma pergunta sem linha na tabela de respostas, volta o desenho para correção. Os casos TUR-001 a TUR-010 são escritos sobre essas tabelas e sobre as faixas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
+Como se valida: no teste de mesa, cada turno registra a agenda antes, os trechos, a ligação de cada um (âncora ou marca), o efeito da expectativa, a guarda que disparou e a agenda depois. Um trecho que fica sem alvo quando devia ter, uma pergunta fora do catálogo ou um assunto sem tipo no pacote voltam o desenho para correção. Os casos TUR-001 a TUR-010 e os slices do gerenciamento da conversa são escritos sobre o pacote e sobre as faixas no passo 0.8. No quadro do fluxo, o post-it da máquina de estados aponta para os três arquivos.
 
 ### Organização das instruções — passo 0.5
 
@@ -662,7 +674,7 @@ Uma linha por fonte. Sem este mapa não dá para escolher a peça de Investigar 
 | Tamanho e formato | Quantas páginas ou registros; texto, tabela, estruturado? |
 | Status | Observada, informada e aprovada, hipótese ou pendente |
 
-Das conversas reais saem três coisas: a lista de intenções e atos que de fato aparecem, os termos do `CONTEXT.md` e os primeiros casos do gold set.
+Das conversas reais saem quatro coisas: a lista de tipos de assunto e atos que de fato aparecem (com os termos de cada tipo), as formas de resposta curta por tipo de pergunta, os termos do `CONTEXT.md` e os primeiros casos do gold set. Do mapa de dados saem, por tipo de assunto, a fonte e os atributos que ela sabe responder: é isso que o Investigar consulta por ponta.
 
 ## Classe de risco do agente
 
@@ -929,7 +941,9 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] Suíte de segurança com os casos obrigatórios escritos
 - [ ] Travas T1 a T5 instaladas, cada uma com prova de bloqueio demonstrada; `AGENTS.md`, `CLAUDE.md` e regras sem `paths:` com até 200 linhas somados
 - [ ] Faixas calibradas por campo em `config/faixas.yaml`, com relatório; estabilidade medida em cinco passagens, mesmo desfecho em pelo menos 99%
-- [ ] Fronteiras de verificação F1 a F10 com um caso na suíte de erros cada; o extrator sem campo de posição, resposta ou transferência; nenhum modelo como portão de outro
-- [ ] Máquina de estados desenhada no passo 0.7b: posições e transições em `dados-estados.md`, schema por posição e regras sem LLM em `extrator.md`, tabela de respostas em `respostas.yaml` aprovada pelo cliente; casos TUR-001 a TUR-010 escritos sobre essas tabelas e sobre as faixas
+- [ ] Fronteiras de verificação F1 a F10, com a F4b, com um caso na suíte de erros cada; o extrator sem campo de assunto, posição, resposta ou transferência; o apontamento do modelo só com trecho, alvo e resposta; nenhum modelo como portão de outro
+- [ ] Máquina de estados desenhada no passo 0.7b: guardas por assunto em `dados-estados.md`, lista fechada, âncoras e dicionário de formas em `extrator.md`, pacote do cliente (tipos de assunto e catálogo de perguntas) em `respostas.yaml` aprovado pelo cliente; casos TUR-001 a TUR-010 e os slices do gerenciamento da conversa escritos sobre o pacote e sobre as faixas
+- [ ] Núcleo do gerenciamento da conversa testado sem modelo: um assunto, vários assuntos, dúvida no meio, pedido amplo, fora do escopo com transferência no fim, lacuna de cobertura, resposta curta por tipo de expectativa, marca não conferida, versão antiga, replay do registro
+- [ ] Tabela de alertas criada (lacuna de cobertura, resíduo de tradução, fonte indisponível, marca não conferida repetida) e o agente diário com a fila de revisão humana definidos
 - [ ] `AGENTS.md` com a regra de commits: `git log` mostra o Matheus como autor de todo commit e como o único nome na linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/matriz-seguranca/blob/main/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data

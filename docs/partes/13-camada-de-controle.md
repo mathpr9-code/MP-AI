@@ -21,7 +21,8 @@ LangGraph é orquestração; GraphRAG é recuperação; LangChain é biblioteca 
 | Definição dos campos e exemplos contrastivos | Sim | Não | Não |
 | Glossário do domínio | Sim | Só termos de fala | Sim |
 | Turnos relevantes da conversa | Sim | Últimos, para tom e continuidade | Só a pergunta resolvida |
-| Estado pendente | Leitura | Não | Não |
+| Expectativa aberta e última fala enviada | Leitura (só para traduzir) | Não | Não |
+| Agenda de assuntos e lista fechada de alvos | Não (vai à ligação e ao Investigar, em código) | Só o assunto ativo e os anúncios, pela orientação | Só o assunto ativo |
 | Regras de negócio e política | Não | Não; chegam como ato | Não |
 | Evidências recuperadas | Não | Só os fatos permitidos | Sim |
 | Persona e tom | Não | Sim | Não |
@@ -36,11 +37,11 @@ Quatro coisas diferentes, que não devem ser tratadas como "memória":
 | Tipo | O que guarda | Regra |
 | --- | --- | --- |
 | Histórico bruto | O que foi dito, em ordem | Fonte de auditoria; nunca reescrito |
-| Estado conversacional | Tópico, pendências, campos confirmados | Muda só por evento validado |
+| Estado conversacional | Por assunto: situação, pontas, fatos ditos, campos coletados; na conversa: assunto ativo, última fala enviada, expectativa aberta, versão | Muda só por efeito de expectativa com ligação conferida ou por guarda satisfeita |
 | Estado de execução | Ações, transferências, entregas | Controlado pelo sistema |
 | Memória de longo prazo | Preferências e fatos entre sessões | Política de retenção e correção |
 
-O estado muda por eventos explícitos (mensagem recebida, correção recebida, pendência criada, pendência resolvida, ação iniciada, ação concluída, transferência solicitada, entrega confirmada, conversa encerrada). Um redutor determinístico transforma estado anterior mais evento em estado novo. Cada evento leva id, turno de origem, tipo, autor, versão esperada do estado e chave de idempotência, para que duplicata e evento atrasado não corrompam o estado. O extrator gera candidatos a evento; nunca grava direto.
+O estado muda por eventos explícitos (mensagem recebida, assunto aberto, ponta respondida, expectativa cumprida ou substituída, assunto resolvido, campo preenchido ou corrigido, ação confirmada e executada, transferência anunciada e aceita, lacuna de cobertura aberta, conversa encerrada). O turno é uma função: estado anterior mais mensagem (com a tradução e os apontamentos gravados) dá estado novo e saídas; é o fator 12 dos 12-Factor Agents e o registro só de acréscimo do event sourcing. Cada evento leva id, turno de origem, tipo, autor, versão esperada do estado e chave de idempotência, para que duplicata e evento atrasado não corrompam o estado; versão diferente da lida no início do turno não grava (F5). O extrator traduz e o modelo da ligação aponta; nenhum dos dois grava direto. Três tabelas: mensagens (a transcrição, com autor e origem), turnos (o registro, uma linha por turno) e o estado por conversa e por assunto; os mesmos `conversa_id` e `turno_id` em todas, no trace do Langfuse e na tabela de alertas.
 
 Expiração: o estado conversacional tem prazo, definido em `docs/conversation/canal.yaml`. Quando o cliente volta depois do prazo, o evento "conversa expirada" é aplicado antes da mensagem nova; a pendência antiga é oferecida, não assumida, e dado confirmado antigo é reconfirmado antes de qualquer ação. A tabela está em "Canal e regras externas", na Etapa 0.
 
@@ -177,6 +178,11 @@ Pontos de partida. Calibrar com duas semanas de dados reais de cada cliente.
 | Custo diário por cliente | Acima de 150% da média dos últimos 7 dias | Avisar; checar laço ou volume anormal |
 | Taxa de transferência | Acima de 2 vezes a média semanal | Avisar; checar regressão de versão |
 | Score do verificador | Queda de 10 pontos percentuais na semana | Revisar amostra; abrir casos na suíte |
+| Lacuna de cobertura repetida | O mesmo assunto sem tipo ou sem dado três vezes em 7 dias | Fila de revisão: entrada nova no pacote ou destino para a equipe |
+| Marca não conferida | Acima de 20% dos turnos em 1 dia | Revisar dicionário de formas e termos do pacote; abrir casos na suíte |
+| Resíduo de tradução | Texto com conteúdo fora dos trechos acima de 5% dos turnos em 1 dia | Revisar o extrator; possível troca de comportamento do modelo |
+
+A tabela de alertas é uma tabela no banco, com tipo (lacuna de cobertura, resíduo, fonte indisponível, marca não conferida, forma nova confirmada pelo cliente), trecho literal, `conversa_id`, `turno_id` e situação (aberta, em revisão, virou entrada, descartada). Um agente diário lê as abertas, agrupa as repetidas e propõe o destino de cada grupo; não altera o pacote do cliente nem a suíte. Uma pessoa aprova a entrada nova no pacote (tipo de assunto, forma conferida, termo) e o caso novo na suíte de erros. É o ciclo de calibração: registro do turno → tabela de alertas → agente diário → revisão humana → pacote e suíte.
 
 ### Feedback do usuário
 

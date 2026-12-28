@@ -9,6 +9,8 @@
 - [ ] Subir o primeiro agente em serviço próprio na App Platform e medir custo e latência antes de comparar com Azure Container Apps. (Regra de hospedagem registrada em "Deploy" em 23/11/2026.)
 - [ ] Modelo de cláusula para o contrato com o cliente sobre dado hospedado em Nova York (a DigitalOcean não tem região na América do Sul).
 - [ ] Classificar os últimos 50 erros de produção pela tabela "Diagnóstico por camada", para medir quanto é do extrator e quanto é de entrada e de contexto.
+- [ ] Gerenciamento da conversa por assuntos (revisão de 28/12/2026): medir a tradução e a ligação por modelo no gold set, com a mesma conversa repetida; fazer o replay de conversas reais pelo núcleo sem modelo, fora do ar; só depois levar o desenho ao Fluxo padrão do n8n, ao material de regenerar e aos agentes em produção, um a um (plano em `docs/plans/2026-12-28-gerenciamento-da-conversa.md`).
+- [ ] Definir o responsável e o canal da fila de revisão da tabela de alertas em cada cliente.
 - [ ] Montar o mapa de cobertura do conhecimento no cliente piloto.
 - [ ] Nos clientes com histórico longo, garimpar as conversas: mapa de intenções, gold set real, banco de falas e índice de exemplos recuperados por situação.
 - [ ] Rodar a construção conversacional completa em um cliente piloto e ajustar as dez etapas com o que aparecer.

@@ -236,8 +236,11 @@ O resultado fica em `docs/quality/` com a versão do agente, para que cada publi
 | Código | Falha | Etapa a olhar primeiro |
 | --- | --- | --- |
 | CONTEXT\_LOSS / CONTEXT\_TRUNC | Perdeu referência anterior; contexto necessário não chegou | Montagem de contexto |
-| REF\_LINK\_WRONG | Referência ligada ao turno errado | Extrator |
-| EXTRACT\_OMISSION | Omitiu intenção, condição ou ato | Extrator |
+| REF\_LINK\_WRONG | Trecho ligado à expectativa, ao assunto ou ao tipo errado | Ligação (âncoras, dicionário de formas, lista fechada) |
+| EXTRACT\_OMISSION | Omitiu trecho, condição ou ato; texto com conteúdo fora dos trechos | Extrator (cobertura, F4) |
+| SUBJECT\_LOST | Mensagem com dois ou mais pedidos em que um não virou assunto | Extrator (trechos) e ligação |
+| UNVERIFIED\_MOVE | Assunto fechado, transferência ou ação por marca não conferida | Guardas (F5) |
+| COVERAGE\_GAP\_MISSED | Assunto sem tipo ou sem dado respondido por aproximação, sem alerta | Investigar (lacuna de cobertura) |
 | EVIDENCE\_FAB | Evidência não existe na origem citada | Extrator e validação |
 | FALSE\_RESOLUTION | Resolveu quando deveria abster-se | Decisão |
 | STATE\_MIX / STATE\_STALE | Misturou pendências; aplicou evento antigo | Estado |
@@ -246,8 +249,8 @@ O resultado fica em `docs/quality/` com a versão do agente, para que cada publi
 | TOOL\_ARGS\_WRONG / TOOL\_DUPLICATE | Argumentos inválidos; efeito duplicado | Execução |
 | GENERIC\_ASK / OVERLOAD / WRONG\_CLOSE | Pergunta sem função; resposta maior que a necessidade; encerramento que reabre | Redação e decisão |
 | OFF\_TOPIC / REPEAT | Resposta sem relação com a pergunta; repetiu a mesma resposta | Tabela de respostas e verificador |
-| STATE\_JUMP | Posição mudou sem evento aceito pela tabela de transições | Máquina de estados |
-| GUESS | Respondeu por aproximação quando a tabela não tinha resposta | Tabela de respostas e decisão |
+| STATE\_JUMP | Estado mudou sem efeito de expectativa conferida nem guarda satisfeita | Máquina de estados |
+| GUESS | Respondeu por aproximação quando o pacote não tinha dado | Pacote do cliente e decisão |
 | STALE\_REPLY / AFTER\_HANDOFF | Respondeu a mensagem antiga; escreveu depois que um humano assumiu | Saída (turno obsoleto, um escritor só) |
 
 A lista cresce a partir dos dados de cada cliente; não é fechada.
