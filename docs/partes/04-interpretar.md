@@ -11,6 +11,8 @@ O extrator deve ter o máximo de inteligência para ler e zero autoridade para d
 
 O extrator é um tradutor: recebe linguagem livre e devolve um vocabulário fechado que o código entende. Ele não precisa saber o que será feito com a tradução.
 
+O Interpretar tem dois passos. **Traduzir** é o extrator: a mensagem vira uma lista de trechos literais, cada um com o tipo de fala e as menções como escritas, sem ver o estado. **Ligar** é código: cada trecho é ligado à expectativa aberta, a um assunto aberto, a um tipo de assunto do pacote ou a nenhum, por âncora literal; o modelo só aponta, numa lista fechada, o que sobrou sem âncora, e esse apontamento fica como marca não conferida (ver "Ligar — do trecho ao assunto", abaixo). Separar os dois passos mantém o extrator sem atribuição e permite medir cada um sozinho.
+
 ## Teste de fronteira
 
 Para cada campo, pergunte: duas pessoas, lendo só a conversa e o glossário, sem conhecer as regras do negócio, chegariam ao mesmo valor?
@@ -74,37 +76,76 @@ Hipótese a medir em cada projeto: um extrator que conhece a regra tende a enxer
 
 ```json
 {
-  "evidencias": [{"id": "ev1", "turno": "t18", "trecho": "na verdade somos 5"}],
-  "atos": ["correcao"],
-  "intencao": "alterar_reserva",
-  "campos": [{"nome": "qtd_pessoas", "valor": 5, "origem": "explicito", "evidencia": "ev1"}],
-  "correcoes": [{"campo": "qtd_pessoas", "de": 4, "para": 5, "evidencia": "ev1"}],
-  "ambiguidades": [],
-  "momento": {"valor": "neutro", "evidencia": null},
-  "fora_da_lista": false
+  "trechos": [
+    {"id": "i1", "texto": "na verdade somos 5", "ato": "correcao",
+     "mencoes": [{"tipo": "quantidade", "texto": "5"}]}
+  ],
+  "momento": {"valor": "neutro", "evidencia": null}
+}
+```
+
+Mensagem com dois pedidos e uma informação ("Queria saber sobre a ceia de natal no Morumbi e meu filho gostaria de informações sobre gramado por que ele vai para lá em lua de mel"):
+
+```json
+{
+  "trechos": [
+    {"id": "i1", "texto": "Queria saber sobre a ceia de natal no Morumbi", "ato": "pedido",
+     "mencoes": [{"tipo": "servico", "texto": "ceia de natal"}, {"tipo": "unidade", "texto": "Morumbi"}]},
+    {"id": "i2", "texto": "meu filho gostaria de informações sobre gramado", "ato": "pedido",
+     "mencoes": [{"tipo": "pessoa", "texto": "meu filho"}, {"tipo": "unidade", "texto": "gramado"}]},
+    {"id": "i3", "texto": "ele vai para lá em lua de mel", "ato": "informacao",
+     "mencoes": [{"tipo": "ocasiao", "texto": "lua de mel"}]}
+  ],
+  "momento": {"valor": "celebracao", "evidencia": "lua de mel"}
 }
 ```
 
 `momento` é a leitura do momento do cliente (ver "Hospitalidade conversacional — o piso de toda conversa"): enum fechado (`neutro`, `pressa`, `duvida`, `irritacao`, `celebracao`, `satisfacao`, `delicado`), com evidência literal da mensagem atual; sem evidência, `neutro`. Não muda posição nem transfere: o código usa para escolher o ajuste de tom.
 
-`intencao` e `atos` são enums fechados com saída explícita para "nenhuma das anteriores". O schema de cada turno é montado a partir da posição da conversa, e a saída é uma proposta: o código só aceita o evento se ele for uma transição permitida (ver "Máquina de estados da conversa"). O extrator não ganha campo de posição, de resposta nem de transferência. No N3 o contrato cresce para a representação completa: atos, intenções, menções, referências, relações, restrições, polaridade e modalidade, correções, evidências, ambiguidades, desconhecidos e suficiência do contexto.
+`ato` e o `tipo` de cada menção são enums fechados com saída explícita para `outro`. O schema é o mesmo em toda posição, porque o extrator não vê o estado. Não existe campo de intenção, de assunto, de escopo, de posição, de resposta nem de transferência: a que assunto cada trecho pertence, e se é assunto novo, é a ligação (código) que diz; o valor canônico é do parser e do catálogo; a correção é um trecho com ato `correcao` cujo valor o parser lê. A saída é uma proposta: o código confere trecho, cobertura e enums (F4) e depois liga (F4b). No N3 o contrato cresce dentro do trecho: referências, relações, restrições, polaridade e modalidade, ambiguidades e desconhecidos, sempre por trecho e sempre sem assunto nem próximo passo.
 
 ## O que o código verifica antes e depois do extrator
 
-Antes da chamada (fronteira F3): o envelope é validado em código. Posição pertence ao enum; pergunta aberta coerente com a posição; schema da posição montado e fechado; blocos obrigatórios presentes; estado só com campos validados; tamanho dentro do teto. Envelope inválido é erro de infraestrutura: o modelo não é chamado, o registro do turno marca a causa, e sai transferência ou texto de escape.
+Antes da chamada (fronteira F3): o envelope é validado em código. Dono da conversa é o agente; assunto ativo existe; a expectativa aberta aponta para a última fala enviada e, se é de escolha, tem opções; lista fechada de alvos montada; schema fechado; tamanho dentro do teto. Envelope inválido é erro de infraestrutura: o modelo não é chamado, o registro do turno marca a causa, e sai transferência ou texto de escape.
 
-Depois da chamada (fronteira F4), nesta ordem:
+Depois da chamada, a tradução (fronteira F4), nesta ordem:
 
-1. Valida schema e enums da posição. Campo fora do schema reprova.
-2. Confere se cada `trecho` existe literalmente na mensagem atual. Trecho que não existe descarta o elemento inteiro; o modelo nunca cita o histórico como evidência.
-3. Confere contra o catálogo: cada id, código, opção e valor devolvido aponta para uma entrada que existe e que esta posição permite. Id fora do catálogo vira `fora_da_lista`.
-4. Confronta com evidência determinística (CPF, data, código por regex, botão do canal). Em divergência, a determinística vence.
-5. Aceita o evento só se a tabela de transições permitir (fronteira F5); senão recusa, e a posição não muda.
-6. Aplica o evento aceito ao estado, nunca por sobrescrita, e a Decisão escolhe a conduta.
+1. Valida schema e enums. Ato ou tipo de menção fora do enum reprova.
+2. Confere se cada trecho existe literalmente na mensagem atual (caixa, espaços e acentos normalizados; o literal continua exigido) e não se sobrepõe a outro. Trecho que não existe cai; o modelo nunca cita o histórico como evidência.
+3. Confere se cada menção está dentro do seu trecho; menção fora cai.
+4. Cobertura: o que sobra da mensagem fora dos trechos só pode ser conectivo e pontuação. Sobra com conteúdo é alerta de resíduo.
+5. Confronta com evidência determinística (CPF, data, hora, valor, telefone por parser; botão do canal). Em divergência, a determinística vence.
 
-Reprovou em 1: um reparo, com o erro; de novo, esclarecer. Reprovou em 2, 3 ou 5: sem reparo, porque não é erro de formato, é leitura que não cabe; a resposta certa é perguntar.
+Reprovou em 1: um reparo, com o erro; de novo, pergunta dirigida ao que não foi lido. Reprovou em 2 ou 3: sem reparo; o elemento cai. Reprovou em 4: um reparo pedindo o que faltou; persistindo, pergunta dirigida citando o trecho e alerta.
 
-Precedência de autoridade: evidência determinística explícita, depois estado, depois interpretação do modelo com evidência literal, depois abstenção. Não use a confiança declarada pelo modelo como portão; use `fora_da_lista`, falha de validação e divergência com o parser como gatilhos de esclarecimento.
+Depois, a ligação (fronteira F4b): cada trecho vai para a expectativa aberta, um assunto aberto, um tipo de assunto ou nenhum (ver "Ligar — do trecho ao assunto"). O alvo tem de estar na lista fechada do turno e a resposta entre as admitidas pela expectativa; fora disso, a ligação vira nenhum. Só então o estado muda (fronteira F5): o efeito da expectativa é aplicado com ligação conferida, e Investigar abre ou atualiza os assuntos.
+
+Precedência de autoridade: evidência determinística explícita (parser, botão, opção oferecida, termo do pacote, forma conferida), depois estado, depois apontamento do modelo numa lista fechada (marca não conferida), depois abstenção. Não use a confiança declarada pelo modelo como portão; use trecho sem alvo, falha de verificação, resíduo de cobertura e divergência com o parser como gatilhos de esclarecimento.
+
+## Ligar — do trecho ao assunto
+
+A ligação é o segundo passo do Interpretar e é código. Recebe os trechos conferidos, o estado e o pacote do cliente, e devolve, para cada trecho, um alvo e uma prova. As regras rodam em ordem; a primeira que casa decide:
+
+| # | Regra | Âncora (prova) | Resultado |
+| --- | --- | --- | --- |
+| A1 | Termo de um tipo de assunto do pacote escrito no trecho | O termo | Assunto aberto do mesmo tipo e chaves (unidade, por exemplo), se houver; senão, tipo de assunto (abre assunto novo) |
+| A2 | A expectativa aberta é de escolha e o trecho traz a opção (texto, número ou ordinal); ou é de coleta e o parser lê o campo esperado | A opção ou o valor do parser | Resposta à expectativa |
+| A3 | O trecho é uma forma já conferida para aquele tipo de pergunta, no dicionário do pacote | A forma | Resposta à expectativa |
+| A4 | Ato `pede_humano` com termo do pacote | O termo | Pedido de humano; sem termo, fica não conferido |
+| A5 | Informação ou correção sem termo | "segue" o trecho anterior da mesma mensagem, ou o parser com o assunto da expectativa | Complemento do assunto (ocasião, destinatário, valor de campo) |
+| A6 | Sobrou | Nenhuma | O modelo aponta um id da lista fechada do turno (expectativa com a resposta, assunto aberto ou tipo), ou nenhum. **Marca não conferida** |
+
+Contrato do apontamento (saída do modelo, só para os trechos que sobraram):
+
+```json
+{"apontamentos": [{"trecho": "i3", "alvo": "A1"},
+                  {"trecho": "i4", "alvo": "E7", "resposta": "nada_mais"},
+                  {"trecho": "i5", "alvo": null}]}
+```
+
+O modelo recebe a mensagem, a última fala e a lista fechada com os rótulos; não recebe a agenda para decidir nada. O que ele devolve é conferido (F4b): alvo na lista, resposta admitida; fora disso, nenhum.
+
+O que a marca não conferida pode e não pode: pode abrir ponta e responder, com a resposta dizendo o que foi entendido, para que o cliente corrija; nunca fecha assunto, nunca transfere, nunca executa. Trecho com ato de pedido ou pergunta que ficou em nenhum é lacuna de cobertura (ver "3 Investigar"). Forma nova que o cliente confirmou no turno seguinte entra na fila de revisão; aprovada, vira forma conferida daquele tipo de pergunta. A taxa de marcas não conferidas por turno é métrica: alta, o dicionário de formas e os termos do pacote estão incompletos.
 
 ## Sintoma → alavanca
 
@@ -124,19 +165,21 @@ O extrator é um tradutor. Converte a língua humana no vocabulário que o códi
 
 O extrator faz:
 
-- Ler a mensagem atual, contra a última fala do agente e a pergunta aberta. Só isso é contexto de leitura; o que já foi dito vive no estado da máquina.
-- Nomear os atos comunicativos presentes: pergunta, solicitação, confirmação, negação, correção, resposta, agradecimento, encerramento.
-- Nomear a intenção dentro do enum fechado da posição, ou `fora_da_lista`. Nunca inferir intenção que o cliente não disse.
-- Extrair valores e menções como o cliente escreveu, sem inventar id canônico: o catálogo e o parser convertem.
-- Apontar referências ("a segunda", "esse pedido") e os candidatos a âncora entre as opções que o envelope trouxe.
+- Ler a mensagem atual, contra a última fala enviada e a expectativa aberta. Só isso é contexto de leitura; o que já foi dito vive no estado da máquina, que ele não vê.
+- Separar a mensagem em trechos literais que a cobrem: cada pedido, pergunta ou informação é um trecho; o que sobra é só conectivo.
+- Nomear o ato de cada trecho: pedido, pergunta, informação, confirmação, negação, correção, agradecimento, despedida, pedido de humano, outro.
+- Extrair menções como o cliente escreveu, dentro do trecho, sem inventar id canônico: o catálogo e o parser convertem.
+- Devolver referências como escritas ("a segunda", "esse pedido"); quem as resolve contra as opções da expectativa é a ligação.
 - Preservar negação, condição, tempo e restrição como ditos.
 - Marcar correção: qual valor anterior parece substituído, com o trecho.
 - Vincular cada elemento a um trecho literal da mensagem atual.
-- Abster-se: `fora_da_lista`, leitura ambígua ou campo não informado são saídas válidas e esperadas.
+- Abster-se: ato `outro` e menção não encontrada são saídas válidas e esperadas.
+- Quando chamado para apontar (A6 da ligação): escolher um id da lista fechada ou nenhum, e nada mais.
 
 O extrator não faz:
 
 - Escolher a próxima ação, o movimento ou o próximo bloco.
+- Dizer a que assunto um trecho pertence, se é assunto novo ou se é do escopo: isso é a ligação e o Investigar, em código. Ele separa trechos; não separa assuntos.
 - Dizer em que posição a conversa está ou para onde vai.
 - Alterar o estado.
 - Autorizar ferramenta, consulta ou transação.
@@ -156,10 +199,10 @@ O envelope de contexto é composto conforme a tarefa, sem despejar todo o histó
 | Parte do contexto | Conteúdo |
 | --- | --- |
 | Turno atual | Texto original, ID, sequência, canal e metadados confiáveis |
-| Contexto de leitura | A última fala do agente e a pergunta aberta. Mais histórico só por decisão medida no gold set, e nunca como fonte de trecho: o que já foi dito vive no estado |
+| Contexto de leitura | A última fala enviada e a expectativa aberta, só para ler a mensagem. Mais histórico só por decisão medida no gold set, e nunca como fonte de trecho: o que já foi dito vive no estado |
 | Contexto de domínio | Vocabulário, conceitos, entidades e distinções relevantes ao negócio |
-| Estado anterior | Snapshot de leitura: pendências, valores confirmados, tópicos e fatos de conversa |
-| Esquema da tarefa | Campos e conceitos que podem ser interpretados nesta chamada |
+| Estado anterior | Não entra na tradução. O estado restringe a ligação, pela lista fechada de alvos (ver "Máquina de estados da conversa") |
+| Esquema da tarefa | Atos e tipos de menção que podem ser devolvidos; o mesmo em toda posição |
 | Exemplos | Demonstrações aprovadas e relevantes para os fenômenos presentes |
 | Cobertura | Quais turnos, sessões e fontes estão disponíveis; truncamentos e lacunas |
 | Proveniência | Versões do perfil, esquema, política e fontes utilizadas |
@@ -186,8 +229,8 @@ Não substituir o histórico original por um resumo irreversível. A ordem e o c
 
 | Grupo | O que registra | Exemplo |
 | --- | --- | --- |
-| communicative\_acts | Atos realizados no turno | question, request, correction, denial |
-| expressed\_intents | Objetivos comunicados | consultar status, alterar cadastro |
+| communicative\_acts | Ato de cada trecho | question, request, correction, denial |
+| expressed\_intents | O objetivo como o cliente disse, por trecho; nunca o tipo de assunto do pacote (esse é da ligação) | "saber sobre a ceia", "informações de Gramado" |
 | mentions | Expressões citadas | "pedido", "sexta-feira", "plano premium" |
 | references | Expressões que apontam para turnos ou objetos anteriores | "a segunda", "esse valor" |
 | relations | Relações entre menções, eventos e turnos | cliente corrige quantidade anterior |
@@ -252,8 +295,10 @@ Uma média alta não pode esconder falha crítica em negação, correção, auto
 ### Slices mínimos de teste
 
 - Mensagem direta e explícita
-- Uma mensagem com várias intenções
-- Resposta curta a uma pergunta anterior
+- Dois a quatro pedidos na mesma mensagem, com cobertura dos trechos conferida
+- Resposta curta por tipo de expectativa (check de fechamento, escolha, coleta, confirmação de ação, confirmação de transferência): a mesma palavra com efeitos diferentes
+- Trecho sem âncora, ligado por apontamento do modelo (marca não conferida)
+- Dúvida no meio do assunto ativo, com outro assunto aberto esperando
 - Referência anafórica e seleção entre opções
 - Correção de informação já fornecida
 - Negação inicial e negação embutida

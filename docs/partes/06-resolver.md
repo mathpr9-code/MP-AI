@@ -32,34 +32,38 @@ A máquina decide e emite uma orientação; o redator compõe a resposta a parti
 
 **Orientação, não frase.** A máquina entrega conteúdo, não texto. Quando a máquina entrega a frase pronta, o agente fica engessado: repete a mesma fórmula, não adapta ao que o cliente disse e soa robô. É por isso que se usa um modelo generativo no redator: para construir a sentença, no tom da persona, a partir do conteúdo decidido. O que é fixo é o conteúdo; a forma é do redator.
 
-- **Campos da orientação.** `movimento` (o que a Decisão escolheu); `aconteceu` (o que a máquina fez neste turno: dado gravado, dado recusado e o motivo, ação executada); `precisa` (o que precisa acontecer agora: o próximo dado e por que ele é necessário, ou a confirmação pendente); `opcoes` (quando há escolha, com o id de cada uma); `resposta_base` (os fatos da entrada da tabela de respostas, com origem: é o conteúdo autorizado e um exemplo de como dizê-lo, nunca a frase a copiar); `pendencia` (a pergunta aberta que continua valendo). O `risco` e o `escape_template` ficam no código e não vão ao modelo.
+- **Campos da orientação.** `movimento` (o que a Decisão escolheu); `assunto` (o assunto ativo, o único que é respondido neste turno); `aconteceu` (o que a máquina fez neste turno: dado gravado, dado recusado e o motivo, ação executada); `precisa` (o que precisa acontecer agora: o próximo dado e por que ele é necessário, ou a confirmação pendente); `opcoes` (quando há escolha, com o id de cada uma); `resposta_base` (os fatos filtrados da ponta do assunto ativo, já descontados os fatos ditos, com origem: é o conteúdo autorizado e um exemplo de como dizê-lo, nunca a frase a copiar); `anunciar` (os assuntos abertos que ficam para depois, para o cliente saber que não foram esquecidos); `pergunta` (a pergunta do catálogo que abre a expectativa deste turno, com as respostas que admite; gravada antes do envio); `entendido` (quando a ligação foi por marca não conferida: o que foi entendido, para o cliente corrigir). O `risco` e o `escape_template` ficam no código e não vão ao modelo.
 - **O prompt do redator ensina a compor campo a campo.** O que fazer com o motivo (dizer por que o dado é necessário, sem se desculpar); como pedir um dado (uma pergunta só, com o formato esperado quando ajuda); como apresentar opções (lista curta, uma por linha, o nome e não o id); como responder quando só há `resposta_base` (dizer o conteúdo com as próprias palavras, mantendo número, valor e prazo exatos); como juntar `aconteceu` e `precisa` numa mensagem só; o que fazer quando `precisa` está vazio (não inventar próximo passo).
 - **Exemplos ensinam o caminho, não a frase.** Os exemplos do prompt são pares orientação → resposta, com conteúdos variados e respostas variadas, para o modelo aprender a transformação. Exemplo que mostra sempre a mesma abertura vira frase decorada: a métrica de cópia de frase (abaixo) é o alarme.
 - **Literal ou narrado.** Texto crítico (conduta clínica, segurança, jurídico) e texto aprovado pelo cliente como literal saem sem modelo. Só se narra onde a naturalidade agrega e o risco permite.
-- **Só os fatos da entrada.** O redator recebe só os fatos da entrada da tabela de respostas para a intenção do turno; o verificador reprova fato de outra entrada (ver "Máquina de estados da conversa").
+- **Só os fatos do assunto ativo.** O redator recebe só os fatos filtrados da ponta do assunto ativo; os outros assuntos entram como anúncio, sem conteúdo. O verificador reprova fato de outro assunto, fato fora do pedido e fato já dito (F8; ver "Máquina de estados da conversa").
 - **Dado não confiável.** Mensagem do cliente e conteúdo recuperado entram em bloco próprio, como dado, nunca como instrução.
 - **Verificador em duas camadas.** Primeiro o determinístico: ids batem, obrigatórios presentes, nenhum número, link ou dado pessoal fora da orientação, nada de bastidor ("tarefa", "o cliente", nome de campo), tamanho. Depois, se necessário, juiz em outro modelo com perguntas fechadas por afirmação.
 - **Duas réguas de forma, medidas a cada rodada.** *Tom*: régua automática por fala (gíria, emoji, secura como "CPF inválido", pedido sem cortesia, termo interno). *Cópia de frase*: quantas falas repetem uma frase dos exemplos ou do banco de falas. As duas entram no relatório de `rodar_casos.py` com alvo escrito antes (ver "Medir antes de escolher").
 
 ```json
 {
-  "movimento": "ask",
+  "movimento": "collect",
+  "assunto": "A1",
   "aconteceu": {"dado_recusado": "cnpj", "motivo": "faltou um dígito"},
   "precisa": {"dado": "cnpj", "por_que": "o financeiro consulta o cadastro pelo CNPJ", "formato": "14 dígitos"},
   "opcoes": [],
   "resposta_base": null,
-  "pendencia": {"id": "p3", "tipo": "dado", "sobre": "cnpj"}
+  "anunciar": [],
+  "pergunta": {"tipo": "coleta", "campo": "cnpj", "respostas": {"<valor>": "preencher"}}
 }
 ```
 
 ```json
 {
   "movimento": "answer",
+  "assunto": "A1",
   "aconteceu": {},
-  "precisa": {"dado": "produto", "por_que": "o orçamento depende do modelo"},
+  "precisa": {},
   "opcoes": [],
-  "resposta_base": [{"fato_id": "f12", "origem": "respostas.yaml:prazo_entrega", "texto": "entrega em até 5 dias úteis na capital"}],
-  "pendencia": {"id": "p4", "tipo": "dado", "sobre": "produto"}
+  "resposta_base": [{"fato_id": "f12", "origem": "pacote:prazo_entrega", "texto": "entrega em até 5 dias úteis na capital"}],
+  "anunciar": [{"assunto": "A2", "o_que": "informações de Gramado para o filho", "quando": "em seguida"}],
+  "pergunta": {"tipo": "check_de_fechamento", "respostas": {"nada_mais": "fechar_assunto", "faltou_algo": "perguntar_o_que_faltou"}}
 }
 ```
 

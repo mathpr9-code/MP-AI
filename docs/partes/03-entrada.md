@@ -47,11 +47,11 @@ Exemplo do erro: o agente pergunta "Posso ajudar com mais alguma coisa?", o clie
 
 A correção é estrutural, em cinco regras:
 
-1. **Toda fala do agente é gravada com o que ela abriu.** Quando o agente pergunta, o código grava a pergunta aberta: o tipo de resposta esperada, as opções e o que cada resposta causa. Quem grava é o código, que conhece o ato que mandou redigir, não o modelo.
-2. **O extrator sempre recebe a última fala do agente e a pendência aberta.** Ele devolve a qual turno a mensagem responde.
-3. **O código resolve a resposta contra a pendência.** Confirmação mais pendência X produz o efeito definido em X, e só esse.
-4. **Resposta curta sem pendência aberta nunca dispara ação.** Vira esclarecimento.
-5. **Gatilho semântico exige ato explícito com evidência literal.** Transferir por pedido do cliente precisa do ato `pede_humano` ancorado em um trecho como "quero falar com atendente". Polaridade solta não é gatilho.
+1. **Toda mensagem que sai para o cliente é gravada com o que ela abriu.** Do agente, de uma pessoa, proativa ou do sistema: quando a fala pergunta ou anuncia algo, o código grava a **expectativa**: o tipo de pergunta (do catálogo), o assunto, as respostas que admite e o que cada uma causa. Quem grava é o código, que conhece o movimento que mandou redigir, não o modelo. Nenhum envio fora desse caminho.
+2. **O extrator sempre recebe a última fala enviada e a expectativa aberta, só para ler.** Ele devolve trechos literais com o tipo de fala; não diz a que a mensagem responde. Quem liga cada trecho à expectativa é a **ligação**, em código (ver "2 Interpretar — Ligar").
+3. **O código resolve a resposta contra a expectativa, só com ligação conferida.** Forma já conferida para aquele tipo de pergunta, opção oferecida ou valor do parser produzem o efeito que a expectativa gravou, e só esse. A mesma palavra tem efeitos diferentes em perguntas diferentes.
+4. **Resposta curta sem expectativa aberta nunca dispara ação.** Fica gravada, sem efeito; não vira pergunta nem fecho.
+5. **Gatilho semântico exige ato explícito com evidência literal.** Transferir por pedido do cliente precisa do ato `pede_humano` ancorado em um termo do pacote, como "quero falar com atendente". Polaridade solta não é gatilho; marca não conferida nunca fecha, transfere nem executa.
 
 O que o código grava junto com a fala do agente:
 
@@ -59,34 +59,28 @@ O que o código grava junto com a fala do agente:
 {
   "turno": "t7",
   "autor": "agente",
-  "texto": "Posso ajudar com mais alguma coisa?",
-  "movimento": "close",
-  "pergunta_aberta": {
-    "id": "p7",
-    "tipo": "sim_nao",
-    "sobre": "continuar_atendimento",
-    "se_sim": "aguardar_novo_pedido",
-    "se_nao": "encerrar_conversa",
-    "expira_em_turnos": 1
+  "texto": "<fecho leve ligado ao que o cliente buscava>",
+  "movimento": "check",
+  "expectativa": {
+    "id": "E7",
+    "tipo": "check_de_fechamento",
+    "assunto": "A1",
+    "respostas": {"nada_mais": "fechar_assunto", "faltou_algo": "perguntar_o_que_faltou"},
+    "expira_em_turnos": 2
   }
 }
 ```
 
-O que o extrator devolve para a resposta "sim":
+O que o extrator devolve para a resposta "só isso, obrigado" (traduzir):
 
 ```json
-{
-  "evidencias": [{"id": "ev1", "turno": "t8", "trecho": "sim"}],
-  "atos": ["confirmacao"],
-  "responde_a": "p7",
-  "intencao": null,
-  "campos": [],
-  "ambiguidades": [],
-  "fora_da_lista": false
-}
+{"trechos": [{"id": "i1", "texto": "só isso", "ato": "confirmacao", "mencoes": []},
+             {"id": "i2", "texto": "obrigado", "ato": "agradecimento", "mencoes": []}]}
 ```
 
-O código lê `confirmacao` mais `p7`, aplica `se_sim` e abre a continuação, ligada ao que o cliente buscava. Nenhum caminho leva a Transferir.
+O que a ligação (código) grava: `i1 → E7, resposta nada_mais, âncora "forma: só isso"` e `i2 → nenhum`. O código aplica `fechar_assunto` em A1 e ativa o próximo assunto, se houver; sem assunto para a equipe, encerra. Nenhum caminho leva a Transferir. Se o cliente tivesse escrito uma forma ainda não conferida ("tamo junto"), a ligação ficaria como marca não conferida: o agente diz o que entendeu e a expectativa continua aberta.
+
+Daí a regra do catálogo: "Posso ajudar com mais alguma coisa?" admite "sim" nas duas leituras (quer mais, ou confirma que acabou) e por isso não entra no catálogo de perguntas. Toda pergunta do catálogo tem respostas opostas levando a saídas diferentes.
 
 | O agente disse | O cliente respondeu | Leitura solta, errada | Leitura como par, certa |
 | --- | --- | --- | --- |
@@ -110,16 +104,20 @@ envia pelo canal (outbox)
    ↓
 ENTRADA: recebe, deduplica, normaliza, buffer, trava
    ↓
-carrega: histórico (quem disse o quê, em ordem) + estado + pendências abertas + última fala do agente
+carrega: assuntos e situações + assunto ativo + expectativa aberta + última fala enviada + fatos já ditos
    ↓
-INTERPRETAR: lê a mensagem como resposta àquilo que estava aberto
+INTERPRETAR, traduzir: trechos literais, sem ver o estado
    ↓
-código: fecha a pendência respondida, mantém as outras, decide
+INTERPRETAR, ligar: cada trecho → expectativa, assunto aberto, tipo de assunto ou nenhum (código primeiro)
+   ↓
+INVESTIGAR: aplica o efeito da expectativa respondida; abre e atualiza a árvore por assunto
+   ↓
+DECISÃO: um assunto ativo; grava a expectativa nova antes de enviar
 ```
 
 O histórico que o extrator recebe traz sempre autor e ordem. Sem isso ele não distingue o que a IA disse do que o cliente disse.
 
-Casos que toda suíte de erros tem desde o primeiro dia: "sim" depois de pergunta de encerramento; "sim" depois de oferta de transferência; "não" depois de pedido de confirmação; "ok" sem pergunta aberta; "a segunda" depois de opções; mudança de assunto com pendência aberta; resposta a uma pergunta de dois turnos atrás.
+Casos que toda suíte de erros tem desde o primeiro dia: "sim" depois de pergunta de encerramento; "sim" depois de oferta de transferência; "não" depois de pedido de confirmação; "ok" sem pergunta aberta; "a segunda" depois de opções; mudança de assunto com expectativa aberta; resposta a uma pergunta de dois turnos atrás; dois ou mais pedidos na mesma mensagem; dúvida no meio do assunto ativo; "ok" depois do check de fechamento e "ok" depois do anúncio de transferência (efeitos diferentes); forma não conferida (marca não conferida não fecha).
 
 ## Carregar Contexto — contrato do componente
 
@@ -129,34 +127,39 @@ O envelope tem blocos fixos, nesta ordem:
 
 | # | Bloco | Conteúdo | De onde vem | Regra |
 | --- | --- | --- | --- | --- |
-| 1 | Posição na conversa, pendência aberta e última fala do agente | A posição atual, a pergunta aberta, o tipo de resposta esperada e as opções | Máquina de estados; evento gravado com a fala do agente | Sempre presente; quando não há pendência, o bloco diz "nenhuma" |
-| 2 | Estado confirmado | Campos já validados, tópico atual, ponto do processo e a última resposta dada (intenção e fatos) | Snapshot do estado | Só o que o código validou. Saída bruta anterior do extrator nunca entra |
+| 1 | Última fala enviada e expectativa aberta | O texto que saiu por último (de qualquer autor), a expectativa aberta com o tipo de pergunta e as respostas que admite | Registro gravado no envio | Sempre presente; quando não há expectativa, o bloco diz "nenhuma". Só isto vai ao extrator como contexto de leitura |
+| 2 | Agenda de assuntos e lista fechada de alvos | O assunto ativo, os assuntos abertos com situação e pontas abertas, os fatos já ditos por assunto, e a lista fechada que a ligação pode apontar (a expectativa, os assuntos abertos, os tipos de assunto do pacote) | Snapshot do estado; pacote do cliente | Só o que o código validou. Não vai ao extrator (ele traduz sem ver o estado); vai à ligação e ao Investigar |
 | 3 | Histórico recente | Por padrão, só a última fala do agente (já no bloco 1); turnos a mais só se a medição no gold set mostrar ganho | Histórico bruto | Janela mínima; o histórico contamina a leitura da mensagem atual (ver Fronteiras de verificação) |
 | 4 | Resumo do que saiu da janela | Resumo estruturado, com ids dos turnos de origem | Gerado fora do turno | É índice; não substitui o original |
 | 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados ao schema deste estado |
 | 6 | Contexto operacional | Data e hora local, dia da semana, aberto ou fechado, próximo atendimento humano | Código e calendário operacional | O modelo nunca calcula data nem horário. "Amanhã" é resolvido pelo código a partir da data de referência |
-| 7 | Schema da tarefa | Intenções, atos e campos permitidos neste estado | Código | Lista fechada por estado, com saída para "nenhuma das anteriores" |
+| 7 | Schema da tradução | Atos e tipos de menção que o extrator pode devolver | Código | Lista fechada, com `outro`; o mesmo schema em todas as posições, porque o extrator não vê o estado |
 | 8 | Cobertura | O que ficou de fora e por quê | Código | O extrator sabe quando o contexto está incompleto |
 
 ```json
 {
-  "pendencia": {"id": "p7", "pergunta": "Confirma sábado às 10h?", "tipo": "sim_nao"},
-  "estado_confirmado": {"processo": "agendamento", "servico": "limpeza", "data": "2026-11-28"},
-  "historico": [{"turno": "t6", "autor": "cliente", "texto": "pode ser sábado de manhã"},
-                {"turno": "t7", "autor": "agente", "texto": "Confirma sábado às 10h?"}],
+  "ultima_fala": {"turno": "t7", "autor": "agente", "texto": "Posso confirmar sábado de manhã?"},
+  "expectativa": {"id": "E7", "tipo": "confirmacao_acao", "assunto": "A1", "respostas": ["aceitou", "recusou"]},
+  "agenda": {"ativo": "A1",
+             "assuntos": [{"id": "A1", "tipo": "agendar", "situacao": "aguardando_cliente",
+                           "campos": {"servico": "limpeza", "data": "sábado", "periodo": "manhã"}, "fatos_ditos": []}]},
+  "alvos": ["E7", "A1", "agendar", "cancelar", "preco_limpeza", "convenio"],
   "dominio": {"limpeza": ["profilaxia", "limpar os dentes"]},
   "operacional": {"agora": "2026-11-26T15:40-03:00", "aberto": true, "proximo_atendimento": null},
-  "schema": {"atos": ["confirmacao", "negacao", "correcao", "pede_humano", "nenhum"], "campos": ["data", "hora"]},
+  "schema": {"atos": ["pedido", "pergunta", "informacao", "confirmacao", "negacao", "correcao", "agradecimento", "despedida", "pede_humano", "outro"],
+             "mencoes": ["servico", "data", "hora", "periodo", "quantidade", "pessoa"]},
   "cobertura": {"turnos_omitidos": 0}
 }
 ```
+
+Dois destinos: o extrator recebe os blocos 1, 5, 6, 7 e 8 (mensagem, última fala, domínio, operacional, schema, cobertura); a ligação e o Investigar recebem também o bloco 2. O extrator não vê a agenda nem a lista de alvos.
 
 Regras do componente:
 
 1. **Contexto justo, não contexto máximo.** A atenção do modelo é um orçamento: quanto mais tokens no contexto, pior ele recupera o que importa. Cada bloco entra porque o eval mostrou que ajuda.
 2. **Estado vence histórico.** Em conversa de vários turnos, os modelos assumem coisas cedo, se apoiam nessas suposições e não se recuperam; o estudo de Laban et al. mediu queda média de 39% do turno único para o multi-turno. Por isso o extrator recebe o estado confirmado pelo código em estrutura, a cada turno, e não a própria memória acumulada.
 3. **O envelope é gravado.** Vai para o registro do turno, para que qualquer erro possa ser reexecutado com o mesmo contexto.
-4. **Tem teste próprio.** Dado um estado, o teste confere se o envelope traz a pendência certa, o estado certo e o contexto operacional certo, sem chamar modelo.
+4. **Tem teste próprio.** Dado um estado, o teste confere se o envelope traz a expectativa certa (apontando para a última fala enviada), a agenda certa, a lista fechada certa e o contexto operacional certo, sem chamar modelo. Expectativa que não corresponde à última fala, assunto ativo que não existe ou pergunta de escolha sem opções reprovam na F3: o modelo não é chamado.
 
 Fontes: [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents), Anthropic, 2025; [LLMs Get Lost In Multi-Turn Conversation](https://arxiv.org/abs/2505.06120), Laban et al., ICLR 2026.
 
@@ -168,12 +171,14 @@ O controle da conversa não depende de o extrator ter rodado bem. Enquanto o tur
 | --- | --- |
 | Identificação | Conversa, turno, versão do agente, do prompt e do schema |
 | Envelope | O contexto usado na interpretação, pseudonimizado |
-| Saída bruta do extrator | Exatamente o que o modelo devolveu |
-| Validação | O que o código aceitou, o que rejeitou e por quê |
-| Novo ou já conhecido | Diferença entre os campos extraídos e o estado anterior |
-| Decisão | Conduta escolhida e a regra que disparou |
-| Eventos aplicados | Mudanças de estado, com versão antes e depois |
-| Fala enviada | Texto, movimento e pergunta aberta gravada |
+| Tradução bruta | Exatamente o que o extrator devolveu |
+| Verificação da tradução (F4) | Trechos aceitos, trechos que caíram e por quê, resíduo fora dos trechos |
+| Ligações (F4b) | Para cada trecho: alvo, classe, resposta, âncora; conferida ou marca não conferida; o apontamento do modelo quando houve |
+| Efeito da expectativa | Qual expectativa foi cumprida, substituída ou ignorada, e o efeito aplicado |
+| Investigar | Por ponta: situação, fatos que respondem, fatos fora do pedido, fonte; lacunas de cobertura abertas |
+| Decisão | Movimento escolhido e a guarda (G0 a G8) que disparou |
+| Agenda antes e depois | Assuntos, situações, pontas e fatos ditos, com a versão do estado |
+| Fala enviada | Texto, movimento e expectativa gravada |
 | Custo e latência | Por passo |
 
-Regras: o registro só recebe acréscimos, nunca edição; quem escreve é o código, nunca o modelo; ele alimenta o trace do Langfuse e a suíte de erros. Com ele dá para fazer o **replay do turno**: rodar de novo o extrator com o mesmo envelope, quantas vezes for preciso, para saber se o erro é estável ou aleatório.
+Regras: o registro só recebe acréscimos, nunca edição; quem escreve é o código, nunca o modelo; ele alimenta o trace do Langfuse e a suíte de erros. A sessão do Langfuse é a conversa e o trace é o turno; os mesmos dois ids (`conversa_id`, `turno_id`) estão em todas as tabelas, no trace e na tabela de alertas, de modo que abrir uma lacuna leva ao turno e o turno leva à conversa inteira. Com ele dá para fazer o **replay do turno**: rodar de novo o extrator com o mesmo envelope, quantas vezes for preciso, para saber se o erro é estável ou aleatório; e, com a tradução e os apontamentos gravados, rodar o núcleo sem modelo e chegar ao mesmo estado. A visão de leitura é uma consulta sobre registro e mensagens, na ordem: o que a IA enviou, o que esperava, o que o cliente escreveu, como foi lido e ligado, o que foi decidido.

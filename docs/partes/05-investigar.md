@@ -4,7 +4,28 @@
 
 Investigar é mais amplo que RAG. A escolha começa pela pergunta "onde mora o fato?" e só chega em RAG quando o fato mora em texto grande demais para caber no contexto.
 
-Em fluxo conhecido, o código decide a consulta a partir da saída do extrator, por uma tabela `intencao → fonte`. O LLM só escolhe a consulta quando a sequência depende do resultado anterior, dentro de lista fechada de ferramentas e com limite de passos.
+Em fluxo conhecido, o código decide a consulta por assunto: o tipo de assunto (pacote do cliente) diz a fonte e os atributos que ela sabe responder; a ponta diz o atributo pedido. O LLM só escolhe a consulta quando a sequência depende do resultado anterior, dentro de lista fechada de ferramentas e com limite de passos.
+
+## A árvore por assunto
+
+Investigar recebe do Interpretar os trechos ligados e, do estado, a agenda: o assunto ativo, os abertos, as pontas e os fatos já ditos. É código, e trabalha como uma árvore: abre um nó por assunto, uma ponta por coisa a resolver dentro dele, e vai marcando. Para cada assunto, nesta ordem:
+
+| Pergunta | Contra o que confere | Se não |
+| --- | --- | --- |
+| É do meu escopo? | Pacote do cliente: o tipo de assunto tem destino `ia` | Ver a pergunta seguinte |
+| Não sendo, tenho o que fazer com ele (coletar antes, transferir)? | Ação do tipo no pacote | **Lacuna de cobertura**: linha na tabela de alertas e assunto `para_equipe` |
+| Que informações eu tenho sobre ele? | Fonte autorizada do tipo, com as chaves do assunto (unidade, por exemplo), cada fato com origem | Sem dado: lacuna de cobertura |
+| Quais respondem ao que foi perguntado? | O atributo pedido no trecho contra o atributo do fato; fatos marcados para um contexto só saem quando o contexto é pedido | Pedido amplo num tipo amplo: ponta `a_esclarecer`, com as opções que a base tem para a ocasião |
+| Já respondi isso? | Fatos ditos do assunto | Não repete; sobra outro fato, usa; não sobra, a ponta fecha |
+| O que falta neste assunto? | Pontas abertas | O assunto continua ativo; dúvida nova do cliente é ponta nova nele |
+
+Regras:
+
+- Só um assunto fica ativo; os demais ficam abertos, na ordem do cliente, e são anunciados. Dúvida no meio do assunto ativo vira ponta nele; os outros não mudam.
+- A resposta à expectativa aberta é aplicada antes da árvore, só com ligação conferida: fechar assunto, abrir a ponta escolhida, preencher o campo coletado, aceitar a transferência ou a ação.
+- Assunto com ação `coletar` ou `executar` tem uma ponta por campo; o valor só entra pelo parser, e um valor corrigido substitui o anterior e refaz a confirmação.
+- Assunto do negócio sem tipo, sem ação ou sem dado é lacuna de cobertura: trecho literal, assunto mais próximo, cliente e turno vão para a tabela de alertas; um agente diário agrupa as repetidas e propõe o destino de cada grupo (dado novo, equipe, fora do negócio); uma pessoa aprova a entrada no pacote e o caso na suíte. Lacuna repetida sem tratamento é alerta.
+- Nada do que a árvore marca vem do modelo: ponta só muda por fato da fonte ou valor do parser.
 
 ## Escada de escolha
 
@@ -31,7 +52,7 @@ Desça um degrau só quando o atual não atinge o alvo no gold set de recuperaç
 
 ## Contrato de evidência
 
-Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). Resolver nunca recebe texto solto.
+Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). A evidência é por ponta: assunto, ponta, atributo, os fatos que respondem ao pedido e, à parte, os que ficaram fora do pedido (nunca vão ao redator); a situação da ponta ganha `a_esclarecer` (pedido amplo) e `sem_dado` (lacuna de cobertura). Resolver nunca recebe texto solto.
 
 Governança das fontes: cada tipo de fato tem uma fonte com autoridade, um dono e uma regra de atualização. Divergência entre documento e sistema é registrada como conflito, não resolvida pelo modelo.
 
@@ -207,4 +228,7 @@ RAG não é uma escala de maturidade: GraphRAG não é "melhor que" híbrido, Ag
 | Permissão | O sistema respeitou escopo e autorização? |
 | Conflito | Divergências foram detectadas e representadas? |
 | Uso da evidência | Resolver realmente utilizou a evidência recuperada? |
+| Situação da ponta | A ponta foi marcada certo: encontrado, a esclarecer, sem dado? (acurácia por ponta no gold set) |
+| Filtro pelo pedido | Algum fato fora do pedido vazou para a resposta? (alvo zero) |
+| Lacuna de cobertura | Assunto sem tipo ou sem dado foi detectado quando devia, e nunca respondido por aproximação |
 | Custo e latência | Qual o custo por consulta e por tarefa concluída? |

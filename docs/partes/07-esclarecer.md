@@ -16,13 +16,16 @@ Lacuna interna vai para Transferir, não para o cliente.
 | Tipo de lacuna | De onde vem o sinal | Peça |
 | --- | --- | --- |
 | Campo obrigatório ausente | Código compara estado com campos exigidos | ESC1 — guiado por campo |
-| Referência ou intenção ambígua | `ambiguidades` do extrator | ESC2 — guiado por ambiguidade |
-| Várias lacunas ao mesmo tempo | Código ordena pela que destrava mais | ESC3 — maior ganho de informação |
-| Ação com consequência | Política marca "confirmar antes" | ESC4 — escolha ou confirmação |
-| Resposta do cliente não encaixou | Ato incompatível com a pendência | ESC5 — reparo |
+| Trecho sem âncora (ligação por apontamento, marca não conferida) ou texto sem trecho | Ligação (F4b) e cobertura (F4) | ESC2 — pergunta dirigida, citando o trecho ou dizendo o que foi entendido |
+| Pedido amplo num tipo de assunto amplo | Investigar: ponta `a_esclarecer` com as opções que a base tem | ESC4 — escolha, com as opções da base |
+| Várias lacunas ao mesmo tempo | Código ordena pela que destrava mais; uma pergunta por mensagem | ESC3 — maior ganho de informação |
+| Ação com consequência | Tipo de assunto com ação `executar`; sempre confirmação explícita | ESC4 — confirmação |
+| Resposta do cliente não encaixou | Nenhuma ligação conferida à expectativa aberta | ESC5 — reparo: a expectativa continua aberta; pergunta de novo |
 | O cliente não é a fonte | Política | ESC6 — esclarecimento com humano |
 
 Parâmetros do canvas, como pontos de partida a calibrar: uma pergunta por turno; duas tentativas para a mesma lacuna antes de transferir; lista de condutas que exigem confirmação.
+
+Toda pergunta sai do **catálogo de perguntas** do pacote do cliente e é gravada como expectativa, com as respostas que admite e o efeito de cada uma, antes do envio. Pergunta em que respostas opostas levam à mesma saída não entra no catálogo: "Antes de encaminhar, precisa de ajuda com mais algum assunto?" junta um aviso e uma pergunta, e "ok" e "não" querem dizer a mesma coisa; é erro de projeto, não de leitura. Lacuna de cobertura (assunto sem tipo, sem ação ou sem dado) não é lacuna do Esclarecer: vai para a tabela de alertas e para a equipe (ver "3 Investigar").
 
 O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar ambiguidade e que chain-of-thought e few-shot trouxeram ganho marginal em parte das tarefas. Por isso o gatilho fica em sinais que o código lê.
 
@@ -34,7 +37,7 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 | Campo obrigatório ausente | Falta a data necessária para uma operação | Solicitar o campo específico |
 | Conflito entre informações | Duas datas diferentes na conversa | Confirmar qual substitui a anterior |
 | Preferência não definida | Cliente ainda não escolheu entre alternativas | Apresentar opções relevantes |
-| Fonte interna ausente | O cliente pergunta um dado que a empresa deveria possuir | Investigar outra fonte ou transferir; não obrigar o cliente a suprir a lacuna interna |
+| Fonte interna ausente (lacuna de cobertura) | O cliente pergunta um dado que a empresa deveria possuir e o pacote não tem | Nomear o assunto, gravar o alerta, levar no handoff; não obrigar o cliente a suprir a lacuna interna nem responder por aproximação |
 | Risco ou autoridade | Solicitação que exige aprovação humana | Transferir ou solicitar aprovação; não tratar como simples esclarecimento |
 
 ## Política de perguntas
@@ -42,6 +45,7 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 Uma boa política de esclarecimento:
 
 - Pergunta apenas o que é necessário para avançar.
+- Uma pergunta por mensagem, do catálogo, gravada como expectativa antes de enviar.
 - Prefere uma pergunta por vez quando as respostas dependem uma da outra.
 - Não repete algo que já foi informado e validado.
 - Não pergunta ao cliente dados que o sistema poderia consultar.

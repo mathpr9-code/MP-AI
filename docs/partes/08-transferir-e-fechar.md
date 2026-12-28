@@ -22,7 +22,7 @@ O extrator nunca devolve "transferir". Devolve o que foi dito, por exemplo o ato
 
 ## Pacote de handoff
 
-O resumo é redigido por LLM; todos os outros itens saem do estado, por código. Enquanto o humano atua, o agente não responde. A lista de campos e os estados estão em "Contrato completo de handoff", abaixo.
+O resumo é redigido por LLM; todos os outros itens saem do estado, por código. A agenda de assuntos vai inteira: cada assunto com tipo, situação, pontas, fatos ditos e o trecho literal do pedido, com os `para_equipe` em destaque e a lacuna de cobertura quando houver. Enquanto o humano atua, o agente não responde. A lista de campos e os estados estão em "Contrato completo de handoff", abaixo.
 
 ## Protocolo de entrega
 
@@ -43,12 +43,14 @@ Transferir não é enviar uma mensagem dizendo que alguém entrará em contato. 
 - Caso fora do escopo ou da competência autorizada
 - Decisão que exige autoridade humana
 - Risco que excede o limite aprovado para automação
-- Fonte insuficiente após as investigações previstas: a intenção vira "não sei"; a mensagem nomeia o assunto, não responde por aproximação e transfere com o assunto no pacote
+- Lacuna de cobertura (assunto do negócio sem tipo, sem ação ou sem dado): a mensagem nomeia o assunto, não responde por aproximação, grava o alerta e leva o assunto no pacote
 - Contradição material que não pode ser resolvida com segurança
 - Falha técnica persistente ou ausência de sistema crítico
 - Cliente insatisfeito ou situação em que a política prevê intervenção humana
 
 Não confundir: falta de informação que o cliente pode fornecer pede Esclarecer. Falta de registro ou decisão que pertence à empresa pede Investigar ou Transferir. Incapacidade do extrator de interpretar com segurança pede esclarecimento ou transferência, conforme o risco.
+
+Quando: a transferência espera o fim. Assunto para a equipe nunca fica ativo; o agente resolve os assuntos da IA um a um e, quando nenhum está aberto, anuncia a transferência (nomeando o que vai para a equipe) e abre a expectativa de confirmação. Transfere só com o aceite registrado por ligação conferida. Duas exceções transferem sem anúncio: pedido explícito de humano com termo do pacote, e o limite de esclarecimentos. Marca não conferida nunca transfere.
 
 ## Contrato completo de handoff
 
@@ -56,6 +58,7 @@ Não confundir: falta de informação que o cliente pode fornecer pede Esclarece
 - Motivo e categoria da transferência
 - Prioridade e destino ou fila
 - Resumo factual da necessidade, sem inventar
+- Agenda de assuntos: id, tipo, situação, pontas, fatos ditos e trecho literal do pedido; os `para_equipe` em destaque, com a lacuna de cobertura quando houver
 - Interpretação estruturada e evidências relevantes
 - Fontes consultadas e resultados
 - Ações já executadas e status confirmado
