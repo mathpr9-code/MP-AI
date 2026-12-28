@@ -1,0 +1,236 @@
+"""Casos do gerenciamento da conversa por assuntos (CONV-001 a CONV-012), sem modelo.
+
+A tradução (saída do extrator) é dada em cada caso. O pacote é de um negócio fictício.
+"""
+from __future__ import annotations
+
+import pytest
+
+from mp_agent.conversa import (
+    Apontamento,
+    Conversa,
+    Fato,
+    Pacote,
+    TipoAssunto,
+    TipoPergunta,
+    Trecho,
+    aplicar_decisao,
+    carregar_contexto,
+    enviar_fora_do_turno,
+    rastro,
+    turno,
+    verificar_traducao,
+)
+
+# --------------------------------------------------------------------------- pacote fictício
+
+PACOTE = Pacote(
+    tipos={
+        "ceia_natal": TipoAssunto("ceia_natal", ("ceia de natal", "ceia"), "ia", atributos=("horario", "valor", "vegetariana")),
+        "informacoes_unidade": TipoAssunto("informacoes_unidade", ("informações sobre", "informacoes sobre", "saber sobre"), "ia",
+                                           atributos=("reserva", "espaco_reservado", "rodizio", "cardapio"), amplo=True,
+                                           opcoes_por_ocasiao={"lua_de_mel": ("reserva", "espaco_reservado", "rodizio")}),
+        "cancelamento": TipoAssunto("cancelamento", ("cancelar", "cancelamento"), "equipe", acao="transferir"),
+    },
+    ocasioes={"lua_de_mel": ("lua de mel",)},
+    chaves={"morumbi": ("morumbi",), "gramado": ("gramado",)},
+    formas_conferidas={
+        "check_de_fechamento": {"nada_mais": ("ok", "só isso", "blz", "obrigado"), "faltou_algo": ("faltou",)},
+        "confirmacao_transferencia": {"aceitou": ("ok", "pode ser", "sim"), "recusou": ("não", "nao")},
+    },
+)
+
+FATOS = {
+    ("ceia_natal", "morumbi"): [
+        Fato("f31", "horario", "<horário da ceia>", "eventos#1"),
+        Fato("f32", "valor", "<valor por pessoa>", "eventos#1"),
+        Fato("f33", "vegetariana", "<opção vegetariana>", "eventos#1", ("restricao_alimentar",)),  # só quando pedido
+    ],
+    ("informacoes_unidade", "gramado"): [
+        Fato("f40", "reserva", "<como reservar>", "unidades#2"),
+        Fato("f41", "espaco_reservado", "<espaço a dois>", "unidades#2", ("lua_de_mel",)),
+        Fato("f42", "rodizio", "<rodízio>", "unidades#2"),
+        Fato("f43", "cardapio", "<cardápio>", "unidades#2"),
+    ],
+}
+
+
+def fonte(tipo: str, chaves: dict[str, str]) -> list[Fato]:
+    return list(FATOS.get((tipo, next(iter(chaves), "")), []))
+
+
+def nova() -> Conversa:
+    return Conversa("c1")
+
+
+def t(id_: str, texto: str, ato: str, *mencoes: str) -> Trecho:
+    return Trecho(id_, texto, ato, list(mencoes))
+
+
+# --------------------------------------------------------------------------- casos
+
+
+def test_conv001_um_assunto_responde_so_o_atributo_pedido() -> None:
+    c = nova()
+    reg = turno(c, "qual o horário da ceia de natal no morumbi?", [t("i1", "qual o horário da ceia de natal no morumbi?", "pergunta", "horário", "ceia de natal")], PACOTE, fonte)
+    assert reg.orientacao["movimento"] == "answer" and reg.orientacao["fatos"] == ["f31"]
+    assert reg.evidencias[0]["fora_do_pedido"] == ["f32", "f33"]  # filtrado, não despejado
+    assert c.assunto("A1").fatos_ditos == ["f31"] and c.expectativa.tipo == "check_de_fechamento"
+
+
+def ate_conv002_dois_assuntos_na_mesma_mensagem() -> Conversa:
+    c = nova()
+    msg = "Queria saber sobre a ceia de natal no Morumbi e meu filho gostaria de informações sobre gramado por que ele vai para lá em lua de mel."
+    reg = turno(c, msg, [
+        t("i1", "Queria saber sobre a ceia de natal no Morumbi", "pedido", "ceia de natal", "Morumbi"),
+        t("i2", "meu filho gostaria de informações sobre gramado", "pedido", "meu filho", "gramado"),
+        t("i3", "ele vai para lá em lua de mel", "informacao", "lua de mel"),
+    ], PACOTE, fonte)
+    assert reg.verificacao_traducao == []
+    a1, a2 = c.assunto("A1"), c.assunto("A2")
+    assert (a1.tipo, a1.situacao) == ("ceia_natal", "ativo")
+    assert (a2.tipo, a2.situacao, a2.para, a2.ocasiao) == ("informacoes_unidade", "aberto", "meu filho", "lua_de_mel")
+    assert reg.orientacao["movimento"] == "answer" and reg.orientacao["assunto"] == "A1"
+    assert reg.orientacao["anunciar"] == ["A2"]                       # anuncia; não responde os dois de uma vez
+    assert a2.pontas[0].situacao == "a_esclarecer" and a2.pontas[0].opcoes == ["reserva", "espaco_reservado", "rodizio"]
+    assert sorted(a1.fatos_ditos) == ["f31", "f32"]                    # f33 é marcado para um contexto: só sai quando pedido
+    return c
+
+
+def ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha() -> Conversa:
+    c = ate_conv002_dois_assuntos_na_mesma_mensagem()
+    reg = turno(c, "blz obgd, e tem opção vegetariana?", [
+        t("i1", "blz", "confirmacao"), t("i2", "obgd", "agradecimento"),
+        t("i3", "tem opção vegetariana?", "pergunta", "opção vegetariana"),
+    ], PACOTE, fonte, apontamentos=[Apontamento("i3", "A1")])
+    ligs = {l["trecho"]: l for l in reg.ligacoes}
+    assert ligs["i1"]["conferida"] and ligs["i1"]["resposta"] == "nada_mais"   # forma conferida
+    assert ligs["i2"]["classe"] == "nenhum"                                      # "obgd" sem forma: gravado, sem efeito
+    assert not ligs["i3"]["conferida"]                                            # apontamento do modelo, sem âncora
+    assert reg.orientacao["efeito"] == "manter"                                   # A5: pergunta no mesmo turno vence o fecho
+    assert c.assunto("A1").situacao == "ativo" and c.assunto("A2").situacao == "aberto"
+    assert reg.orientacao["movimento"] == "answer" and reg.orientacao["fatos"] == ["f33"]
+    assert reg.orientacao["nao_conferidas"] == ["i3"]                             # a resposta diz o que entendeu
+    return c
+
+
+def ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro() -> Conversa:
+    c = ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha()
+    reg = turno(c, "só isso", [t("i1", "só isso", "confirmacao")], PACOTE, fonte)
+    assert reg.orientacao["efeito"] == "fechar_assunto" and c.assunto("A1").situacao == "resolvido"
+    assert reg.orientacao["movimento"] == "clarify" and reg.orientacao["assunto"] == "A2"
+    assert reg.orientacao["opcoes"] == ["reserva", "espaco_reservado", "rodizio"]
+    assert c.expectativa.tipo == "escolha" and c.assunto("A2").situacao == "aguardando_cliente"
+    return c
+
+
+def ate_conv005_pedido_amplo_resolvido_pela_opcao_literal() -> Conversa:
+    c = ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
+    reg = turno(c, "ele quer saber da reserva", [t("i1", "ele quer saber da reserva", "pedido", "reserva")], PACOTE, fonte)
+    assert reg.ligacoes[0]["ancora"] == "reserva" and reg.orientacao["efeito"] == "abrir_ponta"
+    assert reg.orientacao["movimento"] == "answer" and reg.orientacao["fatos"] == ["f40"]
+    return c
+
+
+def test_conv006_encerra_quando_nada_fica_aberto() -> None:
+    c = ate_conv005_pedido_amplo_resolvido_pela_opcao_literal()
+    reg = turno(c, "ok obrigado", [t("i1", "ok", "confirmacao"), t("i2", "obrigado", "agradecimento")], PACOTE, fonte)
+    assert reg.orientacao["movimento"] == "close"                                 # nada para a equipe: não transfere
+    assert all(a.situacao == "resolvido" for a in c.assuntos)
+
+
+def test_conv007_fora_do_escopo_espera_o_fim_e_transfere_so_com_aceite() -> None:
+    c = nova()
+    r1 = turno(c, "quero cancelar minha reserva e saber o horário da ceia no morumbi", [
+        t("i1", "quero cancelar minha reserva", "pedido", "cancelar"),
+        t("i2", "saber o horário da ceia no morumbi", "pedido", "horário", "ceia"),
+    ], PACOTE, fonte)
+    assert c.assunto("A1").situacao == "para_equipe" and r1.orientacao["movimento"] == "answer" and r1.orientacao["assunto"] == "A2"
+    r2 = turno(c, "ok", [t("i1", "ok", "confirmacao")], PACOTE, fonte)
+    assert r2.orientacao["movimento"] == "announce_transfer" and r2.orientacao["anunciar"] == ["A1"]
+    assert c.expectativa.tipo == "confirmacao_transferencia" and c.dono == "agente"
+    r3 = turno(c, "ok", [t("i1", "ok", "confirmacao")], PACOTE, fonte)
+    assert r3.orientacao["movimento"] == "transfer" and c.dono == "humano"
+    # a mesma palavra ("ok") teve dois efeitos, decididos pela expectativa aberta, não pela palavra
+
+
+def test_conv008_lacuna_de_cobertura_vira_alerta_e_assunto_para_equipe() -> None:
+    c = nova()
+    reg = turno(c, "vocês fazem festa infantil?", [t("i1", "vocês fazem festa infantil?", "pergunta", "festa infantil")], PACOTE, fonte, apontamentos=[Apontamento("i1", None)])
+    assert reg.lacunas == [{"turno": "t1", "trecho": "vocês fazem festa infantil?", "motivo": "sem_tipo", "assunto": "A1"}]
+    assert c.assunto("A1").situacao == "para_equipe" and reg.orientacao["movimento"] == "announce_transfer"
+
+
+def test_conv009_marca_nao_conferida_nunca_fecha_nem_transfere() -> None:
+    c = nova()
+    turno(c, "valor da ceia no morumbi", [t("i1", "valor da ceia no morumbi", "pedido", "valor", "ceia")], PACOTE, fonte)
+    # o modelo aponta "nada_mais" para "tamo junto", que não é forma conferida
+    reg = turno(c, "tamo junto", [t("i1", "tamo junto", "confirmacao")], PACOTE, fonte, apontamentos=[Apontamento("i1", "E1", "nada_mais")])
+    assert reg.ligacoes[0]["conferida"] is False and reg.orientacao["efeito"] is None
+    assert c.assunto("A1").situacao == "ativo" and reg.orientacao["movimento"] == "say_understood"
+    # e na transferência: apontamento "aceitou" sem forma não transfere
+    c2 = nova()
+    turno(c2, "quero cancelar", [t("i1", "quero cancelar", "pedido", "cancelar")], PACOTE, fonte)
+    reg2 = turno(c2, "tamo junto", [t("i1", "tamo junto", "confirmacao")], PACOTE, fonte, apontamentos=[Apontamento("i1", "E1", "aceitou")])
+    assert reg2.orientacao["movimento"] != "transfer" and c2.dono == "agente"
+
+
+def test_conv010_mensagem_de_pessoa_ou_proativa_tambem_grava_expectativa() -> None:
+    c = nova()
+    turno(c, "valor da ceia no morumbi", [t("i1", "valor da ceia no morumbi", "pedido", "valor", "ceia")], PACOTE, fonte)
+    enviar_fora_do_turno(c, "Posso te passar para a equipe de eventos?", "humano", PACOTE.perguntas["confirmacao_transferencia"])
+    ctx = carregar_contexto(c, PACOTE)
+    assert ctx.expectativa.tipo == "confirmacao_transferencia" and ctx.ultima_fala.startswith("Posso te passar")
+    # conversa com dono humano não é processada
+    c.dono = "humano"
+    assert carregar_contexto(c, PACOTE).problemas == ("dono da conversa não é o agente",)
+
+
+def test_conv011_versao_antiga_nao_grava() -> None:
+    c = nova()
+    reg = turno(c, "valor da ceia no morumbi", [t("i1", "valor da ceia no morumbi", "pedido", "valor", "ceia")], PACOTE, fonte)
+    from mp_agent.conversa import Orientacao
+    assert aplicar_decisao(c, Orientacao("close"), "x", "t9", versao_esperada=0) == ["F5: versão do estado mudou durante o turno"]
+    assert c.ultima_fala == reg.enviado
+
+
+def test_conv012_replay_do_registro_reconstroi_o_mesmo_estado() -> None:
+    a = ate_conv005_pedido_amplo_resolvido_pela_opcao_literal()
+    b = nova()
+    for reg in a.turnos:
+        turno(b, reg.mensagem, [Trecho(**x) for x in reg.traducao], PACOTE, fonte,
+              apontamentos=[Apontamento(l["trecho"], l["alvo"], l["resposta"]) for l in reg.ligacoes if not l["conferida"]])
+    assert [r.estado_depois for r in a.turnos] == [r.estado_depois for r in b.turnos]
+
+
+def test_f4_trecho_inventado_cai_e_cobertura_reprova() -> None:
+    aceitos, problemas = verificar_traducao([t("i1", "horário da ceia", "pergunta"), t("i2", "frase que não existe", "pedido")], "qual o horário da ceia e o estacionamento?")
+    assert [x.id for x in aceitos] == ["i1"]
+    assert any("não existe" in p for p in problemas) and any("estacionamento" in p for p in problemas)
+
+
+def test_catalogo_recusa_pergunta_de_duplo_sentido() -> None:
+    with pytest.raises(ValueError):
+        TipoPergunta("ruim", {"ok": "transferir", "não": "transferir"})
+
+
+def test_rastro_le_o_turno_inteiro() -> None:
+    c = ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha()
+    texto = "\n\n".join(rastro(r) for r in c.turnos)
+    assert "NÃO CONFERIDA" in texto and "esperava: check_de_fechamento" in texto and "efeito manter" in texto
+
+
+def test_conv002_dois_assuntos_na_mesma_mensagem() -> None:
+    ate_conv002_dois_assuntos_na_mesma_mensagem()
+
+
+def test_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha() -> None:
+    ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha()
+
+
+def test_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro() -> None:
+    ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
+
+
+def test_conv005_pedido_amplo_resolvido_pela_opcao_literal() -> None:
+    ate_conv005_pedido_amplo_resolvido_pela_opcao_literal()

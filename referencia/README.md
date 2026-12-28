@@ -1,7 +1,8 @@
 # Implementação de referência
 
-Uma implementação pequena, de propósito, em Python, de sete ideias do framework:
+Uma implementação pequena, de propósito, em Python, de oito ideias do framework:
 
+- **O gerenciamento da conversa por assuntos** ([`src/mp_agent/conversa.py`](src/mp_agent/conversa.py)): núcleo da decisão de 28/12/2026, sem modelo. Carregar contexto com a lista fechada de alvos; verificação da tradução (trecho literal, cobertura, F4); ligação com o código primeiro e o modelo só no que sobrou (F4b, marca não conferida); a árvore por assunto no Investigar (escopo pelo pacote do cliente, fonte, filtro pelo atributo pedido, lacuna de cobertura); expectativa gravada antes do envio e catálogo de perguntas; transições com guarda (G1 a G7); registro do turno só de acréscimo e o rastro para ler. Testado em [`tests/test_conversa.py`](tests/test_conversa.py) (CONV-001 a CONV-012). Enquanto o Matheus não aprova o comportamento (portão da Fase 2 do plano), os módulos antigos abaixo continuam como estão; a unificação vem depois.
 - **A camada de decisão como função pura** ([`src/mp_agent/decision.py`](src/mp_agent/decision.py)): recebe a interpretação do extrator, o estado e a conversa, e devolve uma conduta. Sem LLM, sem I/O, testável por completo.
 - **A máquina de estados da conversa** ([`src/mp_agent/turn_control.py`](src/mp_agent/turn_control.py)): tabela de transições (evento fora dela é recusado), caminho determinístico para sim/não e opções numeradas, tabela de respostas por intenção com não sei, orientação ao redator (`Guidance`: conteúdo, não frase), fronteiras F3 e F4 (`verify_envelope`, `verify_extraction`: o que entra e o que sai do extrator, contra mensagem, catálogo e posição), verificador de fatos e checagem de turno obsoleto antes de enviar. Testado em [`tests/test_turn_control.py`](tests/test_turn_control.py) (TUR-001 a TUR-008).
 - **A decisão por sinais em três faixas** ([`src/mp_agent/faixas.py`](src/mp_agent/faixas.py)): limiares lidos de [`config/faixas.yaml`](config/faixas.yaml), função pura nota → faixa, caminho seguro na ambígua. Testada em [`tests/test_faixas.py`](tests/test_faixas.py) (TUR-009 e TUR-010).
@@ -23,7 +24,7 @@ python scripts/conferir_instrucoes.py            # instruções em três camadas
 cp scripts/pre-commit .git/hooks/pre-commit      # T3 (na raiz do clone, ajuste o caminho)
 ```
 
-Saída esperada: 49 testes passando e a prova de bloqueio com todas as travas bloqueando. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
+Saída esperada: 64 testes passando e a prova de bloqueio com todas as travas bloqueando. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
 
 ## Regras implementadas em `decide()`
 

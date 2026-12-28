@@ -1,0 +1,718 @@
+"""Gerenciamento da conversa por assuntos, sem modelo.
+
+Decisão de 28/12/2026 (`docs/decisoes/2026-12-28-gerenciamento-da-conversa.md`). Este módulo
+é o núcleo da Fase 2 do plano: tudo que fica em volta do modelo nas seis etapas, em código puro.
+
+    1 Entrada      carregar_contexto()    o que foi enviado, o que se espera, a lista fechada de alvos
+    2 Interpretar  verificar_traducao()   F4: trecho literal, cobertura, parser vence o modelo
+                   ligar()                código primeiro (âncora literal); modelo só no que sobrar
+                   verificar_ligacao()    F4b: alvo na lista, resposta admitida, conferida ou não
+    3 Investigar   investigar()           a árvore por assunto: escopo, fonte, filtro, lacuna
+    4-6            decidir()              orientação do assunto ativo; transições com guarda
+                   aplicar_decisao()      grava expectativa e fatos ditos antes do envio
+                   registrar()            registro do turno, só acréscimo
+
+O modelo entra em dois pontos e só nesses dois: a tradução (lista de trechos, sem ver o estado) e
+os apontamentos da ligação (escolha numa lista fechada montada aqui). Nenhuma das duas saídas muda
+o estado sem passar pela verificação.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field, replace
+from typing import Callable, Literal
+
+# --------------------------------------------------------------------------- pacote do cliente
+
+Destino = Literal["ia", "equipe"]
+Acao = Literal["responder", "transferir", "coletar"]
+
+ATOS = frozenset({"pedido", "pergunta", "informacao", "confirmacao", "negacao", "agradecimento", "despedida", "pede_humano", "outro"})
+CONECTIVOS = frozenset({"e", "ou", "mas", "que", "por", "porque", "pois", "tambem", "também", "ai", "aí", "entao", "então", "pra", "para", "de", "do", "da", "o", "a", "os", "as", "um", "uma", "ne", "né"})
+
+
+@dataclass(frozen=True)
+class TipoAssunto:
+    """Uma linha do pacote do cliente: o que o agente sabe fazer com um assunto."""
+
+    id: str
+    termos: tuple[str, ...]
+    destino: Destino
+    acao: Acao = "responder"
+    atributos: tuple[str, ...] = ()          # o que a fonte sabe responder sobre o assunto
+    amplo: bool = False                       # pedido sem atributo não responde tudo: esclarece
+    opcoes_por_ocasiao: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class TipoPergunta:
+    """Entrada do catálogo de perguntas: o que a IA pode perguntar e o que cada resposta causa."""
+
+    id: str
+    respostas: dict[str, str]                 # resposta admitida -> efeito (código)
+
+    def __post_init__(self) -> None:
+        efeitos = list(self.respostas.values())
+        if len(set(efeitos)) != len(efeitos):
+            raise ValueError(f"pergunta {self.id}: duas respostas levam ao mesmo efeito")
+
+
+CATALOGO_PADRAO: dict[str, TipoPergunta] = {
+    "check_de_fechamento": TipoPergunta("check_de_fechamento", {"nada_mais": "fechar_assunto", "faltou_algo": "perguntar_o_que_faltou"}),
+    "escolha": TipoPergunta("escolha", {"<opcao>": "abrir_ponta"}),
+    "confirmacao_transferencia": TipoPergunta("confirmacao_transferencia", {"aceitou": "transferir", "recusou": "manter"}),
+}
+
+
+@dataclass(frozen=True)
+class Pacote:
+    tipos: dict[str, TipoAssunto]
+    perguntas: dict[str, TipoPergunta] = field(default_factory=lambda: dict(CATALOGO_PADRAO))
+    ocasioes: dict[str, tuple[str, ...]] = field(default_factory=dict)     # ocasião -> termos
+    chaves: dict[str, tuple[str, ...]] = field(default_factory=dict)       # valor de chave -> termos
+    termos_humano: tuple[str, ...] = ("atendente", "humano", "pessoa", "alguém")
+    formas_conferidas: dict[str, dict[str, tuple[str, ...]]] = field(default_factory=dict)  # tipo de pergunta -> resposta -> formas
+
+
+@dataclass(frozen=True)
+class Fato:
+    id: str
+    atributo: str
+    texto: str
+    fonte: str
+    ocasioes: tuple[str, ...] = ()
+
+
+Fonte = Callable[[str, dict[str, str]], list[Fato]]   # (tipo de assunto, chaves) -> fatos; [] = sem dado
+
+# --------------------------------------------------------------------------- estado
+
+SituacaoAssunto = Literal["aberto", "ativo", "aguardando_cliente", "resolvido", "para_equipe"]
+SituacaoPonta = Literal["aberta", "respondida", "a_esclarecer", "sem_dado"]
+
+
+@dataclass
+class Ponta:
+    id: str
+    atributo: str | None
+    situacao: SituacaoPonta = "aberta"
+    fatos: list[str] = field(default_factory=list)
+    opcoes: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Assunto:
+    id: str
+    tipo: str | None                          # None = lacuna de cobertura
+    trechos: list[str]
+    situacao: SituacaoAssunto = "aberto"
+    para: str = "cliente"
+    chaves: dict[str, str] = field(default_factory=dict)
+    ocasiao: str | None = None
+    pontas: list[Ponta] = field(default_factory=list)
+    fatos_ditos: list[str] = field(default_factory=list)
+
+    def pontas_abertas(self) -> list[Ponta]:
+        return [p for p in self.pontas if p.situacao in ("aberta", "a_esclarecer")]
+
+
+@dataclass
+class Expectativa:
+    id: str
+    tipo: str
+    assunto: str | None
+    texto_enviado: str
+    respostas: dict[str, str]                 # resposta admitida -> efeito
+    turno: str
+    situacao: Literal["aberta", "cumprida", "substituida", "expirada"] = "aberta"
+    expira_em_turnos: int = 2
+
+
+@dataclass
+class Conversa:
+    id: str
+    versao: int = 0
+    dono: Literal["agente", "humano"] = "agente"
+    assunto_ativo: str | None = None
+    assuntos: list[Assunto] = field(default_factory=list)
+    expectativa: Expectativa | None = None
+    ultima_fala: str = ""
+    turnos: list["RegistroTurno"] = field(default_factory=list)   # só acréscimo
+
+    def assunto(self, id_: str) -> Assunto:
+        return next(a for a in self.assuntos if a.id == id_)
+
+    def abertos(self) -> list[Assunto]:
+        return [a for a in self.assuntos if a.situacao in ("aberto", "ativo", "aguardando_cliente")]
+
+    def para_equipe(self) -> list[Assunto]:
+        return [a for a in self.assuntos if a.situacao == "para_equipe"]
+
+
+# --------------------------------------------------------------------------- 1 Entrada
+
+
+@dataclass(frozen=True)
+class Alvo:
+    id: str
+    classe: Literal["expectativa", "assunto", "tipo"]
+    rotulo: str
+    respostas: tuple[str, ...] = ()           # só para expectativa
+
+
+@dataclass(frozen=True)
+class Contexto:
+    conversa: str
+    versao: int
+    ultima_fala: str
+    expectativa: Expectativa | None
+    alvos: tuple[Alvo, ...]                   # a lista fechada que o modelo pode apontar
+    problemas: tuple[str, ...] = ()
+
+
+def carregar_contexto(c: Conversa, pacote: Pacote) -> Contexto:
+    """Ficha da Entrada. Se algo não fecha, o modelo não é chamado (problemas != ())."""
+    problemas: list[str] = []
+    if c.dono != "agente":
+        problemas.append("dono da conversa não é o agente")
+    if c.assunto_ativo and c.assunto_ativo not in {a.id for a in c.assuntos}:
+        problemas.append("assunto ativo não existe")
+    exp = c.expectativa if c.expectativa and c.expectativa.situacao == "aberta" else None
+    if exp and exp.texto_enviado != c.ultima_fala:
+        problemas.append("expectativa aberta não corresponde à última fala enviada")
+    alvos: list[Alvo] = []
+    if exp:
+        alvos.append(Alvo(exp.id, "expectativa", exp.tipo, tuple(exp.respostas)))
+    for a in c.abertos():
+        alvos.append(Alvo(a.id, "assunto", a.tipo or "lacuna"))
+    for t in pacote.tipos.values():
+        alvos.append(Alvo(t.id, "tipo", t.id))
+    return Contexto(c.id, c.versao, c.ultima_fala, exp, tuple(alvos), tuple(problemas))
+
+
+# --------------------------------------------------------------------------- 2 Interpretar: traduzir
+
+
+@dataclass
+class Trecho:
+    """Saída do extrator: pedaço literal da mensagem, ato e menções como escritas."""
+
+    id: str
+    texto: str
+    ato: str
+    mencoes: list[str] = field(default_factory=list)
+
+
+def _norm(s: str) -> str:
+    """Caixa, espaços e acentos: 'horário' e 'horario' são a mesma forma; o literal continua sendo exigido."""
+    sem_acento = "".join(ch for ch in unicodedata.normalize("NFD", s) if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", sem_acento.strip().lower())
+
+
+def _palavras(s: str) -> list[str]:
+    return re.findall(r"[\wÀ-ÿ]+", s.lower())
+
+
+def verificar_traducao(trechos: list[Trecho], mensagem: str) -> tuple[list[Trecho], list[str]]:
+    """F4. Devolve os trechos aceitos e os motivos. Trecho sem prova na mensagem cai."""
+    problemas: list[str] = []
+    msg = _norm(mensagem)
+    aceitos: list[Trecho] = []
+    coberto: list[tuple[int, int]] = []
+    for t in trechos:
+        if t.ato not in ATOS:
+            problemas.append(f"{t.id}: ato fora do enum: {t.ato}")
+            continue
+        pos = msg.find(_norm(t.texto))
+        if pos < 0:
+            problemas.append(f"{t.id}: trecho não existe na mensagem")
+            continue
+        fim = pos + len(_norm(t.texto))
+        if any(pos < b and a < fim for a, b in coberto):
+            problemas.append(f"{t.id}: trecho sobreposto")
+            continue
+        if any(_norm(m) not in _norm(t.texto) for m in t.mencoes):
+            problemas.append(f"{t.id}: menção fora do trecho")
+            t.mencoes = [m for m in t.mencoes if _norm(m) in _norm(t.texto)]
+        if t.ato == "pede_humano":
+            t.ato = "pede_humano"  # a prova do termo é feita na ligação, contra o pacote
+        coberto.append((pos, fim))
+        aceitos.append(t)
+    # cobertura: o que sobra fora dos trechos só pode ser conectivo e pontuação
+    sobra = msg
+    for a, b in sorted(coberto, reverse=True):
+        sobra = sobra[:a] + " " + sobra[b:]
+    residuo = [w for w in _palavras(sobra) if w not in CONECTIVOS]
+    if residuo:
+        problemas.append(f"cobertura: texto sem trecho: {' '.join(residuo)}")
+    return aceitos, problemas
+
+
+# --------------------------------------------------------------------------- 2 Interpretar: ligar
+
+
+@dataclass
+class Ligacao:
+    trecho: str
+    alvo: str | None                          # id do alvo ou None (nenhum)
+    classe: Literal["expectativa", "assunto", "tipo", "nenhum"]
+    resposta: str | None = None               # só quando a classe é expectativa
+    ancora: str | None = None                 # a prova literal; None = marca não conferida
+    conferida: bool = False
+    chaves: dict[str, str] = field(default_factory=dict)
+    ocasiao: str | None = None
+    para: str | None = None
+
+
+@dataclass(frozen=True)
+class Apontamento:
+    """O que o modelo devolve para um trecho que o código não ligou: um id da lista fechada."""
+
+    trecho: str
+    alvo: str | None
+    resposta: str | None = None
+
+
+def _termo_presente(texto: str, termos: tuple[str, ...]) -> str | None:
+    t = _norm(texto)
+    for termo in termos:
+        if re.search(rf"\b{re.escape(_norm(termo))}\b", t):
+            return termo
+    return None
+
+
+def _chaves_no_texto(texto: str, pacote: Pacote) -> dict[str, str]:
+    return {valor: termo for valor, termos in pacote.chaves.items() if (termo := _termo_presente(texto, termos))}
+
+
+def ligar(trechos: list[Trecho], ctx: Contexto, c: Conversa, pacote: Pacote, apontamentos: list[Apontamento] | None = None) -> list[Ligacao]:
+    """Código primeiro. O modelo só entra, pelos apontamentos, nos trechos que sobraram sem âncora."""
+    exp = ctx.expectativa
+    out: list[Ligacao] = []
+    anterior: Ligacao | None = None
+    for t in trechos:
+        lig: Ligacao | None = None
+        # A1 — termo do pacote: tipo de assunto (e assunto aberto do mesmo tipo e chaves, se houver)
+        for tipo in pacote.tipos.values():
+            termo = _termo_presente(t.texto, tipo.termos)
+            if termo:
+                chaves = _chaves_no_texto(t.texto, pacote)
+                aberto = next((a for a in c.abertos() if a.tipo == tipo.id and (not chaves or a.chaves == chaves)), None)
+                if aberto:
+                    lig = Ligacao(t.id, aberto.id, "assunto", ancora=termo, conferida=True, chaves=chaves)
+                else:
+                    lig = Ligacao(t.id, tipo.id, "tipo", ancora=termo, conferida=True, chaves=chaves)
+                break
+        # A2 — opção oferecida pela expectativa aberta, escrita como está
+        if lig is None and exp:
+            for resposta in exp.respostas:
+                if resposta != "<opcao>" and _termo_presente(t.texto, (resposta,)):
+                    lig = Ligacao(t.id, exp.id, "expectativa", resposta=resposta, ancora=resposta, conferida=True)
+                    break
+        # A3 — forma já conferida para este tipo de pergunta (dicionário do pacote)
+        if lig is None and exp:
+            for resposta, formas in pacote.formas_conferidas.get(exp.tipo, {}).items():
+                if _norm(t.texto) in {_norm(f) for f in formas} and resposta in exp.respostas:
+                    lig = Ligacao(t.id, exp.id, "expectativa", resposta=resposta, ancora=f"forma:{_norm(t.texto)}", conferida=True)
+                    break
+        # A4 — pedido de humano só com termo do pacote
+        if lig is None and t.ato == "pede_humano":
+            termo = _termo_presente(t.texto, pacote.termos_humano)
+            lig = Ligacao(t.id, "humano", "tipo", ancora=termo, conferida=bool(termo))
+        # A5 — informação sem termo vai com o trecho anterior da mesma mensagem
+        if lig is None and t.ato == "informacao" and anterior and anterior.classe in ("tipo", "assunto"):
+            lig = Ligacao(t.id, anterior.alvo, anterior.classe, ancora=f"segue:{anterior.trecho}", conferida=True)
+        # A6 — sobrou: apontamento do modelo, dentro da lista fechada, como marca não conferida
+        if lig is None:
+            ap = next((a for a in (apontamentos or []) if a.trecho == t.id), None)
+            if ap and ap.alvo:
+                alvo = next((a for a in ctx.alvos if a.id == ap.alvo), None)
+                lig = Ligacao(t.id, ap.alvo, alvo.classe if alvo else "nenhum", resposta=ap.resposta, ancora=None, conferida=False)
+            else:
+                lig = Ligacao(t.id, None, "nenhum")
+        # ocasião e destinatário, sempre por termo literal
+        lig.ocasiao = next((o for o, termos in pacote.ocasioes.items() if _termo_presente(t.texto, termos)), None)
+        if re.search(r"\b(meu|minha)\s+(\w+)", _norm(t.texto)):
+            lig.para = re.search(r"\b(meu|minha)\s+(\w+)", _norm(t.texto)).group(0)
+        out.append(lig)
+        anterior = lig
+    return out
+
+
+def verificar_ligacao(ligacoes: list[Ligacao], ctx: Contexto) -> tuple[list[Ligacao], list[str]]:
+    """F4b. Alvo tem de estar na lista fechada; resposta, entre as admitidas. Reprovou: vira nenhum."""
+    problemas: list[str] = []
+    ids = {a.id: a for a in ctx.alvos}
+    ids["humano"] = Alvo("humano", "tipo", "humano")
+    for lig in ligacoes:
+        if lig.classe == "nenhum":
+            continue
+        alvo = ids.get(lig.alvo or "")
+        if alvo is None or alvo.classe != lig.classe:
+            problemas.append(f"{lig.trecho}: alvo fora da lista: {lig.alvo}")
+            lig.alvo, lig.classe, lig.conferida, lig.resposta = None, "nenhum", False, None
+            continue
+        if lig.classe == "expectativa":
+            admitidas = set(alvo.respostas)
+            if "<opcao>" in admitidas:
+                admitidas |= set(ctx.expectativa.respostas) if ctx.expectativa else set()
+            if lig.resposta not in admitidas:
+                problemas.append(f"{lig.trecho}: resposta não admitida: {lig.resposta}")
+                lig.alvo, lig.classe, lig.conferida, lig.resposta = None, "nenhum", False, None
+    return ligacoes, problemas
+
+
+# --------------------------------------------------------------------------- 3 Investigar
+
+
+@dataclass
+class Evidencia:
+    assunto: str
+    ponta: str
+    situacao: SituacaoPonta
+    fatos: list[Fato]
+    fora_do_pedido: list[str]
+
+
+@dataclass
+class Lacuna:
+    turno: str
+    trecho: str
+    motivo: Literal["sem_tipo", "sem_dado"]
+    assunto: str
+
+
+def _seq(prefixo: str, n: int) -> str:
+    return f"{prefixo}{n}"
+
+
+def investigar(c: Conversa, ligacoes: list[Ligacao], trechos: list[Trecho], pacote: Pacote, fonte: Fonte, turno: str) -> tuple[list[Evidencia], list[Lacuna], list[str]]:
+    """A árvore por assunto. Só código. Devolve evidências, lacunas e o que ficou para esclarecer."""
+    evidencias: list[Evidencia] = []
+    lacunas: list[Lacuna] = []
+    nao_conferidas: list[str] = []
+    por_id = {t.id: t for t in trechos}
+    criado: dict[str, str] = {}                 # trecho -> assunto aberto por ele neste turno
+    pedidos: list[tuple[Assunto, Trecho]] = []  # pontas a abrir, depois de completar os assuntos
+    for lig in ligacoes:
+        t = por_id[lig.trecho]
+        if lig.ancora and lig.ancora.startswith("segue:") and lig.ancora[6:] in criado:
+            lig.classe, lig.alvo = "assunto", criado[lig.ancora[6:]]   # complemento do trecho anterior
+        if not lig.conferida and lig.classe != "nenhum":
+            nao_conferidas.append(lig.trecho)      # regra de corte: pode responder dizendo o que entendeu; nunca fecha nem transfere
+            if lig.classe == "expectativa":
+                continue
+        if lig.classe == "nenhum":
+            if t.ato in ("pedido", "pergunta"):
+                a = Assunto(_seq("A", len(c.assuntos) + 1), None, [t.texto], "para_equipe", para=lig.para or "cliente")
+                c.assuntos.append(a)
+                lacunas.append(Lacuna(turno, t.texto, "sem_tipo", a.id))
+            continue
+        if lig.classe == "expectativa":
+            continue                                # efeito aplicado em decidir(), pela expectativa
+        if lig.alvo == "humano":
+            a = Assunto(_seq("A", len(c.assuntos) + 1), "humano", [t.texto], "para_equipe")
+            c.assuntos.append(a)
+            continue
+        # tipo novo ou assunto aberto: primeiro abre e completa o assunto; as pontas vêm depois, com a
+        # ocasião e as chaves já conhecidas (a informação "lua de mel" pode vir depois do pedido)
+        if lig.classe == "tipo":
+            tipo = pacote.tipos[lig.alvo]
+            a = Assunto(_seq("A", len(c.assuntos) + 1), tipo.id, [t.texto], para=lig.para or "cliente", chaves=dict(lig.chaves), ocasiao=lig.ocasiao)
+            c.assuntos.append(a)
+            criado[lig.trecho] = a.id
+            if tipo.destino == "equipe" or tipo.acao != "responder":
+                a.situacao = "para_equipe"
+                continue
+        else:
+            a = c.assunto(lig.alvo)
+            if lig.ocasiao and not a.ocasiao:
+                a.ocasiao = lig.ocasiao
+            if t.ato == "informacao" and not lig.chaves:
+                continue                            # complemento: não abre ponta
+        pedidos.append((a, t))
+    for a, t in pedidos:
+        tipo = pacote.tipos[a.tipo]
+        atributo = _termo_presente(t.texto, tipo.atributos)
+        ponta = Ponta(_seq("P", len(a.pontas) + 1), atributo)
+        a.pontas.append(ponta)
+        fatos = fonte(tipo.id, a.chaves)
+        if not fatos:
+            ponta.situacao = "sem_dado"
+            a.situacao = "para_equipe"
+            lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
+            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], []))
+            continue
+        if atributo:
+            usados = [f for f in fatos if f.atributo == atributo]
+        elif tipo.amplo:
+            opcoes = list(tipo.opcoes_por_ocasiao.get(a.ocasiao or "", ())) or sorted({f.atributo for f in fatos})
+            ponta.situacao, ponta.opcoes = "a_esclarecer", opcoes
+            evidencias.append(Evidencia(a.id, ponta.id, "a_esclarecer", [], [f.id for f in fatos]))
+            continue
+        else:
+            usados = [f for f in fatos if not f.ocasioes or (a.ocasiao in f.ocasioes)]
+        usados = [f for f in usados if f.id not in a.fatos_ditos]
+        if not usados:
+            ponta.situacao = "sem_dado"
+            lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
+            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], [f.id for f in fatos]))
+            continue
+        ponta.fatos = [f.id for f in usados]
+        evidencias.append(Evidencia(a.id, ponta.id, "aberta", usados, [f.id for f in fatos if f not in usados]))
+    # pontas abertas por escolha do cliente (expectativa "escolha" cumprida) ainda sem fato
+    for a in c.abertos():
+        for ponta in a.pontas:
+            if ponta.situacao == "aberta" and ponta.atributo and not ponta.fatos and a.tipo:
+                fatos = [f for f in fonte(a.tipo, a.chaves) if f.atributo == ponta.atributo and f.id not in a.fatos_ditos]
+                if fatos:
+                    ponta.fatos = [f.id for f in fatos]
+                    evidencias.append(Evidencia(a.id, ponta.id, "aberta", fatos, []))
+                else:
+                    ponta.situacao = "sem_dado"
+                    lacunas.append(Lacuna(turno, ponta.atributo, "sem_dado", a.id))
+                    evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], []))
+    return evidencias, lacunas, nao_conferidas
+
+
+# --------------------------------------------------------------------------- 4 a 6: decidir e aplicar
+
+Movimento = Literal["answer", "clarify", "check", "announce_transfer", "transfer", "close", "say_understood", "ask_which"]
+
+
+@dataclass
+class Orientacao:
+    movimento: str
+    assunto: str | None = None
+    fatos: list[Fato] = field(default_factory=list)
+    opcoes: list[str] = field(default_factory=list)
+    anunciar: list[str] = field(default_factory=list)      # assuntos que ficam para depois
+    pergunta: str | None = None                             # tipo do catálogo
+    respostas: dict[str, str] = field(default_factory=dict)
+    nao_conferidas: list[str] = field(default_factory=list)
+    regra: str = ""
+
+
+def aplicar_expectativa(c: Conversa, ligacoes: list[Ligacao]) -> str | None:
+    """Efeito da resposta à expectativa aberta, só com ligação conferida. Devolve o efeito aplicado."""
+    exp = c.expectativa
+    if not exp or exp.situacao != "aberta":
+        return None
+    resp = next((l for l in ligacoes if l.classe == "expectativa" and l.conferida), None)
+    if resp is None:
+        if any(l.classe in ("tipo", "assunto") for l in ligacoes):
+            exp.situacao = "substituida"            # o cliente trouxe outra coisa
+        return None
+    exp.situacao = "cumprida"
+    efeito = exp.respostas.get(resp.resposta) or ("abrir_ponta" if "<opcao>" in exp.respostas else None)
+    alvo = c.assunto(exp.assunto) if exp.assunto else None
+    if efeito == "fechar_assunto" and alvo:
+        # A5: pergunta ou pedido no mesmo turno sobre o mesmo assunto vence o fecho
+        if any(l.classe == "assunto" and l.alvo == alvo.id for l in ligacoes):
+            return "manter"
+        if not alvo.pontas_abertas():
+            alvo.situacao = "resolvido"
+            if c.assunto_ativo == alvo.id:
+                c.assunto_ativo = None
+    if efeito == "abrir_ponta" and alvo:
+        for p in alvo.pontas:
+            if p.situacao == "a_esclarecer":
+                p.situacao, p.atributo = "aberta", resp.resposta
+        if alvo.situacao == "aguardando_cliente":
+            alvo.situacao = "aberto"
+    return efeito
+
+
+def decidir(c: Conversa, efeito: str | None, evidencias: list[Evidencia], nao_conferidas: list[str], pacote: Pacote) -> Orientacao:
+    """Escolhe um movimento para o assunto ativo. Cada transição tem a guarda escrita na regra."""
+    if efeito == "transferir":
+        return Orientacao("transfer", regra="G6: aceite registrado na expectativa de transferência")
+    if efeito == "perguntar_o_que_faltou" and c.assunto_ativo:
+        return Orientacao("ask_which", c.assunto_ativo, regra="G3: cliente disse que faltou algo")
+    # ligação não conferida sem nada a responder: diz o que entendeu ou pergunta; nunca move estado sozinha
+    if nao_conferidas and not evidencias:
+        return Orientacao("say_understood", c.assunto_ativo, nao_conferidas=nao_conferidas, regra="corte: marca não conferida")
+    # ativa o próximo assunto da IA, na ordem do cliente
+    if c.assunto_ativo is None:
+        prox = next((a for a in c.assuntos if a.situacao in ("aberto", "aguardando_cliente")), None)
+        if prox:
+            prox.situacao, c.assunto_ativo = "ativo", prox.id
+    if c.assunto_ativo:
+        a = c.assunto(c.assunto_ativo)
+        anunciar = [x.id for x in c.assuntos if x.id != a.id and x.situacao in ("aberto", "aguardando_cliente")]
+        ev = [e for e in evidencias if e.assunto == a.id]
+        pontas_com_fato = [e for e in ev if e.situacao == "aberta" and e.fatos]
+        if pontas_com_fato:
+            fatos = [f for e in pontas_com_fato for f in e.fatos]
+            return Orientacao("answer", a.id, fatos=fatos, anunciar=anunciar, pergunta="check_de_fechamento",
+                              respostas=pacote.perguntas["check_de_fechamento"].respostas, nao_conferidas=nao_conferidas,
+                              regra="G1: ponta com fato filtrado e ainda não dito")
+        amplas = [p for p in a.pontas if p.situacao == "a_esclarecer"]
+        if amplas:
+            return Orientacao("clarify", a.id, opcoes=amplas[0].opcoes, anunciar=anunciar, pergunta="escolha",
+                              respostas={o: "abrir_ponta" for o in amplas[0].opcoes}, regra="G2: pedido amplo, opções da base")
+        if not a.pontas_abertas():
+            return Orientacao("check", a.id, anunciar=anunciar, pergunta="check_de_fechamento",
+                              respostas=pacote.perguntas["check_de_fechamento"].respostas, regra="G3: assunto sem pontas abertas")
+        return Orientacao("ask_which", a.id, regra="G3b: ponta aberta sem evidência")
+    # sem assunto da IA aberto
+    if c.para_equipe():
+        if c.expectativa and c.expectativa.tipo == "confirmacao_transferencia" and c.expectativa.situacao == "aberta":
+            return Orientacao("ask_which", regra="G5: aguardando aceite")
+        return Orientacao("announce_transfer", anunciar=[a.id for a in c.para_equipe()], pergunta="confirmacao_transferencia",
+                          respostas=pacote.perguntas["confirmacao_transferencia"].respostas,
+                          regra="G5: nenhum assunto da IA aberto e há assunto para a equipe")
+    return Orientacao("close", regra="G7: nada aberto, nada para a equipe")
+
+
+def aplicar_decisao(c: Conversa, o: Orientacao, texto_enviado: str, turno: str, versao_esperada: int) -> list[str]:
+    """Grava expectativa e fatos ditos ANTES do envio. Versão errada = turno obsoleto: nada muda."""
+    if c.versao != versao_esperada:
+        return ["F5: versão do estado mudou durante o turno"]
+    if o.movimento == "transfer":
+        c.dono = "humano"
+    if o.assunto and o.fatos:
+        a = c.assunto(o.assunto)
+        a.fatos_ditos += [f.id for f in o.fatos if f.id not in a.fatos_ditos]
+        for p in a.pontas:
+            if p.situacao == "aberta" and p.fatos and set(p.fatos) <= set(a.fatos_ditos):
+                p.situacao = "respondida"
+    if o.movimento == "clarify" and o.assunto:
+        c.assunto(o.assunto).situacao = "aguardando_cliente"
+        if c.assunto_ativo == o.assunto:
+            c.assunto_ativo = None
+    if o.pergunta:
+        c.expectativa = Expectativa(f"E{len(c.turnos) + 1}", o.pergunta, o.assunto, texto_enviado, dict(o.respostas), turno)
+    else:
+        c.expectativa = None
+    c.ultima_fala = texto_enviado
+    c.versao += 1
+    return []
+
+
+def expirar(c: Conversa, turnos_passados: int) -> None:
+    if c.expectativa and c.expectativa.situacao == "aberta" and turnos_passados > c.expectativa.expira_em_turnos:
+        c.expectativa.situacao = "expirada"
+
+
+# --------------------------------------------------------------------------- registro e rastro
+
+
+@dataclass
+class RegistroTurno:
+    turno: str
+    mensagem: str
+    autor: str
+    estado_antes: dict
+    contexto: dict
+    traducao: list[dict]
+    verificacao_traducao: list[str]
+    ligacoes: list[dict]
+    verificacao_ligacao: list[str]
+    evidencias: list[dict]
+    lacunas: list[dict]
+    orientacao: dict
+    enviado: str
+    estado_depois: dict
+
+
+def _snapshot(c: Conversa) -> dict:
+    return {
+        "versao": c.versao, "dono": c.dono, "ativo": c.assunto_ativo,
+        "assuntos": [{"id": a.id, "tipo": a.tipo, "situacao": a.situacao, "pontas": [(p.id, p.atributo, p.situacao) for p in a.pontas], "ditos": list(a.fatos_ditos)} for a in c.assuntos],
+        "expectativa": None if not c.expectativa else {"id": c.expectativa.id, "tipo": c.expectativa.tipo, "situacao": c.expectativa.situacao, "respostas": list(c.expectativa.respostas)},
+    }
+
+
+def registrar(c: Conversa, reg: RegistroTurno) -> None:
+    c.turnos.append(reg)
+
+
+def rastro(reg: RegistroTurno) -> str:
+    """A ficha do turno, para ler: o que enviei, o que esperava, o que chegou, onde liguei, o que marquei."""
+    linhas = [f"== turno {reg.turno} ({reg.autor}): {reg.mensagem!r}"]
+    exp = reg.estado_antes.get("expectativa")
+    linhas.append(f"  enviei antes: {reg.contexto['ultima_fala']!r}")
+    linhas.append(f"  esperava: {exp['tipo'] + ' ' + str(exp['respostas']) if exp else 'nada'}")
+    for t in reg.traducao:
+        linhas.append(f"  trecho {t['id']} [{t['ato']}]: {t['texto']!r}")
+    for p in reg.verificacao_traducao:
+        linhas.append(f"    F4 reprovou: {p}")
+    for l in reg.ligacoes:
+        prova = f"âncora {l['ancora']!r}" if l["conferida"] else "NÃO CONFERIDA"
+        linhas.append(f"  ligação {l['trecho']} → {l['classe']} {l['alvo']} {('resposta=' + str(l['resposta'])) if l['resposta'] else ''} ({prova})")
+    for p in reg.verificacao_ligacao:
+        linhas.append(f"    F4b reprovou: {p}")
+    for e in reg.evidencias:
+        linhas.append(f"  investigar {e['assunto']}.{e['ponta']}: {e['situacao']} fatos={e['fatos']} fora_do_pedido={e['fora_do_pedido']}")
+    for l in reg.lacunas:
+        linhas.append(f"  LACUNA ({l['motivo']}) {l['assunto']}: {l['trecho']!r}")
+    o = reg.orientacao
+    if o.get("efeito"):
+        linhas.append(f"  expectativa cumprida → efeito {o['efeito']}")
+    linhas.append(f"  decisão: {o['movimento']} assunto={o['assunto']} anunciar={o['anunciar']} pergunta={o['pergunta']} não_conferidas={o['nao_conferidas']}  [{o['regra']}]")
+    linhas.append(f"  enviado: {reg.enviado!r}")
+    d = reg.estado_depois
+    linhas.append(f"  estado: ativo={d['ativo']} " + " ".join(f"{a['id']}:{a['tipo']}={a['situacao']}" for a in d["assuntos"]) + f" | expectativa={d['expectativa'] and d['expectativa']['tipo']}")
+    return "\n".join(linhas)
+
+
+# --------------------------------------------------------------------------- o turno inteiro
+
+
+def turno(c: Conversa, mensagem: str, traducao: list[Trecho], pacote: Pacote, fonte: Fonte, *,
+          apontamentos: list[Apontamento] | None = None, redator: Callable[[Orientacao], str] | None = None,
+          autor: str = "cliente") -> RegistroTurno:
+    """Um turno completo, com a tradução já dada (o modelo fica fora). Função de (estado, mensagem)."""
+    tid = f"t{len(c.turnos) + 1}"
+    antes = _snapshot(c)
+    versao = c.versao
+    ctx = carregar_contexto(c, pacote)
+    if ctx.problemas:
+        raise ValueError(f"Entrada reprovou: {ctx.problemas}")
+    trechos, prob_trad = verificar_traducao([replace(t) for t in traducao], mensagem)
+    ligs = ligar(trechos, ctx, c, pacote, apontamentos)
+    ligs, prob_lig = verificar_ligacao(ligs, ctx)
+    efeito = aplicar_expectativa(c, ligs)
+    evid, lacunas, nao_conf = investigar(c, ligs, trechos, pacote, fonte, tid)
+    o = decidir(c, efeito, evid, nao_conf, pacote)
+    enviado = (redator or _redator_padrao)(o)
+    erros = aplicar_decisao(c, o, enviado, tid, versao)
+    if erros:
+        raise ValueError(erros)
+    reg = RegistroTurno(
+        tid, mensagem, autor, antes,
+        {"ultima_fala": ctx.ultima_fala, "alvos": [a.id for a in ctx.alvos]},
+        [t.__dict__ for t in trechos], prob_trad,
+        [l.__dict__ for l in ligs], prob_lig,
+        [{"assunto": e.assunto, "ponta": e.ponta, "situacao": e.situacao, "fatos": [f.id for f in e.fatos], "fora_do_pedido": e.fora_do_pedido} for e in evid],
+        [l.__dict__ for l in lacunas],
+        {"movimento": o.movimento, "assunto": o.assunto, "anunciar": o.anunciar, "pergunta": o.pergunta, "regra": o.regra, "fatos": [f.id for f in o.fatos], "opcoes": o.opcoes, "efeito": efeito, "nao_conferidas": o.nao_conferidas},
+        enviado, _snapshot(c),
+    )
+    registrar(c, reg)
+    return reg
+
+
+def _redator_padrao(o: Orientacao) -> str:
+    """Só para o rastro: conteúdo em forma de nota, não a fala do agente."""
+    partes = [f"[{o.movimento}]"]
+    if o.fatos:
+        partes.append("fatos=" + ",".join(f.id for f in o.fatos))
+    if o.opcoes:
+        partes.append("opções=" + "/".join(o.opcoes))
+    if o.anunciar:
+        partes.append("depois=" + ",".join(o.anunciar))
+    if o.nao_conferidas:
+        partes.append("entendi?=" + ",".join(o.nao_conferidas))
+    if o.pergunta:
+        partes.append(f"pergunta={o.pergunta}")
+    return " ".join(partes)
+
+
+def enviar_fora_do_turno(c: Conversa, texto: str, autor: str, pergunta: TipoPergunta | None = None, assunto: str | None = None) -> None:
+    """Mensagem de pessoa, proativa ou do sistema: também grava envio e expectativa."""
+    c.ultima_fala = texto
+    c.expectativa = Expectativa(f"E{len(c.turnos) + 1}x", pergunta.id, assunto, texto, dict(pergunta.respostas), f"fora{len(c.turnos)}") if pergunta else None
+    c.versao += 1
