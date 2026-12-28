@@ -14,7 +14,8 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
 - Este arquivo, o CLAUDE.md, `.claude/`, o plano aprovado e o plano ativo só o Matheus muda. Tudo que não está escrito
   no passo ativo (recomendação, refatoração, dependência, arquivo novo, mudança de abordagem, passo ou plano novo) é
   proposta com contexto, no campo `proposta` do passo e na conversa: o quê, por quê, o que verificou, o que testou, o
-  que muda. Só executa com o sim (regra 18).
+  que muda. O sim é a palavra **autorizo**, escrita pelo Matheus no campo `autorizacao` do passo; sem ela a trava
+  bloqueia toda edição e todo comando que escreve, inclusive no terminal (regra 18).
 - Toda decisão do Matheus ou do cliente é registrada em `docs/decisoes/` antes de qualquer execução que dependa dela;
   escolha de peça com medição vira ADR em `docs/architecture/decisions/`. Decisão nunca entra aqui nem no CLAUDE.md.
 - Antes de perguntar, consulte `docs/decisoes/` e o plano: o que já foi decidido não se pergunta de novo.
@@ -75,7 +76,8 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
     código em `.claude/rules/` com `paths:`; plano, decisão, histórico e pendências em
     `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`).
 18. Perguntar com contexto, corrigir na causa, sem remendo: nada fora do passo ativo sem
-    proposta (o quê, por quê, verificado, testado, impacto) e sem o sim; toda correção
+    proposta (o quê, por quê, verificado, testado, impacto) e sem o `autorizo` do Matheus
+    no passo; comando no terminal passa pela mesma trava que a edição; toda correção
     segue o rastro do turno (registro e trace no Langfuse) até a etapa onde o erro nasceu,
     o caso é escrito nela, a correção é feita nela e a suíte inteira roda depois; nenhum
     `if` para um caso, `except` que engole erro, valor fixo para passar teste ou ajuste de
@@ -93,7 +95,7 @@ python -m ruff check src tests scripts             # código limpo (regra 18)
 python scripts/conferir_instrucoes.py              # três camadas, mapa e plano
 python scripts/conferir_passo.py                   # proposta, causa e remendo (regra 18)
 bash .claude/hooks/prova.sh                        # prova de bloqueio das travas
-cp scripts/pre-commit .git/hooks/pre-commit        # uma vez por clone: trava do commit
+cp scripts/pre-commit .git/hooks/pre-commit        # uma vez por clone, o Matheus: trava do commit
 ```
 
 Dependência nova entra no `requirements.txt` no mesmo commit em que entra no código.
@@ -126,7 +128,7 @@ O agente:
 
 | Assunto | Arquivo |
 |---|---|
-| Passo ativo, arquivos permitidos, critério, estado, proposta, causa e plano citado | `docs/plano-ativo.json` |
+| Passo ativo, arquivos permitidos, critério, estado, proposta, autorizo, causa e plano citado | `docs/plano-ativo.json` |
 | Texto inteiro de cada plano aprovado; gate e handoff | `docs/plans/` |
 | Decisões do Matheus e do cliente, uma por arquivo, com data e motivo | `docs/decisoes/` |
 | Passos concluídos, com data e prova (commit, teste) | `docs/historico.md` |

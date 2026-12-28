@@ -1,27 +1,42 @@
 {
   "permissions": {
-    "deny": ["Read(./.env.keys)", "Read(./**/.env.keys)"]
+    "deny": [
+      "Read(./.env.keys)",
+      "Read(./**/.env.keys)"
+    ]
   },
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "bash .claude/hooks/inicio.sh" }
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/inicio.sh"
+          }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
         "hooks": [
-          { "type": "command", "command": "bash .claude/hooks/protegidos.sh" },
-          { "type": "command", "command": "bash .claude/hooks/plano-ativo.sh" }
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/protegidos.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/plano-ativo.sh"
+          }
         ]
       },
       {
-        "matcher": "Read|Bash",
+        "matcher": "Read",
         "hooks": [
-          { "type": "command", "command": "bash .claude/hooks/protegidos.sh" }
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/protegidos.sh"
+          }
         ]
       }
     ]

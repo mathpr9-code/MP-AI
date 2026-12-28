@@ -28,6 +28,7 @@ def test_plano_ativo_tem_passo_arquivos_criterio_e_estado():
     ativo = next(p for p in plano["passos"] if p["id"] == plano["passo_ativo"])
     assert ativo["arquivos_permitidos"] and ativo["criterio"]
     assert ativo["estado"] in plano["estados_validos"]
+    assert ativo["autorizacao"]["texto"] == "autorizo" and ativo["proposta"]["por_que"]
 
 
 def test_toda_fronteira_tem_caso():
@@ -97,31 +98,34 @@ def _plano(tmp_path: Path, passo: dict) -> Path:
 
 
 PROPOSTA = {"o_que": "x", "por_que": "y", "verificado": "z", "testado": "w", "impacto": "v"}
+AUTORIZO = {"texto": "autorizo", "por": "Matheus Pereira Ribeiro", "em": "2026-12-28"}
 
 
 def test_t3_recusa_passo_sem_proposta_com_contexto(tmp_path):
     conferir_passo = _modulo("conferir_passo")
-    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": {"o_que": "x"}})
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": {"o_que": "x"}, "autorizacao": AUTORIZO})
     problemas = conferir_passo.conferir(raiz, [])
     assert any("proposta sem por_que" in p for p in problemas), problemas
     raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": PROPOSTA})
+    assert any("sem o 'autorizo'" in p for p in conferir_passo.conferir(raiz, []))
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": PROPOSTA, "autorizacao": AUTORIZO})
     assert conferir_passo.conferir(raiz, []) == []
 
 
 def test_t3_recusa_correcao_sem_causa_e_sem_caso(tmp_path):
     conferir_passo = _modulo("conferir_passo")
-    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA, "causa": {"etapa": "carregar_contexto"}})
+    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA, "autorizacao": AUTORIZO, "causa": {"etapa": "carregar_contexto"}})
     problemas = conferir_passo.conferir(raiz, ["src/mp_agent/conversa.py"])
     assert any("sem causa (fronteira, rastro)" in p for p in problemas), problemas
     assert any("sem caso novo ou alterado" in p for p in problemas), problemas
-    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA,
+    raiz = _plano(tmp_path, {"id": "fix", "tipo": "correcao", "proposta": PROPOSTA, "autorizacao": AUTORIZO,
                              "causa": {"etapa": "carregar_contexto", "fronteira": "F3", "rastro": "trace 4c695d0c"}})
     assert conferir_passo.conferir(raiz, ["src/mp_agent/conversa.py", "tests/error_suite/cases/ERR-0047.yaml"]) == []
 
 
 def test_t3_recusa_remendo_em_src(tmp_path):
     conferir_passo = _modulo("conferir_passo")
-    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": PROPOSTA})
+    raiz = _plano(tmp_path, {"id": "p1", "tipo": "construcao", "proposta": PROPOSTA, "autorizacao": AUTORIZO})
     (raiz / "src" / "a.py").write_text("x = 1  # FIXME depois\ntry:\n    pass\nexcept Exception:\n    pass\n", encoding="utf-8")
     (raiz / "src" / "b.py").write_text("# todo assunto aberto fica na agenda\n", encoding="utf-8")
     problemas = conferir_passo.conferir(raiz, [])

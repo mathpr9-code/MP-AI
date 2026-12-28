@@ -26,6 +26,14 @@ Como trava: `scripts/conferir_passo.py` roda no T3 (pre-commit) e recusa o commi
 bloqueio têm prova em `tests/test_arquitetura.py`. Vale para o framework de IA, para o Framework Chatbot e para todo
 projeto que copia `referencia/`.
 
+4. **O sim é a palavra `autorizo`, escrita pelo Matheus, e o terminal não é furo** (complemento de 28/12, 18h20).
+   A trava só libera o passo ativo quando o campo `autorizacao.texto` do passo é `autorizo`; "ok" no chat não
+   libera nada, e o agente não preenche esse campo porque o plano é protegido. Comando no terminal (`Bash`) passa
+   pela mesma trava que a edição: escrita em arquivo protegido ou fora do passo (redirecionamento, `sed -i`, `tee`,
+   `cp`, `mv`, `rm`, `touch`, interpretador inline, heredoc) é bloqueada; `git commit -n`, `--no-verify`,
+   `core.hooksPath`, `push --force` e `.env.keys` são recusados em qualquer forma; `.git/hooks` e
+   `scripts/pre-commit` entram nos protegidos.
+
 ## Por quê
 
 A trava existe para o modelo fazer o que foi planejado, não o que ele quer. O que estava só em texto ("proponha e

@@ -2,9 +2,10 @@
 
 Três verificações, todas em código:
 
-1. Proposta com contexto. O passo ativo de docs/plano-ativo.json traz `proposta` com as cinco chaves
-   preenchidas (o_que, por_que, verificado, testado, impacto). É o registro do "pedi permissão e
-   trouxe o contexto" antes de agir; sem ela, o commit é recusado.
+1. Proposta com contexto e o autorizo. O passo ativo de docs/plano-ativo.json traz `proposta` com as
+   cinco chaves preenchidas (o_que, por_que, verificado, testado, impacto) e `autorizacao.texto` igual
+   a "autorizo", escrito pelo Matheus. É o registro do "pedi permissão com contexto e recebi o sim"
+   antes de agir; sem os dois, o commit é recusado (e a T1 já bloqueia a edição).
 2. Causa, não sintoma. Passo com `tipo: correcao` traz `causa` (etapa de origem, fronteira e rastro:
    id do trace no Langfuse ou do registro do turno) e o commit inclui um caso novo ou alterado em
    tests/error_suite/cases/. Erro vira caso na etapa onde nasceu, antes da correção.
@@ -33,11 +34,14 @@ def conferir_proposta(plano: dict) -> list[str]:
     ativo = next((p for p in plano["passos"] if p["id"] == plano["passo_ativo"]), None)
     if ativo is None:
         return [f"passo ativo {plano['passo_ativo']!r} não existe no plano"]
+    problemas = []
     proposta = ativo.get("proposta") or {}
     vazias = [c for c in CHAVES_PROPOSTA if not str(proposta.get(c, "")).strip()]
     if vazias:
-        return [f"passo {ativo['id']}: proposta sem {', '.join(vazias)} (o agente propõe com contexto antes de agir)"]
-    return []
+        problemas.append(f"passo {ativo['id']}: proposta sem {', '.join(vazias)} (o agente propõe com contexto antes de agir)")
+    if str((ativo.get("autorizacao") or {}).get("texto", "")).strip().lower() != "autorizo":
+        problemas.append(f"passo {ativo['id']}: sem o 'autorizo' do Matheus no campo autorizacao")
+    return problemas
 
 
 def conferir_causa(plano: dict, staged: list[str]) -> list[str]:

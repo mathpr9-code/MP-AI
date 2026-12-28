@@ -13,6 +13,8 @@ print(f"Passo ativo: {ativo['id']} — {ativo.get('nome') or ativo.get('titulo')
 print(f"Plano: {plano.get('plano', 'não citado')}")
 print("Arquivos permitidos: " + ", ".join(ativo["arquivos_permitidos"]))
 print(f"Critério: {ativo['criterio']}")
+aut = (ativo.get("autorizacao") or {}).get("texto", "")
+print("Autorização do Matheus: " + ("autorizo (" + str(ativo['autorizacao'].get('em', '')) + ")" if aut.strip().lower() == "autorizo" else "AUSENTE — nenhuma edição ou comando que escreve até o Matheus escrever autorizo no plano"))
 print("Registre a qualquer momento em: " + ", ".join(plano.get("sempre_editaveis", [])))
 print("Cite o passo ativo na primeira mensagem da sessão.")
 PY

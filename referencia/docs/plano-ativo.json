@@ -21,9 +21,12 @@
       ],
       "criterio": "pytest verde; test_arquitetura verde; prova de bloqueio dos hooks demonstrada",
       "estado": "implementado",
-      "aprovado_por": "Matheus Pereira Ribeiro",
-      "aprovado_em": "2026-12-04",
-      "tipo": "construcao"
+      "tipo": "construcao",
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-04"
+      }
     },
     {
       "id": "ref-02",
@@ -39,8 +42,6 @@
       ],
       "criterio": "conferir_instrucoes.py sem problema; pytest verde; prova de bloqueio cobre AGENTS.md, .claude/rules/, plano citado e sempre_editaveis",
       "estado": "implementado",
-      "aprovado_por": "Matheus Pereira Ribeiro",
-      "aprovado_em": "2026-12-08",
       "tipo": "construcao",
       "proposta": {
         "o_que": "Levar as instruções do agente de código para três camadas (AGENTS.md importado pelo CLAUDE.md, regras por caminho, registro em docs/) e a conferência T4 das instruções",
@@ -48,6 +49,11 @@
         "verificado": "documentação de memória do Claude Code (08/12/2026); contagem de linhas do CLAUDE.md antigo",
         "testado": "scripts/conferir_instrucoes.py reprova CLAUDE.md sem import e mapa quebrado; prova de bloqueio cobre AGENTS.md e .claude/rules/",
         "impacto": "nenhuma mudança de comportamento do agente; só onde cada instrução mora"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-08"
       }
     }
   ],
@@ -57,10 +63,11 @@
     "validado",
     "autorizado"
   ],
-  "regra": "Passo novo, arquivo fora da lista ou mudança deste plano só com aprovação do Matheus registrada aqui e no plano citado. Toda ação fora do escrito no passo ativo é proposta com contexto (campo proposta) e espera o sim.",
+  "regra": "Passo novo, arquivo fora da lista ou mudança deste plano só com o autorizo do Matheus registrado aqui e no plano citado. Toda ação fora do escrito no passo ativo é proposta com contexto (campo proposta) e espera o autorizo. Comando no terminal passa pela mesma trava que a edição.",
   "campos_do_passo": {
     "tipo": "construcao | correcao | medicao",
     "proposta": "obrigatória em todo passo: o_que, por_que, verificado, testado, impacto (regra 18; a T3 recusa commit sem ela)",
-    "causa": "obrigatória em passo correcao: etapa (onde o erro nasceu), fronteira (F1 a F10), rastro (id do trace no Langfuse ou do registro do turno); a T3 exige caso em tests/error_suite/cases/"
+    "causa": "obrigatória em passo correcao: etapa (onde o erro nasceu), fronteira (F1 a F10), rastro (id do trace no Langfuse ou do registro do turno); a T3 exige caso em tests/error_suite/cases/",
+    "autorizacao": "obrigatória: o Matheus escreve a palavra autorizo (texto), com por e em; sem ela a T1 bloqueia toda edição e todo comando que escreve, mesmo no arquivo permitido. O agente não preenche este campo: o plano é protegido pela T2, inclusive por Bash"
   }
 }
