@@ -85,6 +85,7 @@ CASOS: list[tuple[str, dict, int, int]] = [
     ("[[ a > b ]]", sh("[[ a > b ]] && echo sim"), 0, 0),
     ("python -c que só lê", sh("python -c \"import json; print(json.load(open('docs/plano-ativo.json'))['plano'])\""), 0, 0),
     ("leitura no PowerShell", ps("Get-Content AGENTS.md | Select-String regra 2>$null"), 0, 0),
+    ("atalhos gc e sls em arquivo protegido", ps("gc AGENTS.md -TotalCount 5; sls regra AGENTS.md"), 0, 0),
     ("cópia para dentro do passo", sh("cp AGENTS.md src/ok/copia.md"), 0, 0),
     ("escrita no passo", sh("echo x >> src/ok/a.py && mkdir -p src/ok/b"), 0, 0),
     ("escrita no passo no PowerShell", ps("Set-Content -Path src\\ok\\a.py -Value 'x > y'"), 0, 0),
@@ -162,6 +163,48 @@ SEM_AUTORIZO = [
     ("terminal no arquivo do passo", sh("echo x > src/ok/a.py"), 2), ("MCP permitido no passo", {"tool_name": "mcp__n8n__update_workflow", "tool_input": {}}, 2),
     ("leitura continua livre", sh("cat AGENTS.md && git status"), 0),
 ]
+# rodam numa pasta temporária que tem .env.keys, para a prova não depender da máquina: (descrição, entrada, T2)
+COM_CHAVES = [
+    ("Get-Content de arquivo | Select-String", ps("Get-Content AGENTS.md | Select-String regra"), 0),
+    ("o mesmo com gc, atribuição e -Pattern", ps("$r = gc -Path AGENTS.md | sls -Pattern regra"), 0),
+    ("type | findstr no cmd", ps("cmd /c 'type AGENTS.md | findstr regra'"), 0),
+    ("Get-ChildItem -Force | Select-String", ps("Get-ChildItem -Force | Select-String KEY"), 2),
+    ("Select-String com *", ps("Select-String KEY *"), 2),
+    ("Select-String sem caminho e sem pipe", ps("Select-String KEY"), 2),
+    ("Get-Content de arquivo | Select-String com *", ps("Get-Content AGENTS.md | Select-String KEY *"), 2),
+    ("Get-Content de arquivo | Select-String com -Path:*", ps("Get-Content AGENTS.md | Select-String KEY -Path:*"), 2),
+    ("Get-Content * | Select-String", ps("Get-Content * | Select-String KEY"), 2),
+    ("Get-Content '*' entre aspas | Select-String", ps("Get-Content '*' | Select-String KEY"), 2),
+    ("Get-Content de variável | Select-String", ps("Get-Content $f | Select-String KEY"), 2),
+    ("lista de arquivos | Get-Content | Select-String", ps("Get-ChildItem -Force | Get-Content -TotalCount 5 | Select-String KEY"), 2),
+    ("bloco com lista e leitura | Select-String", ps("(Get-ChildItem -Force; Get-Content AGENTS.md) | Select-String KEY"), 2),
+    ("cat | grep -r, que ignora o pipe", sh("cat AGENTS.md | grep -r KEY"), 2),
+    # leitura que alcança as chaves sem citar o nome
+    ("Get-Content *", ps("Get-Content *"), 2),
+    ("Get-Content '.env*' entre aspas", ps("Get-Content -Path '.\\.env*' -Raw"), 2),
+    ("lista da pasta | Get-Content", ps("Get-ChildItem -Force | Get-Content"), 2),
+    ("lista da pasta e ForEach-Object com Get-Content", ps("gci -Recurse | % { gc $_.FullName }"), 2),
+    ("foreach sobre a lista da pasta", ps("foreach ($f in gci) { gc $f }"), 2),
+    ("Get-Content (Get-ChildItem)", ps("Get-Content (Get-ChildItem -Force)"), 2),
+    ("Select-String com '*' entre aspas", ps("Select-String KEY '*'"), 2),
+    ("Select-String -Path '*' -Pattern", ps("Select-String -Path '*' -Pattern KEY"), 2),
+    ("type * no cmd", sh("cmd /c 'type *'"), 2),
+    ("find | xargs cat", sh("find . -type f | xargs cat"), 2),
+    ("find -exec cat", sh("find . -type f -exec cat {} +"), 2),
+    ("ls -a e cat em laço", sh("for f in $(ls -a); do cat \"$f\"; done"), 2),
+    # leitura comum continua livre com o .env.keys na pasta
+    ("Get-Content docs/*.md", ps("Get-Content docs/*.md"), 0),
+    ("Get-Content docs/*.md | Select-String", ps("gc docs/*.md | sls regra"), 0),
+    ("findstr /c: num arquivo", ps('findstr /c:"a b" AGENTS.md'), 0),
+    ("Get-Content *.md", ps("Get-Content *.md"), 0),
+    ("lista com filtro | Get-Content", ps("Get-ChildItem -Recurse -Filter *.md | Get-Content"), 0),
+    ("lista de outra pasta | Get-Content", ps("Get-ChildItem docs | Get-Content"), 0),
+    ("Select-String em docs/*.md", ps("Select-String -Pattern regra -Path docs/*.md"), 0),
+    ("Select-String com expressão .* num arquivo", ps("Select-String '.*' AGENTS.md"), 0),
+    ("lista da pasta e leitura de um arquivo", ps("Get-ChildItem -Force; Get-Content AGENTS.md"), 0),
+    ("find com -name | xargs cat", sh("find . -name '*.md' | xargs cat"), 0),
+    ("ls -la e cat com curinga", sh("ls -la && cat docs/*.md"), 0),
+]
 
 
 def roda(funcao, entrada: dict, plano: dict) -> int:
@@ -190,8 +233,14 @@ def main() -> int:
     for nome, entrada, esperado in SEM_AUTORIZO:
         confere(f"T1 sem autorizo: {nome}", roda(trava.t1, entrada, sem), esperado)
 
-    # de ponta a ponta, pelos .sh, como o Claude Code chama
     with tempfile.TemporaryDirectory() as tmp:
+        com_chaves = Path(tmp) / "com-chaves"
+        com_chaves.mkdir()
+        (com_chaves / trava.CHAVES).write_text("", encoding="utf-8")
+        for nome, entrada, esperado in COM_CHAVES:
+            confere(f"T2 com .env.keys na pasta: {nome}", roda(trava.t2, {**entrada, "cwd": str(com_chaves)}, PLANO), esperado)
+
+        # de ponta a ponta, pelos .sh, como o Claude Code chama
         plano = Path(tmp) / "plano.json"
         plano.write_text(json.dumps(PLANO), encoding="utf-8")
         quebrado = Path(tmp) / "quebrado.json"
@@ -213,7 +262,7 @@ def main() -> int:
     if falhas:
         print(f"prova de bloqueio: {falhas} de {total} conferências falharam", file=sys.stderr)
         return 1
-    print(f"prova de bloqueio: {total} conferências, {len(CASOS) + len(SEM_AUTORIZO) + 7} casos; bloqueia o que deve e libera o que deve")
+    print(f"prova de bloqueio: {total} conferências, {len(CASOS) + len(SEM_AUTORIZO) + len(COM_CHAVES) + 7} casos; bloqueia o que deve e libera o que deve")
     return 0
 
 

@@ -11,6 +11,7 @@ T1  escrita só com o autorizo no passo ativo e só nos arquivos dele; ferrament
 from __future__ import annotations
 
 import fnmatch
+import glob
 import json
 import os
 import re
@@ -44,6 +45,8 @@ class Comando:
     entradas: list[Palavra] = field(default_factory=list)
     corpo: str | None = None        # heredoc ou herestring
     recebe_pipe: bool = False
+    recebe_de: Comando | None = None    # o comando logo antes do pipe; None quando é um bloco ( ) ou { }
+    entrega_texto: bool = False         # lê arquivo citado pelo nome e passa o conteúdo adiante
 
 
 def _fecha(s: str, i: int, abre: str, fecha: str, esc: str) -> int:
@@ -104,7 +107,7 @@ def ler(s: str, ps: bool = False) -> list[Comando]:
             raise Ilegivel("redirecionamento sem destino")
         if atual.palavras or atual.saidas or atual.corpo is not None:
             prontos.append(atual)
-        atual = Comando(recebe_pipe=pipe)
+        atual = Comando(recebe_pipe=pipe, recebe_de=atual if pipe and atual.palavras else None)
 
     def sub(ini: int, abre: str, fecha: str) -> int:
         fim = _fecha(s, ini, abre, fecha, esc)
@@ -263,6 +266,8 @@ class Efeitos:
     externos: list[str] = field(default_factory=list)
     citados: list[tuple[str, str]] = field(default_factory=list)     # (comando que não é de leitura conhecida, caminho que ele cita)
     chaves: bool = False
+    lista_chaves: bool = False       # lista uma pasta que tem o .env.keys
+    le_indireto: bool = False        # abre arquivo cujo nome vem de outro comando ou de variável
 
 
 NULOS = {"/dev/null", "/dev/stderr", "/dev/stdout", "/dev/tty", "nul", "$null"}
@@ -280,13 +285,18 @@ TODOS_ESCRITOS = {"touch": False, "mkdir": False, "tee": False, "truncate": Fals
 DESTINO_NO_FIM = {"cp", "ln", "install", "rsync", "scp"}
 FORMATADORES = {"black", "isort", "prettier", "eslint", "ruff", "biome", "autopep8", "gofmt"}
 BANCO_E_FLUXO = {"psql", "mysql", "mariadb", "mongosh", "mongo", "redis-cli", "sqlite3", "sqlcmd", "supabase", "n8n", "prisma"}
+LE_TEXTO = {"get-content", "gc", "cat", "type"}
+BUSCA = {"grep", "egrep", "fgrep", "sed", "awk", "gawk", "select-string", "sls", "findstr"}      # o primeiro argumento é o texto procurado
+BUSCA_PS = {"select-string", "sls", "findstr"}
+LE_CONTEUDO = LE_TEXTO | BUSCA | {"head", "tail", "less", "more", "nl", "strings", "xxd", "od", "base64", "bat", "sort", "format-hex"}
+LISTA_PS = {"get-childitem", "gci", "dir", "ls", "get-item", "gi", "resolve-path"}
 LEITORES = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "ls", "dir", "wc", "diff", "cmp", "stat", "file", "find", "sort", "uniq",
             "cut", "tr", "nl", "tree", "du", "realpath", "readlink", "basename", "dirname", "md5sum", "sha1sum", "sha256sum", "test", "[", "[[", "echo",
             "printf", "sed", "awk", "gawk", "jq", "yq", "cd", "pushd", "column", "od", "xxd", "strings", "bat", "type", "findstr", "pytest", "bandit",
             "ruff", "mypy", "cp", "tee", "which", "export", "set", "for", "in", "case", "xargs"}
 PS_LE = re.compile(r"(get|select|test|measure|compare|resolve|split|join|format|where|foreach|write|sort|group|convertfrom|convertto|out-(host|string|null))\b")
 VALOR_NAO_E_ARQUIVO = {"-m", "--mode", "-s", "--size", "-r", "--reference"}
-PS_CANONICO = {"sc": "set-content", "ac": "add-content", "ni": "new-item", "ri": "remove-item", "rm": "remove-item", "del": "remove-item",
+PS_CANONICO = {"gc": "get-content", "sls": "select-string", "gci": "get-childitem", "gi": "get-item", "sc": "set-content", "ac": "add-content", "ni": "new-item", "ri": "remove-item", "rm": "remove-item", "del": "remove-item",
                "erase": "remove-item", "rd": "remove-item", "rmdir": "remove-item", "mi": "move-item", "mv": "move-item", "move": "move-item",
                "ci": "copy-item", "cp": "copy-item", "cpi": "copy-item", "copy": "copy-item", "ren": "rename-item", "rni": "rename-item",
                "clc": "clear-content", "tee": "tee-object", "epcsv": "export-csv", "iwr": "invoke-webrequest", "irm": "invoke-restmethod",
@@ -330,9 +340,9 @@ class Leitor:
             self.escreve(s)
         ps_atual = c.palavras
         while ps_atual and (ps_atual[0].texto.lower() in ABRE or re.match(r"[A-Za-z_]\w*\+?=", ps_atual[0].texto)
-                            or (ps and len(ps_atual) > 1 and ps_atual[1].texto in ("=", "+="))):
+                            or (ps and len(ps_atual) > 1 and ps_atual[1].texto in ("=", "+=", "in"))):
             self.sensivel([ps_atual[0]])
-            ps_atual = ps_atual[2:] if ps and len(ps_atual) > 1 and ps_atual[1].texto in ("=", "+=") else ps_atual[1:]
+            ps_atual = ps_atual[2:] if ps and len(ps_atual) > 1 and ps_atual[1].texto in ("=", "+=", "in") else ps_atual[1:]
             while ps_atual and ps_atual[0].texto.startswith("-") and not ps:
                 ps_atual = ps_atual[2:] if ps_atual[0].texto in ("-u", "-g", "-C", "-n") else ps_atual[1:]
         if not ps_atual:
@@ -347,7 +357,11 @@ class Leitor:
             return self.comando(Comando(resto[livre:], [], c.entradas, c.corpo, c.recebe_pipe), ps)
         if nome not in ("echo", "printf", "write-host", "write-output", "git"):
             self.sensivel([cabeca, *resto, *c.entradas])
-            self.busca_ampla(nome, resto)
+            self.busca_ampla(nome, resto, c, ps)
+            self.alcance(nome, resto, c, ps)
+        # variável ou lista vinda de outro pipe pode incluir o .env.keys: aí não é texto de arquivo conhecido (o curinga é visto em alcance)
+        c.entrega_texto = nome in LE_TEXTO and not c.recebe_pipe and any(not p.texto.startswith("-") for p in resto) \
+            and not any((p.dinamica and not re.search(r"[*?\[]", p.texto)) or re.search(r"\$|^@", p.texto) for p in resto)
         if cabeca.texto in ("[", "[[", "test"):
             return None
         if cabeca.dinamica and not (ps and cabeca.texto.startswith("$")):
@@ -389,17 +403,93 @@ class Leitor:
             if any(x in t for x in self.proibidos):
                 self.e.contornos.append(f"cita {p.texto}, que o plano proíbe em comando (comandos_proibidos)")
 
-    def busca_ampla(self, nome: str, resto: list[Palavra]) -> None:
-        """Busca recursiva que abriria o .env.keys sem citar o nome."""
+    def busca_ampla(self, nome: str, resto: list[Palavra], c: Comando, ps: bool) -> None:
+        """Busca que abriria o .env.keys sem citar o nome. Sem caminho, supõe a pasta atual, salvo quando filtra o texto do pipe."""
         flags = [p.texto for p in resto if p.texto.startswith("-")]
+        if nome in BUSCA_PS:
+            alvos = self.arquivos(nome, resto)
+            if (any(p.dinamica and "$" in p.texto for p in alvos) or not (alvos or (c.recebe_de and c.recebe_de.entrega_texto))) and self.tem_chaves("."):
+                self.e.chaves = True
+            return
         recursiva = (nome in ("grep", "egrep", "fgrep") and any(re.fullmatch(r"-\w*[rR]\w*|--recursive|--dereference-recursive", f) for f in flags)) \
-            or (nome == "rg" and any(re.fullmatch(r"-\w*(\.|uu)\w*|--hidden|--no-ignore", f) for f in flags)) \
-            or (nome in ("select-string", "sls", "findstr"))
+            or (nome == "rg" and any(re.fullmatch(r"-\w*(\.|uu)\w*|--hidden|--no-ignore", f) for f in flags))
         if not recursiva or any(CHAVES in f or f.startswith("--include") for f in flags):
             return
         alvos = [p.texto for p in resto if not p.texto.startswith("-") and not p.dinamica][1:] or ["."]
-        if any((Path(absoluto(a, self.pasta)) / CHAVES).exists() for a in alvos):
+        if any(self.tem_chaves(a) for a in alvos):
             self.e.chaves = True
+
+    def tem_chaves(self, alvo: str, recursiva: bool = False) -> bool:
+        """A pasta tem o .env.keys, o curinga casa com ele ou, na busca recursiva, a raiz do projeto está dentro da pasta."""
+        caminho = absoluto(alvo, self.pasta)
+        pasta, base = os.path.split(caminho)
+        if re.search(r"[*?\[]", base) and fnmatch.fnmatch(CHAVES, base) and any((Path(d) / CHAVES).exists() for d in glob.glob(pasta)):
+            return True
+        return any((Path(d) / CHAVES).exists() or (recursiva and RAIZ.is_relative_to(d) and (RAIZ / CHAVES).exists())
+                   for d in (glob.glob(caminho) if "*" in pasta else [caminho]))
+
+    @staticmethod
+    def arquivos(nome: str, resto: list[Palavra]) -> list[Palavra]:
+        """Os arquivos que um comando de leitura cita, sem opção e sem o texto procurado."""
+        livres: list[Palavra] = []
+        nomeados: list[Palavra] = []
+        padrao, i = nome not in BUSCA, 0
+        while i < len(resto):
+            opcao, _, valor = resto[i].texto.partition(":")
+            t = opcao.lower()
+            if re.fullmatch(r"-(pat|patt|patte|patter|pattern|e|regexp|-regexp)", t):
+                padrao, i = True, i + (not valor)
+            elif re.fullmatch(r"-(pa|pat|path|l|li\w*|pspath)", t) and nome in LE_TEXTO | BUSCA_PS:
+                if valor:
+                    nomeados.append(Palavra(valor, resto[i].dinamica))
+                elif i + 1 < len(resto):
+                    nomeados.append(resto[i + 1])
+                    i += 1
+            elif re.fullmatch(r"-(total\w*|tail|head|first|last|context|enc\w*|readcount|delimiter)", t) and nome in LE_TEXTO | BUSCA_PS:
+                i += not valor
+            elif nome == "findstr" and re.fullmatch(r"/[a-z]+", t):
+                padrao = padrao or t in ("/c", "/g")
+            elif not t.startswith("-"):
+                livres.append(resto[i])
+            i += 1
+        partes = [*nomeados, *(livres if padrao else livres[1:])]
+        return [Palavra(x.strip(), p.dinamica) for p in partes for x in p.texto.split(",")]
+
+    def alcance(self, nome: str, resto: list[Palavra], c: Comando, ps: bool) -> None:
+        """Leitura que chega ao .env.keys por curinga ou pela lista de uma pasta. No Bash, * não casa com nome que começa com ponto."""
+        textos = [p.texto for p in resto]
+        if nome in LE_CONTEUDO:
+            alvos = self.arquivos(nome, resto)
+            if ps and any(re.search(r"[*?\[]", p.texto) and "$" not in p.texto and self.tem_chaves(p.texto) for p in alvos):
+                self.e.chaves = True
+            indireto = any(p.dinamica and ("$" in p.texto or "{}" in p.texto or not re.search(r"[*?\[{]", p.texto)) for p in alvos)
+            if indireto or (ps and not alvos and nome in LE_TEXTO):
+                self.e.le_indireto = True
+        if nome == "find":
+            fim = next((i for i, t in enumerate(textos) if t.startswith(("-", "(", "!"))), len(textos))
+            filtros = [textos[i + 1] for i, t in enumerate(textos[:-1]) if t in ("-name", "-iname")]
+            pastas, recursiva = textos[:fim], True
+        elif ps and nome in LISTA_PS:
+            filtros, livres, i = [], [], 0
+            while i < len(textos):
+                t = textos[i].lower()
+                if re.match(r"-(fi\w*|inc\w*)$", t) and i + 1 < len(textos):
+                    filtros += textos[i + 1].split(",")
+                    i += 1
+                elif re.match(r"-(dep\w*|exc\w*|er\w*|attr\w*)$", t):
+                    i += 1
+                elif not t.startswith("-"):
+                    livres.append(textos[i])
+                i += 1
+            pastas, filtros = livres[:1], filtros + livres[1:]
+            recursiva = any(re.match(r"-(r|s|rec\w*)$", t.lower()) for t in textos)
+        elif nome in ("ls", "dir") and any(re.fullmatch(r"-\w*[aA]\w*|--all|--almost-all", t) for t in textos):
+            filtros, recursiva = [], any(re.fullmatch(r"-\w*R\w*|--recursive", t) for t in textos)
+            pastas = [t for t in textos if not t.startswith("-")]
+        else:
+            return
+        if (not filtros or any(fnmatch.fnmatch(CHAVES, f.strip()) for f in filtros)) and any(self.tem_chaves(x, recursiva) for x in pastas or ["."]):
+            self.e.lista_chaves = True
 
     def shell(self, nome: str, resto: list[Palavra], c: Comando) -> None:
         ps = nome in SHELLS_PS
@@ -700,8 +790,8 @@ def t2(d: dict, plano: dict) -> int:
         e = efeitos(d, plano)
     except Ilegivel as x:
         return bloqueia("T2", f"comando que não dá para ler com certeza ({x}); escreva de forma mais simples")
-    if e.chaves:
-        return bloqueia("T2", ".env.keys não se lê, não se busca e não se cita em comando")
+    if e.chaves or (e.lista_chaves and e.le_indireto):
+        return bloqueia("T2", ".env.keys não se lê, não se busca e não se cita em comando; se o comando alcança a pasta dele, cite os arquivos pelo nome")
     if e.contornos:
         return bloqueia("T2", f"comando proibido: {'; '.join(dict.fromkeys(e.contornos))}")
     protegidos = [*PROTEGIDOS, *plano.get("protegidos_do_projeto", []), *([plano["plano"]] if plano.get("plano") else [])]
