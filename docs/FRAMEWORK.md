@@ -497,7 +497,7 @@ Os passos 1 a 4 são a Etapa 0. Nada do passo 5 começa antes do gate.
 | 4 | Arquitetura do agente | `docs/architecture/diagrams/canvas-agente.excalidraw.json` e ADRs | Componentes, responsabilidades, integrações, dependências, porte | Matheus |
 | 5 | Fluxo conversacional | `docs/conversation/fluxo.md`, `docs/conversation/canal.yaml` e `docs/conversation/respostas.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
 | 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por posição, regras do caminho determinístico, validações do código, registro do turno | Matheus |
-| 7 | Dados e estados | `docs/architecture/dados-estados.md` e `docs/data/modelo.md` | O que é consultado, extraído, gravado e atualizado; estado por assunto, guardas e pacote do cliente; modelo de dados com dono e responsável por tabela, leitura da IA, itens em destaque e os testes de alcance e de restrições verdes | Matheus |
+| 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; estado por assunto, guardas e pacote do cliente; modelo de dados (`docs/data/modelo.md`) com dono e responsável por tabela, leitura da IA, itens em destaque e os testes de alcance e de restrições verdes | Matheus |
 | 8 | Plano de implementação | `docs/plans/plano.md` e `docs/stages/` | Ordem das etapas, dependências, contrato de cada etapa | Matheus |
 | 9 | Plano de testes | `docs/evals/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
 
