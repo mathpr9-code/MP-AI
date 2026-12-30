@@ -1,6 +1,6 @@
 # Base documentada, modelo de dados, auditoria, árvore do projeto e mudança de plano
 
-**Estado:** aguardando aprovação do Matheus.
+**Estado:** aprovado pelo Matheus em 30/12/2026. Fase 2 entregue em 30/12; aguarda o portão dela.
 **Substitui:** `2026-12-29-modelo-de-dados-auditoria-e-arvore.md`.
 **Decisões:** `docs/decisoes/2026-12-29-modelo-de-dados-auditoria-e-arvore.md` e
 `docs/decisoes/2026-12-30-base-documentada-arvore-e-mudanca-de-plano.md`.
@@ -23,18 +23,17 @@ Decisão de 30/12, este plano, o plano de 29/12 marcado como substituído e a li
 ## Fase 2 — Base documentada
 
 Entregável: documento do projeto com um princípio por linha: o que o Matheus observou, o que a fonte afirma (com
-link e data), o resultado (confirma, ajusta ou não adotado) e onde isso entra no framework. Parte dos princípios já
-foi confrontada em 30/12; faltam a documentação oficial do Postgres para a camada de leitura e as restrições, e uma
-segunda fonte para governança de dados.
+link e data), o resultado (confirma, ajusta ou não adotado) e onde isso entra no framework. Entregue em 30/12 como documento do
+projeto (`claude/16-base-documentada-principios.md`), com os onze princípios confrontados.
 
 | # | Princípio | Fonte principal | Situação |
 |---|---|---|---|
 | P1 | Cada fato mora em um lugar só; o resto é derivado | Kleppmann | Confrontado |
-| P2 | Todo dado tem quem decide (dono) e quem mantém (responsável), pelo nome | Governo do Reino Unido | Confrontado; falta segunda fonte |
-| P3 | A IA lê por um contrato de leitura, não pelas tabelas | Anthropic; dbt Labs; Sequeda e outros | Confrontado; falta Postgres |
+| P2 | Todo dado tem quem decide (dono) e quem mantém (responsável), pelo nome | Governo do Reino Unido; NIST | Confrontado; ajusta: dois papéis |
+| P3 | A IA lê por um contrato de leitura, não pelas tabelas | PostgreSQL; Anthropic; dbt Labs; Sequeda e outros | Confrontado; parte por analogia |
 | P4 | O que não foi modelado a IA não responde: o alcance é testado | dbt Labs | Confrontado |
-| P5 | O dado é conferido: único, preenchido, dentro do permitido, com referência que existe e em dia | dbt | Confrontado; falta Postgres |
-| P6 | O banco evolui por migração versionada junto com o código | Fowler e Sadalage | Confrontado |
+| P5 | O dado é conferido: único, preenchido, dentro do permitido, com referência que existe e em dia | dbt; PostgreSQL | Confrontado; ajusta: a validade é restrição do banco |
+| P6 | O banco evolui por migração versionada junto com o código | Fowler e Sadalage | Confrontado; ajusta: o modelo da Etapa 0 é o primeiro, não o definitivo |
 | P7 | Teste com conversas reais; o conjunto cresce a partir das falhas; teste de regressão é mantido | Langfuse; NIST | Confrontado |
 | P8 | Verificação com critério escrito e evidência coletada pela ferramenta e protegida | NIST | Confrontado |
 | P9 | Código em `src/`, testes fora dele, uma configuração só, ambiente virtual fora do Git | pytest; PyPA; Python | Confrontado |
