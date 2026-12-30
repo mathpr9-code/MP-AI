@@ -99,11 +99,11 @@ Versão de 30/12/2026: faixa do cliente e do canal; Decisão em código com pedi
 
 # Como funciona o framework
 
-O framework transforma o problema de um cliente em um agente construído, medido e publicado, sem partir de um fluxo pronto. Ele funciona em sete movimentos:
+O framework transforma o problema de um cliente em um agente construído, medido e publicado, sem partir de um fluxo pronto. Ele funciona em nove movimentos:
 
 1. **Começa pelo problema.** O que o cliente precisa, como o atendimento dele funciona, que dados existem e o que não pode dar errado.
 2. **Etapa 0.** Antes de qualquer prompt: instalar as skills, mapear os dados, classificar a classe de risco do agente, desenhar a arquitetura e o fluxo nos quadros do Excalidraw (arquivos `.excalidraw.json`) e passar no gate. O desenho e a classe de risco decidem tamanho, robustez, dificuldades e o custo de tudo que vem depois.
-3. **O quadro.** Uma coluna de entrada e cinco colunas de etapa (Interpretar, Investigar, Resolver, Esclarecer, Transferir); em cima, a faixa do cliente e do canal e a Decisão em código; embaixo, as faixas de core e persona, canal e regras, classe de risco, segredos e dados, controle, modelos, onde roda e gate. Em cada coluna você escolhe uma peça do catálogo. O fluxo em blocos fica no segundo quadro.
+3. **O quadro.** Uma coluna de entrada e cinco colunas de etapa (Interpretar, Investigar, Resolver, Esclarecer, Transferir); em cima, a faixa do cliente e do canal e a Decisão em código; embaixo, as faixas de core e persona, canal e regras, modelo de dados, classe de risco, segredos e dados, controle, modelos, onde roda e gate. Em cada coluna você escolhe uma peça do catálogo. O fluxo em blocos fica no segundo quadro.
 4. **Cada peça tem por quê e para quê.** O catálogo diz o que a peça resolve, quando escolher, quando não escolher e o que ela exige das outras. A escolha vira hipótese com métrica.
 5. **Os contratos não mudam.** O que cada etapa recebe e entrega é fixo. Por isso dá para trocar o modelo, o tipo de RAG ou o orquestrador sem refazer o agente.
 6. **Nada é verdade até ser medido.** Peças e modelos concorrem no mesmo gold set, na etapa obrigatória "Medir antes de escolher". O que ganha entra; o que perde fica registrado como alternativa descartada.

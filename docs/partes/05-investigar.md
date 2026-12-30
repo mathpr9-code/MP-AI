@@ -54,7 +54,7 @@ Desça um degrau só quando o atual não atinge o alvo no gold set de recuperaç
 
 ## Contrato de evidência
 
-Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). A evidência é por ponta: assunto, ponta, atributo, os fatos que respondem ao pedido e, à parte, os que ficaram fora do pedido (nunca vão ao redator); a situação da ponta ganha `a_esclarecer` (resposta que muda com um contexto que o cliente não deu) e `sem_dado` (falta o dado pedido; quando há outros fatos do assunto, eles seguem junto para a resposta parcial). Resolver nunca recebe texto solto.
+Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). A evidência é por ponta: assunto, ponta, atributo, os fatos que respondem ao pedido e, à parte, os que ficaram fora do pedido (nunca vão ao redator); a situação da ponta ganha `a_esclarecer` (resposta que muda com algo que o cliente não disse: o contexto do pedido ou o dono do fato) e `sem_dado` (falta o dado pedido; quando há outros fatos do assunto, eles seguem junto para a resposta parcial). Resolver nunca recebe texto solto.
 
 Governança das fontes: cada tipo de fato tem uma fonte com autoridade, um dono e uma regra de atualização. Divergência entre documento e sistema é registrada como conflito, não resolvida pelo modelo.
 
@@ -125,7 +125,7 @@ Uma ficha por peça, no mesmo formato: o que é, por que existe, para que serve,
 - **O que é:** um roteador decide, por pergunta, o caminho: sem busca, busca simples ou busca com correção.
 - **Por que existe:** nem toda pergunta precisa do caminho mais caro.
 - **Para que serve:** volume alto com mistura de perguntas fáceis e difíceis.
-- **Quando não usar:** quando o extrator já entrega intenção e a tabela `intencao → fonte` resolve o roteamento em código.
+- **Quando não usar:** quando o tipo de assunto já sai da ligação e o pacote do cliente diz a fonte de cada tipo: o roteamento é código.
 - **O que exige:** classificador ou regra de roteamento e a medição dele.
 - **Como medir:** acerto do roteamento; custo médio por consulta.
 

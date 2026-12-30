@@ -213,7 +213,7 @@ Trocas que o framework permite sem mudar os contratos:
 - Só LangChain, sem LangGraph, em fluxo simples e sem pausa para humano.
 - LangGraph quando houver estado durável, laço ou retomada.
 - n8n como orquestrador de fluxo linear, com a decisão em um nó de código.
-- Langfuse no lugar do LangSmith, ou o contrário.
+- Langfuse self-host no lugar do Langfuse Cloud, só por exigência contratual do cliente.
 - Qualquer provider de modelo por papel.
 
 Os frameworks além de LangChain, LangGraph e Haystack entraram nesta tabela a partir da lista da documentação do LangChain; não abri a documentação de cada um. Antes de adotar um deles, a regra é a mesma dos modelos: ler a fonte oficial e registrar como ADR.

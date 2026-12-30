@@ -96,7 +96,7 @@ A unidade de registro é a mesma nas duas plataformas: um **trace** por turno, c
 
 Fontes: [LangSmith — Evaluation concepts](https://docs.langchain.com/langsmith/evaluation-concepts), [Langfuse — Docs](https://langfuse.com/docs), [Langfuse — Tracing](https://langfuse.com/academy/tracing.md), [Langfuse — Clarifications](https://langfuse.com/resources/engineering/clarifications.md). A tabela compara o que cada documentação descreve; não é um teste lado a lado.
 
-Como escolher: o que já está na stack, se os dados podem sair da sua infraestrutura, e se o time vai versionar prompt na mesma ferramenta. A escolha é um ADR como qualquer outra peça.
+No framework a escolha está feita: Langfuse Cloud, obrigatório em todo agente (decisão de 28/12/2026). A tabela fica como comparação; outra ferramenta só entra com decisão do Matheus registrada.
 
 O que instrumentar, independente da ferramenta:
 
@@ -154,8 +154,8 @@ Regra: **uma ferramenta de tracing padrão para todos os agentes: Langfuse Cloud
 | Langfuse Cloud Hobby | Nuvem | Grátis: 50 mil unidades por mês (traces, observações e scores), 30 dias de dados, 2 usuários | Risco baixo |
 | Langfuse Cloud Core | Nuvem | US$ 29 por mês com 100 mil unidades; US$ 8 a cada 100 mil extras; 90 dias; usuários ilimitados | Risco moderado |
 | Langfuse self-host | MIT; Docker Compose ou Kubernetes, com Postgres e ClickHouse | Licença grátis e sem limite de uso; paga a infraestrutura e a operação | Só por exigência contratual de dado na infraestrutura do cliente; não é padrão |
-| LangSmith | Nuvem; self-host só no Enterprise | Developer grátis (1 usuário, 5 mil traces por mês); Plus US$ 39 por usuário com 10 mil traces; extra a US$ 2,50 por mil traces | Alternativa quando o time usa o ecossistema LangChain inteiro (deploy, LangGraph) |
-| Arize Phoenix | Source-available (Elastic License 2.0, não é licença OSI); self-host em um container | Grátis no self-host | Alternativa self-host leve |
+| LangSmith | Nuvem; self-host só no Enterprise | Developer grátis (1 usuário, 5 mil traces por mês); Plus US$ 39 por usuário com 10 mil traces; extra a US$ 2,50 por mil traces | Só comparação: não é opção no framework |
+| Arize Phoenix | Source-available (Elastic License 2.0, não é licença OSI); self-host em um container | Grátis no self-host | Só comparação: não é opção no framework |
 | Grafana + OpenLIT | Grafana OSS self-host ou Grafana Cloud | Confira o plano do Grafana Cloud | Infraestrutura e SLO, a partir do risco moderado com serviço próprio |
 
 Conta rápida: no Langfuse, um turno com oito passos instrumentados gasta cerca de dez unidades. O Hobby cobre perto de 5 mil turnos por mês; acima disso, o agente passa ao plano Core.
@@ -197,7 +197,7 @@ Metadata leva o registro pseudonimizado; o texto do cliente entra só na entrada
 
 **Prompts com rótulo.** O prompt do extrator e o do redator vivem no Langfuse, buscados em runtime pelo rótulo. Sem rótulo e sem versão, o SDK busca a versão com o rótulo `production`; rótulo inexistente dá erro, a não ser que haja um prompt de reserva. O SDK guarda o prompt em cache local (60 segundos por padrão) e devolve o de reserva quando a primeira busca falha. Regras do framework: `production` e `staging` são rótulos protegidos no projeto; promover ou voltar uma versão é mover o rótulo, sem deploy; o prompt de reserva no repositório é a última versão aprovada, nunca um texto diferente; o trace registra a versão do prompt usada. No n8n, o nó oficial `@langfuse/n8n-nodes-langfuse` busca o prompt por rótulo (instalado em Settings > Community Nodes no n8n próprio).
 
-**Juiz LLM e datasets.** Os evaluators do Langfuse rodam sobre observações (tráfego ao vivo) ou sobre experimentos em datasets; o de nível de trace é legado. O juiz avalia a redação (tom, piso de hospitalidade, fidelidade à orientação) na observação `redigir`, em amostra; nunca a tradução nem a ligação, que são medidas por âncora e pela suíte. Juiz só calibrado contra rótulo humano (regra 7). O gold set do passo 0.9 vive como dataset do Langfuse (um item por turno, com a tradução e a ligação esperadas); cada versão de prompt ou de modelo roda como experimento contra ele, e a comparação entre experimentos é o registro da rodada em `docs/evals/rodadas/`. Trace de produção com score negativo vai para o dataset com "Add to dataset" e para a fila de anotação.
+**Juiz LLM e datasets.** Os evaluators do Langfuse rodam sobre observações (tráfego ao vivo) ou sobre experimentos em datasets; o de nível de trace é legado. O juiz avalia a redação (tom, piso de hospitalidade, fidelidade à orientação) na observação `redigir`, em amostra; nunca a tradução nem a ligação, que são medidas por âncora e pela suíte. Juiz só calibrado contra rótulo humano (regra 7). O gold set do passo 0.8 vive como dataset do Langfuse (um item por turno, com a tradução e a ligação esperadas); cada versão de prompt ou de modelo roda como experimento contra ele, e a comparação entre experimentos é o registro da rodada em `docs/evals/rodadas/`. Trace de produção com score negativo vai para o dataset com "Add to dataset" e para a fila de anotação.
 
 **Volume para aprendizado de máquina.** O mesmo acúmulo serve a mais do que medir: quando um agente tem turnos anotados em quantidade (a ordem é de dois a três meses de produção, conforme o volume do cliente e o modelo), o dataset vira base de fine-tuning do extrator e do redator (ver a peça I9 e a regra 6 do Interpretar: só com gold set estável). O limiar entra como alerta na tabela abaixo, por `agente_id`, para que o aviso chegue e a decisão seja tomada com o número na mão, não de memória.
 

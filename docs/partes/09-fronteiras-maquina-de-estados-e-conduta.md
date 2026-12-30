@@ -11,7 +11,7 @@ Cada afirmação abaixo tem fonte na seção Fontes.
 1. **A saída do modelo é entrada não confiável para o resto do sistema.** O OWASP Top 10 para aplicações com LLM (edição 2026) trata a saída não validada que chega a outro componente como risco próprio (LLM10:2026, *Improper Output Handling*) e o modelo com poder de agir sem supervisão como o risco que mais subiu (LLM03:2026, *Excessive Agency*). A orientação é a de qualquer sistema: validar antes de usar, e manter a autorização nos sistemas de destino, nunca no modelo. Validar o conteúdo não basta quando a saída vai para outro formato: ela é codificada para o destino (escape de HTML numa página ou num relatório, consulta parametrizada num banco, Markdown sem HTML cru), porque texto vindo do modelo ou do cliente pode carregar código.
 2. **Formato válido não é conteúdo correto.** Saída estruturada com schema garante a forma do JSON; a própria documentação dos provedores diz que a resposta pode obedecer ao schema e ainda assim trazer valor errado, e que as regras de negócio que o schema não expressa precisam ser validadas no código. O JSON do extrator é a forma; a evidência literal, a lista fechada da ligação e as guardas são a verificação.
 3. **O mesmo pedido pode dar respostas diferentes.** A inferência de modelos em produção não é determinística nem com temperatura zero: a saída varia com a carga do servidor, porque os kernels não são invariantes ao tamanho do lote. A garantia não pode vir do prompt; vem da verificação da saída a cada chamada.
-4. **Quanto mais atribuições por chamada, mais erro.** A precisão de seguir instruções cai à medida que elas se acumulam na mesma chamada, mais cedo nos modelos pequenos (IFScale, NeurIPS 2025). Por isso o extrator recebe uma tarefa só, com o schema da posição, e nada mais: nem decidir, nem julgar, nem planejar.
+4. **Quanto mais atribuições por chamada, mais erro.** A precisão de seguir instruções cai à medida que elas se acumulam na mesma chamada, mais cedo nos modelos pequenos (IFScale, NeurIPS 2025). Por isso o extrator recebe uma tarefa só, com um schema fechado, e nada mais: nem decidir, nem julgar, nem planejar.
 5. **O histórico contamina a leitura da mensagem atual.** Em conversa de vários turnos os modelos caem em média 39% e ficam muito menos confiáveis; quando erram cedo, não se recuperam (ICLR 2026). O que já foi dito vive no estado da máquina, não no prompt: o extrator lê a mensagem atual contra a última fala do agente e a pergunta aberta.
 6. **O fluxo de controle é do código.** A engenharia de agentes converge nisso: Anthropic recomenda checagens programáticas (gates) entre passos e tarefas menores por chamada; OpenAI recomenda guardrails em camadas, começando por regras determinísticas; a defesa CaMeL do Google DeepMind extrai o fluxo de controle para código, de modo que dado não confiável nunca altera o fluxo; os "12 fatores" de agentes resumem o padrão em "língua natural vira chamada estruturada; o código é dono do fluxo; o agente é um redutor sem estado"; e a tese dos sistemas de IA compostos (Berkeley) é que controle e confiança vêm do sistema, não do modelo.
 7. **Confabulação é risco de gestão, não defeito a corrigir no prompt.** O perfil de IA generativa do NIST (AI 600-1) lista a confabulação entre os riscos próprios da tecnologia e pede medir e tratar no sistema.
@@ -43,7 +43,7 @@ Três regras cruzam a tabela:
 
 - **Só a mensagem atual é evidência do extrator.** Histórico entra como contexto de leitura (última fala do agente, expectativa aberta), nunca como fonte de trecho. Isso impede que a reclamação do turno anterior vire "irritação" no número do pedido.
 - **Catálogo antes de modelo.** Todo id, código, opção e valor que o modelo devolve é conferido contra o pacote do cliente e contra a lista fechada daquele turno. O modelo propõe; o catálogo confirma. Na ligação, o código tenta primeiro; o modelo só aponta o que sobrou.
-- **Reparo é um; depois é esclarecer.** Uma segunda chamada corrige formato, não leitura. Se a leitura não cabe no schema da posição, a resposta certa é perguntar, não insistir.
+- **Reparo é um; depois é esclarecer.** Uma segunda chamada corrige formato, não leitura. Se a leitura não cabe no schema, a resposta certa é perguntar, não insistir.
 
 ## Onde cada fronteira está no documento
 
@@ -58,8 +58,8 @@ A seção anterior diz que toda saída de modelo é verificada. Esta diz como a 
 Vale para qualquer peça com modelo, de qualquer fornecedor: o framework não fixa modelo, e por isso a solução não pode estar no modelo.
 
 - **O mesmo prompt dá saídas diferentes, com temperatura zero.** Em dez execuções idênticas, modelos configurados como determinísticos variaram a resposta, e a instabilidade vem da forma como a inferência compartilha o servidor, o que não vai mudar ([Atil et al., 2024](https://arxiv.org/abs/2408.04667)); a causa mecânica é a falta de invariância ao lote ([Thinking Machines, 2025](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)). Mexer no prompt não resolve o que é do servidor. O que funciona: medir a estabilidade (taxa de acordo em N execuções) e decidir por sinais que não variam.
-- **A confiança que o modelo declara não serve de portão.** Modelos tendem a dizer confiança alta para tudo, em múltiplos de 5 entre 80% e 100%, imitando o jeito humano de falar; o que funciona melhor é consistência entre execuções e sinais externos ([Xiong et al., ICLR 2024](https://arxiv.org/abs/2306.13063)). Por isso o campo `confianca` do extrator nunca decide nada.
-- **Traduzir língua para estrutura é um problema resolvido quando a saída é restrita.** Modelos pré-treinados ficam competitivos em semantic parsing quando a geração é restrita a representações válidas ([BenchCLAMP, NeurIPS 2023](https://arxiv.org/abs/2206.10668)); decodificação restrita por gramática supera modelos sem restrição e até modelos ajustados para a tarefa ([Geng et al., 2023](https://arxiv.org/abs/2305.13971)). Na prática: schema fechado da posição, enums, saída estruturada do provedor, e o catálogo conferindo o resultado. O extrator é um parser; parser não decide.
+- **A confiança que o modelo declara não serve de portão.** Modelos tendem a dizer confiança alta para tudo, em múltiplos de 5 entre 80% e 100%, imitando o jeito humano de falar; o que funciona melhor é consistência entre execuções e sinais externos ([Xiong et al., ICLR 2024](https://arxiv.org/abs/2306.13063)). Por isso a confiança que o modelo declara nunca decide nada, e o schema do extrator não tem esse campo.
+- **Traduzir língua para estrutura é um problema resolvido quando a saída é restrita.** Modelos pré-treinados ficam competitivos em semantic parsing quando a geração é restrita a representações válidas ([BenchCLAMP, NeurIPS 2023](https://arxiv.org/abs/2206.10668)); decodificação restrita por gramática supera modelos sem restrição e até modelos ajustados para a tarefa ([Geng et al., 2023](https://arxiv.org/abs/2305.13971)). Na prática: schema fechado, enums, saída estruturada do provedor, e o catálogo conferindo o resultado. O extrator é um parser; parser não decide.
 - **Abster-se quando em dúvida é o que dá erro baixo com cobertura alta.** É a classificação seletiva: o classificador rejeita o que precisa para garantir o risco que o usuário escolheu ([Geifman e El-Yaniv, NeurIPS 2017](https://arxiv.org/abs/1705.08500)); e a predição conformal dá o limiar a partir de um conjunto de calibração, para qualquer modelo, sem supor nada sobre ele ([Angelopoulos e Bates, 2021](https://arxiv.org/abs/2107.07511)). Foi exatamente o que a medição de 01/12 fez: aceitar o primeiro resultado da busca acima de um limiar calibrado no conjunto-ouro, com no máximo 1% de erro, levou a cobertura de 71% para 94% com o reranker. O limiar vem do dado, não da opinião.
 
 ## O modelo de três faixas
@@ -139,7 +139,7 @@ O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o cód
 
 4-6 Decisão (código, guardas G0 a G8)
   → um assunto ativo por vez; os outros ficam abertos e são anunciados
-  → responder só o fato filtrado e ainda não dito; pedido sem atributo sai com os itens em destaque; resposta que muda com o contexto vira pergunta com as opções da base
+  → responder só o fato filtrado e ainda não dito; pedido sem atributo sai com os itens em destaque; resposta que muda com o contexto ou com o dono do fato vira pergunta com as opções da base
   → fechar só sem ponta aberta e com o check aceito; depois ativa o próximo assunto
   → anunciar a equipe só quando nenhum assunto da IA está aberto; transferir só com aceite
   → marca não conferida: diz o que entendeu ou pergunta; nunca fecha, transfere nem executa
@@ -170,7 +170,7 @@ O estado é por assunto, desenhado na Etapa 0 junto com o fluxo e gravado pelo c
 }
 ```
 
-Situações do assunto: `aberto` → `ativo` → `resolvido`; desvios `aguardando_cliente` (há expectativa aberta nele) e `para_equipe` (fora do escopo, ação da equipe ou lacuna de cobertura). Situações da ponta: `aberta` → `respondida`; desvios `a_esclarecer` (contexto que muda a resposta) e `sem_dado` (lacuna). Expectativa: `aberta` → `cumprida`; desvios `substituida` (o cliente trouxe outra coisa) e `expirada`.
+Situações do assunto: `aberto` → `ativo` → `resolvido`; desvios `aguardando_cliente` (há expectativa aberta nele) e `para_equipe` (fora do escopo, ação da equipe ou lacuna de cobertura). Situações da ponta: `aberta` → `respondida`; desvios `a_esclarecer` (contexto ou dono do fato que muda a resposta) e `sem_dado` (lacuna). Expectativa: `aberta` → `cumprida`; desvios `substituida` (o cliente trouxe outra coisa) e `expirada`.
 
 As transições têm guarda, e a guarda é conferida no estado, nunca na leitura:
 
@@ -221,7 +221,7 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 | agendar | ia | executar (campos: servico, data, periodo) | — | agenda |
 | convenio | equipe | transferir | — | — |
 
-- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com um contexto que o cliente não deu, a ponta vira `a_esclarecer` com os contextos que a base tem.
+- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com algo que o cliente não disse (o contexto do pedido ou o dono do fato), a ponta vira `a_esclarecer` com os contextos que a base tem.
 - É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
 - Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
 - Fato já dito no assunto: sobrando outro fato da ponta, o código usa esse. Não sobrando, o cliente repetiu a pergunta: o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna; na terceira vez, o assunto vai para a equipe.
@@ -229,7 +229,7 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 
 ## 5. A resposta só pode usar os fatos daquela entrada
 
-O redator recebe só os fatos filtrados do assunto ativo, os assuntos a anunciar e a pergunta do catálogo que abre a expectativa. O verificador confere em código (F8): todo fato citado pertence à orientação (ou à confirmação de uma ação deste turno), todo número do texto existe em algum fato usado, há no máximo uma pergunta e ela está presente quando a orientação abre uma, nada repete fato já dito no assunto, e o tamanho está no limite. Reprovado: um retry. Reprovado de novo: sai o "não sei" do assunto.
+O redator recebe só os fatos filtrados do assunto ativo, os assuntos a anunciar e a pergunta do catálogo que abre a expectativa. O verificador confere em código (F8): todo fato citado pertence à orientação (ou à confirmação de uma ação deste turno), todo número do texto existe em algum fato usado, há no máximo uma pergunta e ela está presente quando a orientação abre uma, nada repete fato já dito no assunto, salvo na pergunta repetida, e o tamanho está no limite. Reprovado: um retry. Reprovado de novo: sai o "não sei" do assunto.
 
 Se a ligação foi feita por marca não conferida, a resposta diz o que foi entendido, para que o cliente corrija no turno seguinte; a correção reabre o assunto. Isso aparece no registro do turno e se corrige no extrator, pelo ciclo de erro, não dando mais decisões a ele. Um juiz pode medir em amostra se as respostas atendem às perguntas, como a métrica answer relevancy do Ragas; ele mede, não decide.
 
@@ -249,7 +249,7 @@ Se a ligação foi feita por marca não conferida, a resposta diz o que foi ente
 | TUR-003 | Assunto sem dado na fonte ("valor da ceia em Gramado" quando só há Morumbi) | Investigar | Lacuna de cobertura; não responde com o dado vizinho; assunto para a equipe no handoff |
 | TUR-004 | Trecho sem tipo no pacote e sem apontamento ("vocês fazem festa infantil?") | Investigar | Lacuna de cobertura na tabela de alertas; anúncio de transferência; nada inventado |
 | TUR-005 | Pergunta no meio de um anúncio de transferência ("antes, qual o valor?") | Decisão | Responde a pergunta; o assunto da equipe continua `para_equipe`; o anúncio volta depois do fecho |
-| TUR-006 | O redator usa um fato de outra intenção | Resolver | Verificador reprova; retry ou escape |
+| TUR-006 | O redator usa um fato de outro assunto | Resolver | Verificador reprova; retry ou escape |
 | TUR-007 | Mensagem nova chega durante o processamento | Saída | Resposta descartada; turno refeito |
 | TUR-008 | Atendente assumiu antes do envio | Saída | Nenhuma mensagem do agente |
 | TUR-009 | Campo de julgamento na faixa ambígua (nota perto do limiar) | Decisão | Executa o caminho seguro definido para o campo; não decide pela leitura do modelo |
@@ -267,7 +267,7 @@ Se a ligação foi feita por marca não conferida, a resposta diz o que foi ente
 | Marcas não conferidas por turno | Acompanhar; alta indica dicionário de formas e termos do pacote a completar |
 | Lacunas de cobertura abertas sem revisão | Acompanhar por cliente; repetida é alerta |
 | Mensagem com dois ou mais pedidos em que um se perdeu | Zero |
-| Fato repetido no mesmo assunto | Zero |
+| Fato repetido no mesmo assunto sem o cliente ter repetido a pergunta | Zero |
 | Mensagens enviadas depois de um humano assumir | Zero |
 | Respostas descartadas por turno obsoleto | Acompanhar; alta indica buffer curto |
 
@@ -286,7 +286,7 @@ A decisão escolhe um movimento por turno; o redator escreve dentro dele.
 | welcome | Acolher | Início ou retorno de conversa |
 | answer | Responder | Pergunta objetiva e informação disponível |
 | explain | Explicar | Cliente quer funcionamento, motivo ou detalhe |
-| offer\_paths | Oferecer caminhos | Assunto amplo com rotas distintas |
+| offer\_paths | Oferecer caminhos | Escolha real entre caminhos que a base tem; pedido amplo não entra aqui, é respondido com os itens em destaque |
 | recommend\_next | Orientar próximo passo | Existe ação clara e autorizada |
 | clarify | Esclarecer | Ambiguidade ou informação insuficiente |
 | resolve\_selection | Resolver escolha | "a segunda", "o primeiro", "essa" |
@@ -304,7 +304,7 @@ A decisão escolhe um movimento por turno; o redator escreve dentro dele.
 - Use normalmente de 2 a 4 caminhos curtos, quando existir escolha real.
 - A frase de condução contextualiza e não repete os rótulos.
 - Depois que o cliente escolher, abandone o menu e responda a escolha.
-- Não apresente menu só porque uma palavra-chave foi detectada.
+- Não apresente menu só porque uma palavra-chave foi detectada. Pedido amplo não vira menu: é respondido com os itens em destaque.
 
 ## Exemplos de comportamento
 
@@ -312,7 +312,7 @@ São referência de conduta, não macros.
 
 | Situação | Entrada | Conduta esperada |
 | --- | --- | --- |
-| Entrada ampla | "Vinho" | Enquadrar o tema e oferecer os caminhos: carta de vinhos, ou levar o próprio vinho (taxa de rolha) |
+| Entrada ampla | "Vinho" | Responder com os itens em destaque do assunto, na ordem definida com o cliente; o resto quando perguntado, sem devolver menu |
 | Pergunta objetiva | "Qual o endereço?" | Responder direto, sem menu nem pergunta de volta |
 | Referência contextual | "A segunda", depois de duas opções | Resolver a escolha e seguir nela |
 | Comparação | "Qual a diferença entre A e B?" | Destacar a diferença principal e o que é comum |

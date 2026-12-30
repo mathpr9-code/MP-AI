@@ -98,7 +98,7 @@ O que muda para agente:
 - **Chave de modelo por ambiente.** Dev e local usam uma chave com teto de gasto baixo, e produção usa a chave do cliente (ou a da MP Studio com teto próprio). Assim, um laço em dev não consome o orçamento de produção.
 - **Canal de teste fora de produção.** Local e dev falam com a base de teste (Deskinho) ou com um número de teste, nunca com a conexão real do cliente.
 - **Postgres local para o que o agente persiste:** estado da conversa, checkpointer do LangGraph, memória e vetores. A suíte de erros e o `rodar_casos.py` rodam contra ele sem depender de rede. Antes de publicar, a mesma suíte roda contra dev.
-- **Evals e traces separados por ambiente** (projeto ou tag de ambiente no Langfuse ou LangSmith), para que um teste de dev não entre nas métricas de produção.
+- **Evals e traces separados por ambiente** (projeto ou tag de ambiente no Langfuse), para que um teste de dev não entre nas métricas de produção.
 - **Um projeto do Secrets Manager por agente**, com as três chaves e "Pode ler" para `dev-local` e `producao`. O risco de o token do computador também abrir a chave de produção está aceito no plano gratuito e registrado na Matriz (seção B).
 
 ### Regra obrigatória no AGENTS.md

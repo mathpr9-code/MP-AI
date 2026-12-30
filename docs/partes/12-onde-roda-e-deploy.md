@@ -24,7 +24,7 @@ A tabela serve nos dois sentidos: para quem fica no n8n, é a lista do que já v
 | --- | --- | --- |
 | Nó de webhook | Servidor HTTP que grava e confirma | Receber sem perder mensagem |
 | Gerenciador de credenciais | Cofre ou variáveis de ambiente injetadas | Segredo fora do código |
-| Execuções e log visual | Tracing (LangSmith ou Langfuse) | Ver o que aconteceu em cada turno |
+| Execuções e log visual | Tracing (Langfuse Cloud) | Ver o que aconteceu em cada turno |
 | Retry por nó | Retry no worker, com idempotência | Falha de API não derruba o turno |
 | Nós de espera e agendamento | Agendador de tarefas | Follow-up, expiração de buffer, reenvio |
 | Conectores prontos | Clientes HTTP escritos e testados | Integrações com contrato |

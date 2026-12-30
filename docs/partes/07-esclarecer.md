@@ -17,7 +17,7 @@ Lacuna interna vai para Transferir, não para o cliente.
 | --- | --- | --- |
 | Campo obrigatório ausente | Código compara estado com campos exigidos | ESC1 — guiado por campo |
 | Trecho sem âncora (ligação por apontamento, marca não conferida) ou texto sem trecho | Ligação (F4b) e cobertura (F4) | ESC2 — pergunta dirigida, citando o trecho ou dizendo o que foi entendido |
-| A resposta muda com um contexto que o cliente não deu (adulto ou infantil) | Investigar: ponta `a_esclarecer` com os contextos que a base tem | ESC4 — escolha, com as opções da base |
+| A resposta muda com algo que o cliente não disse: o contexto do pedido (adulto ou infantil) ou o dono do fato (a unidade, o vendedor) | Investigar: ponta `a_esclarecer` com os contextos que a base tem | ESC4 — escolha, com as opções da base |
 | Várias lacunas ao mesmo tempo | Código ordena pela que destrava mais; uma pergunta por mensagem | ESC3 — maior ganho de informação |
 | Ação com consequência | Tipo de assunto com ação `executar`; sempre confirmação explícita | ESC4 — confirmação |
 | Resposta do cliente não encaixou | Nenhuma ligação conferida à expectativa aberta | ESC5 — reparo: a expectativa continua aberta; pergunta de novo |

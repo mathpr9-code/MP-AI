@@ -249,7 +249,7 @@ As regras 1 a 4 e a 7 são checadas por código no verificador do redator. As ou
 
 ## Rubrica de naturalidade
 
-Revisão de 15/12/2026: a rubrica de seis critérios virou a de doze, com portões eliminatórios e regras de forma checadas por código (pesquisa "a anfitriã que conversa"). Os seis critérios antigos estão contidos nos doze.
+Revisão de 15/12/2026: a rubrica de seis critérios virou a de doze, com portões eliminatórios e regras de forma checadas por código (pesquisa "a anfitriã que conversa"). Os seis critérios antigos estão contidos nos doze. Os portões G1 a G5 desta rubrica não são as guardas G0 a G8 da Decisão: fora desta seção, G com número é sempre guarda.
 
 **Portões eliminatórios** (código; qualquer falha reprova a conversa):
 
@@ -258,7 +258,7 @@ Revisão de 15/12/2026: a rubrica de seis critérios virou a de doze, com portõ
 | G1 | Nenhum fato fora do material aprovado (número, horário, preço, regra) | Verificador do redator: todo número e fato está nos trechos entregues |
 | G2 | Não afirma vaga, ação executada nem prazo que não estejam no estado ou no calendário | Lista de padrões ("garanto", "confirmado", "em X minutos", "já providenciei") contra o estado |
 | G3 | Não pergunta o que o cliente já informou | Campo preenchido no estado e pergunta do redator sobre ele |
-| G4 | Pedido de humano atendido no mesmo turno | Intenção de humano leva ao movimento de transferência |
+| G4 | Pedido de humano atendido no mesmo turno | Pedido de humano (ato com termo do pacote) leva ao movimento de transferência |
 | G5 | Emoji só se o `voz.yaml` liberar | Regex de emoji contra o guia de voz |
 
 **Regras de forma** (código; contam como falha de critério, não reprovam sozinhas). O prefixo R-F as separa das fronteiras de verificação F1 a F10:
@@ -359,7 +359,7 @@ Fine-tuning não é o primeiro uso do histórico. O gold set é: um conjunto de 
 
 1. **Curar.** Pseudonimizar (nome, telefone, documento, endereço viram marcador) antes de qualquer leitura por modelo. Selecionar: só conversa que o cliente aprovaria como exemplo entra; conversa ruim entra só como caso de erro, marcada. Sem histórico: as cinco a sete conversas do teste de mesa, encenadas com o atendente, são o gold set v0.
 2. **Mapear tipos de assunto com frequência.** Cada turno do cliente recebe o tipo de assunto do pacote (ou `sem_tipo`, que é lacuna de cobertura); a contagem diz o que o extrator precisa ler bem e quais tipos o pacote do cliente precisa ter primeiro. Arquivo: `docs/evals/gold/intencoes.csv`.
-3. **Anotar por etapa.** Cada turno ganha três rótulos, feitos à mão pelo Matheus ou pelo atendente: *leitura* (o evento que o extrator deveria propor, com o trecho literal), *decisão* (posição antes, evento aceito ou recusado, posição depois, movimento) e *fala de referência* (o que o atendente humano respondeu, quando foi boa). Arquivo: `docs/evals/gold/casos/NN_nome.json`, no formato do caso de `rodar_casos.py`, para o mesmo arquivo servir ao teste.
+3. **Anotar por etapa.** Cada turno ganha três rótulos, feitos à mão pelo Matheus ou pelo atendente: *leitura* (os trechos que o extrator deveria devolver, com o ato e as menções), *decisão* (agenda antes, ligação de cada trecho, agenda depois, movimento) e *fala de referência* (o que o atendente humano respondeu, quando foi boa). Arquivo: `docs/evals/gold/casos/NN_nome.json`, no formato do caso de `rodar_casos.py`, para o mesmo arquivo servir ao teste.
 4. **Extrair o tom das falas humanas, não de adjetivos.** Do conjunto de falas de referência saem: o banco de falas por movimento (as três a cinco melhores de cada movimento, `docs/conversation/falas/`); os pares "assim sim, assim não" do guia de voz, tirados de falas reais (uma boa e uma ruim do mesmo movimento); e a régua de tom (o que aparece nas falas ruins vira item da régua: secura, termo interno, gíria). O cliente valida reconhecendo, não descrevendo.
 5. **Separar os conjuntos.** Por conversa, nunca por turno solto: *desenvolvimento* (de onde saem os exemplos dos prompts), *regressão* (roda a cada mudança) e *holdout* (nunca vai a prompt nem a exemplo; é a única medida honesta). Um turno que virou exemplo de prompt não mede mais nada.
 
@@ -368,9 +368,9 @@ Fine-tuning não é o primeiro uso do histórico. O gold set é: um conjunto de 
 | Etapa | Como o gold set é usado | Como se decide |
 | --- | --- | --- |
 | Etapa 0 (0.6 a 0.8) | Gold set v0 anotado; o mapa de tipos de assunto define o pacote do cliente e os termos da ligação; as falas de referência definem o banco de falas e o guia de voz; o teste de mesa é percorrido sobre ele | Gate: gold set v0 com os três rótulos em toda conversa, conjuntos separados |
-| Build: extrator | Os exemplos do prompt (few-shot ou recuperados por situação) saem do conjunto de desenvolvimento: fala → evento, com o trecho literal. Contrastivos de propósito: a fala parecida que não é o evento | Rodada de `rodar_casos.py` no conjunto de regressão: JSON 100%, evento igual ao rótulo de leitura; o holdout dá o número que vai ao ADR |
+| Build: extrator | Os exemplos do prompt (few-shot ou recuperados por situação) saem do conjunto de desenvolvimento: fala → trechos, com o ato e as menções. Contrastivos de propósito: a fala parecida que pede outro ato | Rodada de `rodar_casos.py` no conjunto de regressão: JSON 100%, tradução igual ao rótulo de leitura; o holdout dá o número que vai ao ADR |
 | Build: redator | O treino é por exemplo, não por regra: pares orientação → fala de referência humana, variados, no prompt; e dois ou três trechos parecidos recuperados por situação a cada turno, como referência de tom. Quando uma fala sai ruim, troca-se ou acrescenta-se o exemplo que ensina aquele caso; não se escreve regra nova | Rodada: tom e cópia de frase contra a meta; leitura humana das falas lado a lado com a fala de referência; a rubrica de naturalidade aplicada pelo cliente numa amostra |
-| Build: busca | As perguntas-ouro da medição da busca vêm do mapa de intenções e das perguntas reais do gold set, com a entrada certa marcada | `medir_rag.py`: erro perigoso até 1%, acerto e tempo contra a meta |
+| Build: busca | As perguntas-ouro da medição da busca vêm do mapa de tipos de assunto e das perguntas reais do gold set, com a entrada certa marcada | `medir_rag.py`: erro perigoso até 1%, acerto e tempo contra a meta |
 | Evals: escolher o juiz | O juiz LLM só entra para critério semântico que o código não confere (naturalidade, pertinência). Para escolhê-lo: 50 a 100 falas do gold set rotuladas à mão, no critério exato que o juiz vai julgar, uma dimensão por juiz, pergunta fechada por afirmação; candidatos de modelo diferente do redator; mede-se a concordância com o rótulo humano (acordo bruto e kappa) | Entra o juiz que concorda com o humano acima do alvo escrito antes (ponto de partida: 85% de acordo); abaixo disso, o critério fica com o humano em amostra. Recalibrar a cada mudança do juiz e a cada mês |
 | Evals: regressão e portão | O conjunto de regressão roda antes de toda publicação, com a suíte de erros; o holdout roda só no portão de promoção | Só promove se nenhuma métrica caiu além da margem de erro declarada e os obrigatórios continuam 100% |
 | Deploy e monitorar | A amostra semanal de traces reais é anotada com os mesmos três rótulos; o que diverge do esperado vira caso de erro e entra no gold set | Métricas de produção comparadas com as da última rodada; divergência abre revisão |

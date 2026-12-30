@@ -143,7 +143,7 @@ A arquitetura diz quais peças o agente tem. O fluxo diz como elas viram nós e 
 
 O fluxo só é desenhado depois de três coisas estarem fechadas: quem é o cliente e o que ele precisa; quanto material existe (conversas, documentos, acessos) e quais são as pendências; o nível de complexidade e o porte do agente. Com isso, a arquitetura é definida (entrada, extrator, recuperação, modelos, onde roda) e o fluxo é rabiscado em cima dela.
 
-**Estrutura padrão da entrada nos fluxos em n8n — implementação de referência.** O fluxo "Fluxo padrão" (id `tLCiO0yxbU3NCkss`, 31 nós, lido em 30/11/2026) é a implementação de referência do bloco de Entrada: peças M2 (áudio), M3 (imagem), B3 (buffer deslizante) e a trava por conversa. Todo agente novo em n8n parte dele. O único nó com conteúdo de cliente é o de leitura de imagem (prompt da Rede Santo Antônio); o conceito é o mesmo para todos.
+**Estrutura padrão da entrada nos fluxos em n8n — implementação de referência.** O fluxo "Fluxo padrão" (id `tLCiO0yxbU3NCkss`, 31 nós, lido em 30/11/2026) é a implementação de referência do bloco de Entrada: peças M2 (áudio), M3 (imagem), B3 (buffer deslizante) e a trava por conversa. Todo agente novo em n8n parte dele. O único nó com conteúdo de cliente é o de leitura de imagem (prompt de um cliente); o conceito é o mesmo para todos.
 
 ```txt
 Webhook (DeskRio, GET, responde na hora)
@@ -481,7 +481,7 @@ Desenhe a arquitetura deste agente no quadro do framework.
 
 O quadro tem seis colunas fixas, nesta ordem: 1 Entrada, 2 Interpretar, 3 Investigar,
 4 Resolver, 5 Esclarecer, 6 Transferir. Em cima, a faixa do cliente e do canal e a Decisão
-em código. Embaixo, as faixas: Core e persona, Canal e regras, Classe de risco, Segredos e
+em código. Embaixo, as faixas: Core e persona, Canal e regras, Modelo de dados, Classe de risco, Segredos e
 dados, Controle, Modelos por papel, Onde roda, Gate. Não invente colunas.
 
 Use docs/discovery/ e docs/sources/ como fonte. Para cada coluna:
@@ -497,7 +497,7 @@ docs/architecture/canvas.md com as mesmas escolhas, (3) a lista de perguntas que
 conseguiu responder com o material disponível. Não preencha lacunas com suposição.
 ```
 
-O que Matheus faz com o resultado: abre o quadro, move as caixas, corrige e devolve ao agente com as mudanças. Só depois do aceite do quadro começa o passo 0.6.
+O que Matheus faz com o resultado: abre o quadro, move as caixas, corrige e devolve ao agente com as mudanças. Só depois do aceite do quadro começa o passo 0.7b.
 
 ### O template do quadro
 
@@ -791,7 +791,7 @@ Toda dificuldade vira caixa na faixa de classe de risco, com dono e mitigação.
 
 ## Canvas
 
-O canvas é um quadro com uma coluna de entrada e cinco colunas de etapa; em cima, a faixa do cliente e do canal e a Decisão em código; embaixo, as faixas de core e persona, canal e regras, classe de risco, segredos e dados, controle, modelos por papel, onde roda e gate. As peças são caixas soltas e cada coluna tem um espaço "peça escolhida" no topo. Desenhar antes de construir é o que mostra o comportamento do fluxo: por onde a mensagem entra, como o estado volta para o Interpretar e onde cada decisão é tomada.
+O canvas é um quadro com uma coluna de entrada e cinco colunas de etapa; em cima, a faixa do cliente e do canal e a Decisão em código; embaixo, as faixas de core e persona, canal e regras, modelo de dados, classe de risco, segredos e dados, controle, modelos por papel, onde roda e gate. As peças são caixas soltas e cada coluna tem um espaço "peça escolhida" no topo. Desenhar antes de construir é o que mostra o comportamento do fluxo: por onde a mensagem entra, como o estado volta para o Interpretar e onde cada decisão é tomada.
 
 Cada caixa escolhida carrega seis campos:
 

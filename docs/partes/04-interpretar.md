@@ -153,7 +153,7 @@ O que a marca não conferida pode e não pode: pode abrir ponta e responder, com
 | --- | --- |
 | Erra "a segunda", "esse", "sim" | Contexto: a mensagem do agente com as opções não chegou |
 | Inventa intenção parecida | Contrato: falta a saída "fora da lista" e um exemplo de abstenção |
-| Acerta frase simples, erra composta | Contrato: `atos` precisa ser lista; depois I2 |
+| Acerta frase simples, erra composta | Contrato: cada pedido tem de virar um trecho; depois I2 |
 | Perde a correção | Contexto: estado pendente em leitura; exemplo contrastivo |
 | JSON válido com campo errado em conversa longa | Contexto: cortar redundância; I4 |
 | Resultado muda entre execuções | Rubrica: a definição é ambígua também para humanos |
@@ -190,7 +190,7 @@ O extrator não faz:
 - Identificar quem falou: autor e canal são metadados, do código.
 - Tratar score de confiança como autorização.
 
-Para o extrator, schema fechado da posição, esforço de pensamento fixo por chamada e uma tarefa por chamada. Temperatura não se configura: os modelos atuais recusam o parâmetro (Claude 5.x) ou pedem o padrão (Gemini 3.x), e nenhuma garantia depende dela (ver "Decisão por sinais" e o parágrafo "Temperatura" na calibração). Ele não é a IA generativa do agente; essa é o redator.
+Para o extrator, schema fechado, o mesmo em toda posição, esforço de pensamento fixo por chamada e uma tarefa por chamada. Temperatura não se configura: os modelos atuais recusam o parâmetro (Claude 5.x) ou pedem o padrão (Gemini 3.x), e nenhuma garantia depende dela (ver "Decisão por sinais" e o parágrafo "Temperatura" na calibração). Ele não é a IA generativa do agente; essa é o redator.
 
 ## O contexto que o extrator precisa receber
 
@@ -340,18 +340,18 @@ Otimização automática não substitui a qualidade do gold set: um algoritmo po
 
 Conversa real sai do caminho feliz o tempo todo. Em vez de prever cada desvio dentro de cada processo, o framework trata os desvios como padrões fixos: o extrator só reconhece o ato, e o código tem um tratamento único para cada um. É a mesma ideia dos conversation patterns do CALM, da Rasa.
 
-| Padrão | Exemplo | Ato que o extrator devolve | O que o código faz |
+| Padrão | Exemplo | O que o extrator devolve | O que o código faz |
 | --- | --- | --- | --- |
-| Correção | "na verdade é sábado" | `correcao`, com campo, valor antigo e novo | Atualiza por evento; reconfirma se o dado já foi usado em ação |
-| Digressão | Pergunta outra coisa no meio do processo | Nova intenção, sem responder à pendência | Responde, mantém a pendência aberta e retoma com ponte |
-| Cancelamento | "deixa pra lá" | `cancelamento` | Fecha o processo e a pendência; não executa ação |
-| Recusa de informar | "não sei", "depois eu vejo" | `recusa_informar` | Segue sem o campo se for opcional; se for obrigatório, explica por que precisa, uma vez |
-| Pedido de esclarecimento | "como assim?" | `pede_esclarecimento` | Reexplica a última fala com outras palavras; não repete igual |
-| Conversa social | "bom dia, tudo bem?" | `social` | Responde curto e retoma o ponto |
-| Informação a mais | Responde a pergunta e já dá outro dado | Vários campos na mesma saída | Aceita todos; não pergunta de novo o que já veio |
+| Correção | "na verdade é sábado" | `correcao`; o valor novo é do parser | Atualiza por evento; reconfirma se o dado já foi usado em ação |
+| Digressão | Pergunta outra coisa no meio do processo | `pedido` ou `pergunta` em outro trecho, sem resposta à expectativa | Responde, mantém a pendência aberta e retoma com ponte |
+| Cancelamento | "deixa pra lá" | `negacao`; a forma é conferida no dicionário do pacote | Fecha o processo e a pendência; não executa ação |
+| Recusa de informar | "não sei", "depois eu vejo" | `negacao` ou `outro`, sem valor para o campo | Segue sem o campo se for opcional; se for obrigatório, explica por que precisa, uma vez |
+| Pedido de esclarecimento | "como assim?" | `pergunta` sem termo de assunto, logo depois de uma fala do agente | Reexplica a última fala com outras palavras; não repete igual |
+| Conversa social | "bom dia, tudo bem?" | `outro` | Responde curto e retoma o ponto |
+| Informação a mais | Responde a pergunta e já dá outro dado | Várias menções nos trechos | Aceita todos; não pergunta de novo o que já veio |
 | Pedido de humano | "quero falar com atendente" | `pede_humano`, com trecho literal | Vai para Transferir |
 
-Todo padrão tem caso na suíte de erros desde o primeiro dia, em cada estado do processo em que pode acontecer.
+Todo padrão tem caso na suíte de erros desde o primeiro dia, em cada estado do processo em que pode acontecer. Os atos são os da lista fechada do extrator; o padrão é reconhecido pela ligação e pela Decisão, não por um ato próprio.
 
 Fonte: [Rasa — Conversation patterns](https://rasa.com/docs/learn/concepts/conversation-patterns/), documentação de fornecedor.
 

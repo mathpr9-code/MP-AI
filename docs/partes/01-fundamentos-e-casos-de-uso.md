@@ -126,8 +126,8 @@ O catálogo público de casos do Google Cloud organiza os exemplos em seis tipos
 
 | Tipo | O que faz | Etapas que pesam mais | Autonomia típica | Exemplo na MP e na DeskRio |
 | --- | --- | --- | --- | --- |
-| Atendimento ao cliente | Responde, resolve e transfere em canal de cliente | Interpretar, Resolver, Transferir | N1 | Agnes (Clínica Ágape), CredencIA (OdontoGroup), bot da Prime |
-| Funcionário | Automatiza tarefa interna repetitiva | Investigar, Resolver | N1 a N3 | Central de Gestão DeskRio |
+| Atendimento ao cliente | Responde, resolve e transfere em canal de cliente | Interpretar, Resolver, Transferir | N1 | Pré-atendimento de clínica, atualização de credenciados, triagem com menu |
+| Funcionário | Automatiza tarefa interna repetitiva | Investigar, Resolver | N1 a N3 | Painel interno de gestão |
 | Criação | Gera conteúdo, mídia e campanha | Resolver | N3, sempre com revisão | Post e campanha para cliente |
 | Código | Escreve, revisa e publica código | Resolver | N3 a N4 em sandbox | Claude Code nos repositórios |
 | Dados | Consulta, analisa e relata dados | Investigar | N2 a N3 | Relatório de custo por cliente |
@@ -148,7 +148,7 @@ O catálogo público de casos do Google Cloud organiza os exemplos em seis tipos
 | Assistente pessoal | Funcionário | Agenda, lembrete, e-mail, nota | Ação em nome da pessoa | Confirmação antes de enviar |
 | Setores específicos | Qualquer | Clínica, odontologia, seguros, varejo | Regulação do setor | Política do setor em `docs/policies/` |
 
-A IA de follow-up (JhennIA) e a Secretária v3 entram como atendimento proativo: o gatilho é agenda ou evento, não mensagem do cliente.
+A IA de follow-up e a secretária virtual entram como atendimento proativo: o gatilho é agenda ou evento, não mensagem do cliente.
 
 ## Como encontrar um caso de alto valor
 

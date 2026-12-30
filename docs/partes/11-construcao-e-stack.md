@@ -130,7 +130,7 @@ No framework, o cache não compara a pergunta nova com perguntas antigas por sem
 | Parte | Regra |
 | --- | --- |
 | O que é guardado | A fala do redator, depois de aprovada pelo verificador |
-| Chave | Cliente, movimento, os fatos da orientação com a data de atualização de cada um, a marca de momento do cliente e as versões do prompt, do modelo e da persona |
+| Chave | Cliente, movimento, a pergunta do catálogo que a fala abre, os fatos da orientação com a data de atualização de cada um, a marca de momento do cliente e as versões do prompt, do modelo e da persona |
 | Quando vale | Enquanto a chave for a mesma. Fato que muda no modelo de dados muda a chave, e a fala antiga deixa de ser usada |
 | Quando não entra | Dado pessoal; resposta parcial ou transferência; pergunta repetida (a segunda explicação tem de sair diferente); pergunta de esclarecimento; ação com efeito; fala que depende do que foi dito antes na conversa |
 | Prazo | Além da chave, cada entrada tem prazo, por tipo de dado; o prazo é rede de segurança, não a regra |
@@ -264,7 +264,7 @@ Os modelos (os dois modelos de texto) estão em "Escolha de modelo por etapa"; o
 | Estado e histórico | Postgres gerenciado na nuvem do runtime (Managed PostgreSQL da DigitalOcean na App Platform) | Supabase | App com login, storage ou realtime; ver "Banco de dados — onde fica" |
 | Buffer, trava, cache, fila | Valkey ou Redis | — | — |
 | Guardrails | Código + middleware do LangChain | NeMo Guardrails, Azure AI Content Safety | Política de conteúdo complexa ou cliente em Azure |
-| Observabilidade | Langfuse (plano conforme a classe de risco) | LangSmith ou Phoenix; Grafana para infraestrutura | Ver "Observabilidade por classe de risco e custo" |
+| Observabilidade | Langfuse Cloud, obrigatório (plano conforme a classe de risco) | Nenhuma para tracing; Grafana soma para infraestrutura | Ver "Observabilidade por classe de risco e custo" |
 | Hospedagem | n8n: Droplet (VPS). Serviço próprio: DigitalOcean App Platform | Azure Container Apps ou AWS ECS Express Mode | Ver "Deploy" |
 
 O padrão existe para que cada agente novo não reabra todas as decisões. Trocar uma linha é permitido, com ADR.

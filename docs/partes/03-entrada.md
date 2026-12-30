@@ -37,7 +37,7 @@ Regras para qualquer peça de mídia: guardar o original e o texto derivado; mar
 
 Parâmetros que entram no quadro: duração da janela, teto máximo de espera e o que fazer quando chega mensagem nova durante o processamento (entra no próximo turno, ou cancela a resposta em andamento). Os valores são calibrados por cliente; não há número universal.
 
-Os fluxos atuais em n8n já têm nós de tratamento de texto, áudio e imagem e de buffer. Eles são a referência de implementação dessas peças e ainda precisam ser documentados aqui, nó por nó.
+Os fluxos atuais em n8n já têm nós de tratamento de texto, áudio e imagem e de buffer. Eles são a referência de implementação dessas peças e estão documentados nó a nó em "Desenho do fluxo — passo 0.7b".
 
 ## O turno é um par: fala do agente mais resposta do cliente
 
