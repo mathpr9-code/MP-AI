@@ -115,7 +115,7 @@ A pergunta não é "qual o melhor modelo", e sim "qual dos dois para qual papel 
 
 ### Comparação, preços e combinações por tipo de fluxo
 
-> 🧮 O detalhe está na subpágina [Modelos — comparação, preços e combinações por tipo de fluxo](../modelos.md): os dois modelos lado a lado, o custo por papel, as combinações para fluxo leve, médio, pesado, conversacional e com imagem, e o resumo dos modelos de RAG.
+> 🧮 O detalhe completo está na subpágina [Modelos — comparação, preços e combinações por tipo de fluxo](../modelos.md): os dois modelos lado a lado, o custo por papel, as combinações para fluxo leve, médio, pesado, conversacional e com imagem, e o resumo dos modelos de RAG.
 
 ### Cache de prompt
 

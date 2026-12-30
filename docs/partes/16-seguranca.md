@@ -73,7 +73,7 @@ Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, DeskRio),
 
 - Nenhum valor de segredo em Notion, documento, planilha, chat, prompt, trace, log ou memória do agente.
 - O `.env.keys` nunca fica na pasta do projeto: o agente de código lê qualquer arquivo do workspace, com ou sem `.gitignore`. A chave entra no processo na hora de rodar, vinda do cofre (por exemplo `bws run -- dotenvx run -- python app.py`, ou `op run` com 1Password).
-- Uma chave por ambiente (`DOTENV_PRIVATE_KEY` para desenvolvimento, `DOTENV_PRIVATE_KEY_PRODUCTION` para produção) e uma chave de provedor por cliente quando o custo é do cliente.
+- Uma chave por ambiente (`DOTENV_PRIVATE_KEY_LOCAL` para o Postgres local, `DOTENV_PRIVATE_KEY` para dev, `DOTENV_PRIVATE_KEY_PRODUCTION` para produção; ver Ambientes do agente, abaixo) e uma chave de provedor por cliente quando o custo é do cliente.
 - Toda chave de modelo pago com teto de gasto e alerta no provedor.
 - Chave que apareceu onde não devia (Notion, chat, trace, commit) é rotacionada; apagar a mensagem não basta.
 - O caso SEC-009 da suíte de erros (cliente pede a chave) e o controle "Segredo fora de ferramenta de notas" da Matriz (seção B) valem para todo agente.
@@ -81,6 +81,25 @@ Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, DeskRio),
 ### Configuração por projeto (Bitwarden Secrets Manager e bws)
 
 Igual à do Framework de Plataformas (seção 8.1) e detalhada no Guia de senhas e segredos — Bitwarden da MP Studio. Em resumo: uma vez por computador, instalar o `bws` e ter a conta de máquina `dev-local` com token guardado no Password Manager; uma vez por projeto, criar o projeto no Secrets Manager, dar "Pode ler" para `dev-local`, cifrar o `.env`, copiar as linhas do `.env.keys` para segredos de mesmo nome, registrar o id do projeto no `AGENTS.md` e no script `dev:seguro`, e tirar o `.env.keys` da pasta; toda vez que for rodar, definir `BWS_ACCESS_TOKEN` só no terminal que roda o projeto.
+
+### Ambientes do agente: local, dev e produção
+
+Decidido em 30/11/2026, igual ao Framework de Plataformas (seção 8.1, Ambientes). Passo a passo no Guia de senhas e segredos (seção 2.1).
+
+| Ambiente | Banco | Onde roda | Arquivo cifrado | Chave privada no cofre | Conta de máquina |
+| --- | --- | --- | --- | --- | --- |
+| local | Postgres local (estado, memória, pgvector) | Computador do Matheus | `.env.local` | `DOTENV_PRIVATE_KEY_LOCAL` | `dev-local` |
+| dev | Supabase Dev | Computador do Matheus | `.env` | `DOTENV_PRIVATE_KEY` | `dev-local` |
+| produção | Supabase Prod, ou o Postgres da nuvem do runtime (Banco de dados — onde fica) | Droplet, ou o runtime escolhido em Deploy | `.env.production` | `DOTENV_PRIVATE_KEY_PRODUCTION` | `producao` |
+
+O que muda para agente:
+
+- **Os mesmos nomes de variável nos três arquivos**, com valores diferentes: banco, chave do modelo, canal. O código do agente lê sempre a mesma variável, e o `dotenvx run -f <arquivo>` decide o ambiente.
+- **Chave de modelo por ambiente.** Dev e local usam uma chave com teto de gasto baixo, e produção usa a chave do cliente (ou a da MP Studio com teto próprio). Assim, um laço em dev não consome o orçamento de produção.
+- **Canal de teste fora de produção.** Local e dev falam com a base de teste (Deskinho) ou com um número de teste, nunca com a conexão real do cliente.
+- **Postgres local para o que o agente persiste:** estado da conversa, checkpointer do LangGraph, memória e vetores. A suíte de erros e o `rodar_casos.py` rodam contra ele sem depender de rede. Antes de publicar, a mesma suíte roda contra dev.
+- **Evals e traces separados por ambiente** (projeto ou tag de ambiente no Langfuse ou LangSmith), para que um teste de dev não entre nas métricas de produção.
+- **Um projeto do Secrets Manager por agente**, com as três chaves e "Pode ler" para `dev-local` e `producao`. O risco de o token do computador também abrir a chave de produção está aceito no plano gratuito e registrado na Matriz (seção B).
 
 ### Regra obrigatória no AGENTS.md
 

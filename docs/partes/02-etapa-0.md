@@ -112,7 +112,7 @@ Contratos-base do framework. O projeto copia e completa com o que é do cliente:
 
 ### Arquivo do quadro (template)
 
-Os arquivos atuais dos dois quadros (canvas e fluxo, versão de 30/11/2026) estão em `docs/architecture/diagrams/`, com os links no topo deste documento. O texto abaixo descreve uma versão antiga e fica só como histórico:
+Os arquivos atuais dos dois quadros (canvas e fluxo, versão de 30/12/2026) estão em `docs/architecture/diagrams/`, com os links no topo deste documento. O texto abaixo descreve uma versão antiga e fica só como histórico:
 
 O arquivo é `.excalidraw.json`, o mesmo nome usado no repositório, em `docs/architecture/diagrams/canvas-agente.excalidraw.json`. O conteúdo é o quadro salvo em 12/11/2026, com os campos que o Excalidraw recalcula sozinho retirados para caber no limite de anexo; colunas, peças, legenda, modelos, onde roda, segurança e gate estão todos lá. Para plataforma, o template está no Framework Universal de Construção de Plataformas.
 

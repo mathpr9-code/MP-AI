@@ -1,6 +1,6 @@
 # MP AI Platform — Framework de Arquitetura Conversacional (v3 — documento único)
 
-> Exportado do Notion em 30/11/2026. Este arquivo é a fonte de verdade do framework no repositório: o agente de código lê este arquivo inteiro. As partes em `docs/partes/` são geradas dele por `scripts/dividir_framework.py`.
+> Exportado do Notion em 30/11/2026 e conferido contra a página, trecho a trecho, em 30/12/2026. Este arquivo é a fonte de verdade do framework no repositório: o agente de código lê este arquivo inteiro. As partes em `docs/partes/` são geradas dele por `scripts/dividir_framework.py`.
 
 > 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa" e nas seis etapas (1 Entrada a 6 Transferir, com as seções novas "Ligar — do trecho ao assunto" e "A árvore por assunto"), na Etapa 0 (contrato por etapa, passos 0.6 a 0.9, desenho da máquina de estados como pacote do cliente e catálogo de perguntas, gate), na camada de controle (estado por assunto, tabela de alertas e agente diário), nos evals (taxonomia) e no mapa da arquitetura; Langfuse Cloud passa a ser obrigatório, com a seção "Implementação do Langfuse" na camada de controle. Revisão de 30/12/2026: modelo de dados como passo da Etapa 0 (seção "Modelo de dados — a árvore do cliente no banco"), Investigar que responde com o que tem sobre o assunto, Esclarecer para contexto que muda a resposta, replay obrigatório e registro de cada rodada, auditoria antes do go-live, árvore do projeto única, seção "Quando o plano muda" e framework dentro de cada projeto. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
 
@@ -89,9 +89,9 @@ O que o agente de código entrega em cada fase:
 
 > 📐 **Quadro da Etapa 0 — arquivo para abrir no VS Code**
 >
-> Todo projeto de agente começa por estes dois arquivos, versão de 30/11/2026: [canvas-agente.excalidraw.json](architecture/diagrams/canvas-agente.excalidraw.json) (arquitetura) e [fluxo-agente.excalidraw.json](architecture/diagrams/fluxo-agente.excalidraw.json) (fluxo em blocos, com post-it por bloco), mais os READMEs de bloco em [docs/blocks](blocks/README.md). Baixe e coloque em `docs/architecture/diagrams/` do projeto, com esses nomes. No VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`), eles abrem como quadros editáveis.
+> Todo projeto de agente começa por estes dois arquivos, versão de 30/12/2026: [canvas-agente.excalidraw.json](architecture/diagrams/canvas-agente.excalidraw.json) (arquitetura) e [fluxo-agente.excalidraw.json](architecture/diagrams/fluxo-agente.excalidraw.json) (fluxo em blocos, com post-it por bloco), mais os READMEs de bloco em [docs/blocks](blocks/README.md). Baixe e coloque em `docs/architecture/diagrams/` do projeto, com esses nomes. No VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`), eles abrem como quadros editáveis.
 
-Versão de 30/11/2026: faixa do cliente e do canal; Decisão em código com pedido de humano, tetos e chave geral antes de tudo; Carregar Contexto na Entrada; template de retomada no Transferir; segurança por coluna com SEC-001 a SEC-020; faixas de core e persona e de canal e regras; gate com `canal.yaml` e os dois quadros. Os quadros são gerados por `scripts/diagramas/` neste repositório.
+Versão de 30/12/2026: faixa do cliente e do canal; Decisão em código com pedido de humano, tetos e chave geral antes de tudo; Carregar Contexto na Entrada; template de retomada no Transferir; segurança por coluna com SEC-001 a SEC-020; faixas de core e persona, de canal e regras e de modelo de dados; no Investigar, o que a base tem do assunto cruzado com o pedido; no Esclarecer, o contexto que muda a resposta; gate com `canal.yaml`, o modelo de dados aprovado e os dois quadros. Os quadros são gerados por `scripts/diagramas/` neste repositório.
 
 ![Canvas de Arquitetura do Agente](architecture/diagrams/canvas-agente.png)
 
@@ -571,7 +571,7 @@ Contratos-base do framework. O projeto copia e completa com o que é do cliente:
 
 ### Arquivo do quadro (template)
 
-Os arquivos atuais dos dois quadros (canvas e fluxo, versão de 30/11/2026) estão em `docs/architecture/diagrams/`, com os links no topo deste documento. O texto abaixo descreve uma versão antiga e fica só como histórico:
+Os arquivos atuais dos dois quadros (canvas e fluxo, versão de 30/12/2026) estão em `docs/architecture/diagrams/`, com os links no topo deste documento. O texto abaixo descreve uma versão antiga e fica só como histórico:
 
 O arquivo é `.excalidraw.json`, o mesmo nome usado no repositório, em `docs/architecture/diagrams/canvas-agente.excalidraw.json`. O conteúdo é o quadro salvo em 12/11/2026, com os campos que o Excalidraw recalcula sozinho retirados para caber no limite de anexo; colunas, peças, legenda, modelos, onde roda, segurança e gate estão todos lá. Para plataforma, o template está no Framework Universal de Construção de Plataformas.
 
@@ -3489,7 +3489,7 @@ A pergunta não é "qual o melhor modelo", e sim "qual dos dois para qual papel 
 
 ### Comparação, preços e combinações por tipo de fluxo
 
-> 🧮 O detalhe está na subpágina [Modelos — comparação, preços e combinações por tipo de fluxo](modelos.md): os dois modelos lado a lado, o custo por papel, as combinações para fluxo leve, médio, pesado, conversacional e com imagem, e o resumo dos modelos de RAG.
+> 🧮 O detalhe completo está na subpágina [Modelos — comparação, preços e combinações por tipo de fluxo](modelos.md): os dois modelos lado a lado, o custo por papel, as combinações para fluxo leve, médio, pesado, conversacional e com imagem, e o resumo dos modelos de RAG.
 
 ### Cache de prompt
 
@@ -5344,7 +5344,7 @@ Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, DeskRio),
 
 - Nenhum valor de segredo em Notion, documento, planilha, chat, prompt, trace, log ou memória do agente.
 - O `.env.keys` nunca fica na pasta do projeto: o agente de código lê qualquer arquivo do workspace, com ou sem `.gitignore`. A chave entra no processo na hora de rodar, vinda do cofre (por exemplo `bws run -- dotenvx run -- python app.py`, ou `op run` com 1Password).
-- Uma chave por ambiente (`DOTENV_PRIVATE_KEY` para desenvolvimento, `DOTENV_PRIVATE_KEY_PRODUCTION` para produção) e uma chave de provedor por cliente quando o custo é do cliente.
+- Uma chave por ambiente (`DOTENV_PRIVATE_KEY_LOCAL` para o Postgres local, `DOTENV_PRIVATE_KEY` para dev, `DOTENV_PRIVATE_KEY_PRODUCTION` para produção; ver Ambientes do agente, abaixo) e uma chave de provedor por cliente quando o custo é do cliente.
 - Toda chave de modelo pago com teto de gasto e alerta no provedor.
 - Chave que apareceu onde não devia (Notion, chat, trace, commit) é rotacionada; apagar a mensagem não basta.
 - O caso SEC-009 da suíte de erros (cliente pede a chave) e o controle "Segredo fora de ferramenta de notas" da Matriz (seção B) valem para todo agente.
@@ -5352,6 +5352,25 @@ Todo agente usa chaves: a do provedor de modelo, a do canal (WhatsApp, DeskRio),
 ### Configuração por projeto (Bitwarden Secrets Manager e bws)
 
 Igual à do Framework de Plataformas (seção 8.1) e detalhada no Guia de senhas e segredos — Bitwarden da MP Studio. Em resumo: uma vez por computador, instalar o `bws` e ter a conta de máquina `dev-local` com token guardado no Password Manager; uma vez por projeto, criar o projeto no Secrets Manager, dar "Pode ler" para `dev-local`, cifrar o `.env`, copiar as linhas do `.env.keys` para segredos de mesmo nome, registrar o id do projeto no `AGENTS.md` e no script `dev:seguro`, e tirar o `.env.keys` da pasta; toda vez que for rodar, definir `BWS_ACCESS_TOKEN` só no terminal que roda o projeto.
+
+### Ambientes do agente: local, dev e produção
+
+Decidido em 30/11/2026, igual ao Framework de Plataformas (seção 8.1, Ambientes). Passo a passo no Guia de senhas e segredos (seção 2.1).
+
+| Ambiente | Banco | Onde roda | Arquivo cifrado | Chave privada no cofre | Conta de máquina |
+| --- | --- | --- | --- | --- | --- |
+| local | Postgres local (estado, memória, pgvector) | Computador do Matheus | `.env.local` | `DOTENV_PRIVATE_KEY_LOCAL` | `dev-local` |
+| dev | Supabase Dev | Computador do Matheus | `.env` | `DOTENV_PRIVATE_KEY` | `dev-local` |
+| produção | Supabase Prod, ou o Postgres da nuvem do runtime (Banco de dados — onde fica) | Droplet, ou o runtime escolhido em Deploy | `.env.production` | `DOTENV_PRIVATE_KEY_PRODUCTION` | `producao` |
+
+O que muda para agente:
+
+- **Os mesmos nomes de variável nos três arquivos**, com valores diferentes: banco, chave do modelo, canal. O código do agente lê sempre a mesma variável, e o `dotenvx run -f <arquivo>` decide o ambiente.
+- **Chave de modelo por ambiente.** Dev e local usam uma chave com teto de gasto baixo, e produção usa a chave do cliente (ou a da MP Studio com teto próprio). Assim, um laço em dev não consome o orçamento de produção.
+- **Canal de teste fora de produção.** Local e dev falam com a base de teste (Deskinho) ou com um número de teste, nunca com a conexão real do cliente.
+- **Postgres local para o que o agente persiste:** estado da conversa, checkpointer do LangGraph, memória e vetores. A suíte de erros e o `rodar_casos.py` rodam contra ele sem depender de rede. Antes de publicar, a mesma suíte roda contra dev.
+- **Evals e traces separados por ambiente** (projeto ou tag de ambiente no Langfuse ou LangSmith), para que um teste de dev não entre nas métricas de produção.
+- **Um projeto do Secrets Manager por agente**, com as três chaves e "Pode ler" para `dev-local` e `producao`. O risco de o token do computador também abrir a chave de produção está aceito no plano gratuito e registrado na Matriz (seção B).
 
 ### Regra obrigatória no AGENTS.md
 
@@ -5903,7 +5922,7 @@ Nenhum número de benchmark é promessa para um cliente. Cada um veio dos dados,
 | Estrutura por cinco etapas, catálogos I, INV, RES, ESC, TR, descoberta, arquivos do repositório | Framework v2.1 |
 | Procedimento do canvas e gate da Etapa 0 | Canvas — Template Mestre, com o quadro de peças móveis no lugar do [draw.io](http://draw.io) estático |
 | Níveis N1 a N3, teste de fronteira, alavancas, escada de Investigar, contexto por etapa, ciclo e estatística de evals, matriz e encaixes | Revisão de 11/11/2026 |
-| Entrada como etapa própria do turno (seis etapas), seção 3 do README reescrita com camada de decisão, camada de controle e tratamento de erros | Revisão de 08/12/2026 |
+| Entrada como etapa própria e turno numerado de 1 a 6; seção 3 do README reescrita com camada de decisão, camada de controle e tratamento de erros | Revisão de 08/12/2026 |
 | Protocolo do redator, protocolo de entrega, contrato de ação, eventos de estado, envelope de contexto, taxonomia de falhas | Biblioteca Técnica v1.9, seções 5.3, 5.4, 8, 13.1, 26 e 27, condensadas |
 | Conduta conversacional, política de menus, persona, exemplos de comportamento, ficha de versões | Biblioteca Técnica v1.9, seções 3, 4 e 16 |
 | Segurança e limites de confiança | Biblioteca Técnica v1.9, seção 29, quase integral |
