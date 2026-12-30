@@ -1,0 +1,67 @@
+{
+ "commit": "17ccf9bd467e202b5d0a2c446d32397f8632c16a",
+ "data": "2026-12-30T19:02:04+00:00",
+ "aprovado": true,
+ "itens": [
+  {
+   "nome": "árvore de trabalho limpa",
+   "ok": true,
+   "detalhe": "ok"
+  },
+  {
+   "nome": "bibliotecas iguais ao requirements.txt",
+   "ok": true,
+   "detalhe": "ok"
+  },
+  {
+   "nome": "pip check",
+   "ok": true,
+   "detalhe": "No broken requirements found."
+  },
+  {
+   "nome": "pytest",
+   "ok": true,
+   "detalhe": "118 passed in 1.58s"
+  },
+  {
+   "nome": "ruff",
+   "ok": true,
+   "detalhe": "All checks passed!"
+  },
+  {
+   "nome": "bandit (média e alta)",
+   "ok": true,
+   "detalhe": "sem saída"
+  },
+  {
+   "nome": "pip-audit",
+   "ok": true,
+   "detalhe": "No known vulnerabilities found"
+  },
+  {
+   "nome": "instruções em três camadas",
+   "ok": true,
+   "detalhe": "instruções em três camadas: ok"
+  },
+  {
+   "nome": "passo ativo",
+   "ok": true,
+   "detalhe": "passo conferido: ok"
+  },
+  {
+   "nome": "árvore do projeto",
+   "ok": true,
+   "detalhe": "árvore conferida: ok"
+  },
+  {
+   "nome": "prova de bloqueio",
+   "ok": true,
+   "detalhe": "prova de bloqueio: 273 conferências, 161 casos; bloqueia o que deve e libera o que deve"
+  },
+  {
+   "nome": "replay das conversas reais",
+   "ok": true,
+   "detalhe": "rodada aprovada; registro em docs/evals/rodadas/2026-12-30-replay-exemplo.json"
+  }
+ ]
+}
