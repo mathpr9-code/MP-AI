@@ -107,7 +107,7 @@ A pergunta não é "qual o melhor modelo", e sim "qual dos dois para qual papel 
 
 | Sinal do fluxo | Hipótese de partida | O que confirma |
 | --- | --- | --- |
-| Fluxo simples: poucas intenções, poucos campos | Extrator no esforço mínimo | Suíte do extrator dentro da meta nos slices críticos |
+| Fluxo simples: poucos tipos de assunto, poucos campos | Extrator no esforço mínimo | Suíte do extrator dentro da meta nos slices críticos |
 | Fluxo complexo: muitos campos, correções, vários assuntos | Subir o esforço de pensamento antes de trocar de modelo | Ganho pareado no slice que pague os tokens a mais |
 | Redação com persona marcada | Redator escolhido por naturalidade, não por raciocínio | Menos retry e escape, sem afirmação fora do ato |
 | Verificação e juiz | O modelo da outra família | Concordância com rótulo humano |
@@ -540,9 +540,9 @@ Fontes: [NeMo Guardrails — Rail types](https://docs.nvidia.com/nemo/guardrails
 | Ferramenta | Para quê | Situação no framework |
 | --- | --- | --- |
 | pytest | Suíte de erros, testes de decisão, de ferramenta e de contrato | Padrão |
-| Datasets e experimentos do Langfuse ou do LangSmith | Rodar uma versão contra o gold set e comparar | Padrão |
+| Datasets e experimentos do Langfuse | Rodar uma versão contra o gold set e comparar | Padrão |
 | Ragas | Métricas de recuperação e de RAG | Já no catálogo |
 | Simulação de cenários | Usuário simulado por LLM em conversas de várias voltas | Ver "Simulação de cenários" em Evals |
 | promptfoo | CLI e biblioteca MIT para evals e red teaming (injeção de prompt, jailbreak, vazamento de dado). Entrou na OpenAI em 2026 e continua open source | Suíte de segurança e red team no CI, a partir do risco moderado |
-| TestSprite | Agente de teste autônomo, ligado ao agente de código por MCP ou por CLI (a CLI é open source; o MCP exige chave da TestSprite). Lê o código e o PRD, monta plano e testes de front-end e de API, roda na nuvem da TestSprite e devolve o que falhou para o agente de código corrigir | Plataformas e painéis (Prompt Studio, front-ends em Lovable) e contrato HTTP do serviço do agente (webhook e endpoints). Não avalia a qualidade da conversa e não substitui gold set nem suíte de erros. Rodar só em staging com dado fictício, porque o teste roda fora da infraestrutura da MP |
+| TestSprite | Agente de teste autônomo, ligado ao agente de código por MCP ou por CLI (a CLI é open source; o MCP exige chave da TestSprite). Lê o código e o PRD, monta plano e testes de front-end e de API, roda na nuvem da TestSprite e devolve o que falhou para o agente de código corrigir | Plataformas e painéis (front-ends em Lovable) e contrato HTTP do serviço do agente (webhook e endpoints). Não avalia a qualidade da conversa e não substitui gold set nem suíte de erros. Rodar só em staging com dado fictício, porque o teste roda fora da infraestrutura da MP |
 | DeepEval | Framework de eval | Candidato; não verificado nesta revisão, exige leitura da documentação antes de ADR |

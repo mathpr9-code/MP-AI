@@ -142,10 +142,10 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | Fase | 1 Entrada | 2 Interpretar | 3 Investigar | 4 Resolver | 5 Esclarecer | 6 Transferir |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. Fundamentos | Reativo (mensagem) ou proativo (agenda, evento) | O LLM lê; o código decide (N1 é o padrão) | Busca fixa (N1) ou busca autônoma (N2 a N3) | Ação disparada por código ou ferramenta escolhida pelo LLM em lista fechada | Pergunta mínima, nunca planejamento aberto | A autonomia acaba onde começa o risco |
-| 2. Casos de uso | Canal, volume e horário do caso | Intenções e campos do domínio | Fontes de fato do caso | Ações que geram o valor do caso | Lacunas típicas do caso | Casos de tolerância zero |
+| 2. Casos de uso | Canal, volume e horário do caso | Tipos de assunto e campos do domínio | Fontes de fato do caso | Ações que geram o valor do caso | Lacunas típicas do caso | Casos de tolerância zero |
 | 3. Componentes | Buffer, trava, memória curta | LLM e schema de saída | Ferramentas de leitura, recuperação, memória longa | Ações, guardrails de execução e de saída | Estado de pendência | Humano no circuito, laço de feedback |
 | 4. Stack | Servidor de webhook, fila, Valkey ou Redis | Modelo do extrator, saída estruturada | pgvector ou Pinecone; LlamaIndex se a ingestão for pesada | LangGraph ou Microsoft Agent Framework; Tool Registry | Checkpointer e interrupt | Integração com o DeskRio, outbox |
-| 5. Design | Ficha de gatilhos, janela de buffer | Schema e intenções no canvas | Mapa de dados com autoridade por fonte; modelo de dados com dono por tabela | Atos, regras e limites | Política de perguntas | Gatilhos TR e pacote de handoff |
+| 5. Design | Ficha de gatilhos, janela de buffer | Schema e tipos de assunto no canvas | Mapa de dados com autoridade por fonte; modelo de dados com dono por tabela | Atos, regras e limites | Política de perguntas | Gatilhos TR e pacote de handoff |
 | 6. Build e teste | Casos SEC de duplicata e concorrência | Suíte do extrator | Suíte de recuperação | Verificador do redator, testes de ação | Casos de lacuna | Casos de handoff e de entrega |
 | 7. Deploy | Webhook autenticado, rate limit | Versão do prompt por rótulo | Índice versionado, ingestão agendada | Ação real só depois do shadow | Herda o plano de rollout do agente | Fila humana pronta antes do go-live |
 | 8. Monitorar | Latência de recebimento, mensagem perdida | Schema inválido, abstenção | Ausência de fonte, recall | Erro de ferramenta, custo por turno | Perguntas por conversa | Taxa de transferência, tempo até o humano |
@@ -496,7 +496,7 @@ Os passos 1 a 4 são a Etapa 0. Nada do passo 5 começa antes do gate.
 | 3 | Regras do agente | `docs/policies/` | Regras de negócio, operacionais e de comportamento; para cada regra, quem decide: código ou LLM | Cliente e Matheus |
 | 4 | Arquitetura do agente | `docs/architecture/diagrams/canvas-agente.excalidraw.json` e ADRs | Componentes, responsabilidades, integrações, dependências, porte | Matheus |
 | 5 | Fluxo conversacional | `docs/conversation/fluxo.md`, `docs/conversation/canal.yaml` e `docs/conversation/respostas.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
-| 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por posição, regras do caminho determinístico, validações do código, registro do turno | Matheus |
+| 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema da tradução (o mesmo em toda posição), regras do caminho determinístico, validações do código, registro do turno | Matheus |
 | 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; estado por assunto, guardas e pacote do cliente; modelo de dados (`docs/data/modelo.md`) com dono e responsável por tabela, leitura da IA, itens em destaque e os testes de alcance e de restrições verdes | Matheus |
 | 8 | Plano de implementação | `docs/plans/plano.md` e `docs/stages/` | Ordem das etapas, dependências, contrato de cada etapa | Matheus |
 | 9 | Plano de testes | `docs/evals/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
@@ -521,7 +521,7 @@ O desenho só está validado quando estas perguntas têm resposta escrita, sem a
 - [ ] O que o agente precisa fazer, e o que ele não faz?
 - [ ] Como ele conversa (abertura, desenvolvimento, encerramento, voz)?
 - [ ] Como ele interpreta as mensagens, e que contexto carrega?
-- [ ] Que informações extrai, por estado da conversa?
+- [ ] Que trechos, atos e menções o extrator devolve, e o que a ligação resolve em código?
 - [ ] Que decisões são do código?
 - [ ] Como o estado é controlado e registrado?
 - [ ] Como o agente sabe onde está na conversa: agenda de assuntos, assunto ativo e expectativa aberta?
@@ -662,8 +662,8 @@ O que o framework pede e o fluxo padrão ainda não tem, para entrar na próxima
 | Bloco | Contém | Entra | Sai |
 | --- | --- | --- | --- |
 | Entrada | Webhook, erro, tipo de mídia, filtro, buffer, nó de mensagem, Carregar Contexto | Evento do DeskRio | Envelope de contexto |
-| Interpretar | Chamada do extrator, validação de schema, conferência de evidência | Envelope | Saída estruturada validada |
-| Decisão | Função de decisão (um nó de código só) | Saída validada + estado | Conduta e próximo bloco |
+| Interpretar | Chamada do extrator, verificação da tradução (F4), ligação (F4b) | Envelope | Trechos conferidos e ligados |
+| Decisão | Função de decisão (um nó de código só) | Trechos ligados + estado | Conduta e próximo bloco |
 | Investigar | Consultas, RAG, APIs | Conduta que pede fato | Evidência com fonte |
 | Resolver | Execução de ação, redator, verificador | Orientação da Decisão (conteúdo, não frase) + evidência + persona | Texto aprovado |
 | Esclarecer | Pergunta mínima, do catálogo, gravação da expectativa | Conduta de lacuna | Expectativa registrada antes do envio |
@@ -892,7 +892,7 @@ Cinco travas, instaladas no passo 0.5b, antes de qualquer alteração funcional:
 
 A regra 18 fecha o que as travas T1 a T5 deixavam ao texto: o agente não age fora do passo sem propor com contexto (o campo `proposta` registra o pedido no plano, e o campo `autorizacao` registra a resposta: a trava só aceita a palavra `autorizo`, escrita pelo Matheus, e o plano é protegido do agente também pelo terminal, de modo que um "ok" no chat ou um comando que reescreve o plano não liberam nada); correção começa no rastro do turno e termina na etapa onde o erro nasceu, com caso na suíte e a suíte inteira verde, porque um erro do redator costuma nascer no Carregar Contexto, e tratar o sintoma deixa a causa viva; e código limpo é verificado pelo `ruff` e pelo teste de remendo, que pegam o que a máquina consegue pegar, enquanto o `if` para um caso e o valor fixo para passar teste ficam para a revisão do Matheus, que a proposta torna visível.
 
-O limite das travas: o hook lê o comando, não o que um programa faz por dentro. Um script, um `npm run` ou um gerador pode gravar em qualquer lugar da pasta; a T3 recusa o arquivo fora do passo no commit, mas o que não entra em commit (arquivo ignorado pelo Git, banco, serviço externo) depende da permissão da ferramenta e da credencial. Recomendação: `.env.keys` fora da pasta do projeto e credencial só de leitura no banco e no n8n que o agente alcança.
+O limite das travas: o hook lê o comando, não o que um programa faz por dentro. Um script, um `npm run` ou um gerador pode gravar em qualquer lugar da pasta; a T3 recusa o arquivo fora do passo no commit, mas o que não entra em commit (arquivo ignorado pelo Git, banco, serviço externo) depende da permissão da ferramenta e da credencial. Recomendação: `.env.keys` fora da pasta do projeto e credencial só de leitura no banco e no n8n que o agente alcança. A regra 19 cobre o que as travas não alcançam: o comando que mexe no que é do Matheus (o envio simples ao GitHub, por exemplo) fica com ele.
 
 Com as travas, as instruções ficam enxutas: uma regra por etapa no `AGENTS.md`, com o arquivo que a prova, até 200 linhas somando o que carrega sempre. O que era histórico vai para `docs/historico.md`; o que era plano vai para `docs/plans/` e o passo atual para `docs/plano-ativo.json`; o que era decisão vai para `docs/decisoes/`; o que era regra de uma parte do código vai para `.claude/rules/`; o que era regra repetida vira hook ou teste.
 
@@ -933,7 +933,7 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 | 0.1 Criar o repositório e instalar | Matheus mais agente de código | Nome do cliente | Repositório com a estrutura de pastas; skills do Matt instaladas; `/setup-matt-pocock-skills` rodado; `AGENTS.md` com o bloco de skills, importado pelo `CLAUDE.md` | Repositório |
 | 0.2 Carregar o framework | Agente de código | Esta página exportada como Markdown | `docs/FRAMEWORK.md` e referência no mapa do `AGENTS.md` | `docs/` |
 | 0.3 Descoberta | Matheus com o cliente, usando `/grill-me` | Reunião, documentos, acessos | Respostas das sete dimensões (A a G), classificadas como observada, informada, hipótese ou pendente; `PRODUCT.md` v0 | `PRODUCT.md`, `docs/discovery/` |
-| 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de intenções e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/evals/gold/` |
+| 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de tipos de assunto e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/evals/gold/` |
 | 0.5 Desenhar | Agente desenha, Matheus corrige | Template do quadro (seis colunas mais faixas) e as saídas de 0.3 e 0.4 | Quadro preenchido: uma peça por coluna com hipótese e métrica, modelo por papel, onde roda, segurança por coluna, setas com ponto de autorização | `docs/architecture/diagrams/` (fonte editável) e imagem na página do cliente |
 | 0.6 Registrar | Agente | Quadro aprovado | Um ADR por escolha material; `docs/policies/`; plano por fases com critério de aceite | `docs/architecture/decisions/`, `docs/plans/` |
 | 0.7 Gold set v0 e suíte de segurança | Matheus rotula, agente escreve os arquivos | Conversas de 0.4 | 30 a 50 casos rotulados por etapa; os casos obrigatórios da suíte de segurança (seção de evals) | `docs/evals/`, `tests/error_suite/` |
@@ -972,7 +972,7 @@ Os templates (canvas e fluxo) estão em `docs/architecture/diagrams/`, com os li
 
 1. **Instalar skills e setup.** Repositório criado, skills instaladas, `/setup-matt-pocock-skills` rodado, arquivos de governo no lugar. Passo a passo em "Setup do repositório".
 2. **Descoberta com o cliente.** Sete dimensões: negócio e objetivo; público e conversas; processo de atendimento; conhecimento e fontes; risco e restrições; qualidade e indicadores; canal, horário e regras externas. Cada informação é classificada como observada, informada e aprovada, hipótese ou pendente.
-3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de intenções, o glossário e os primeiros casos de teste. Depois do mapa, desenhar com o cliente o modelo de dados (passo 0.6b, seção "Modelo de dados — a árvore do cliente no banco").
+3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de tipos de assunto, o glossário e os primeiros casos de teste. Depois do mapa, desenhar com o cliente o modelo de dados (passo 0.6b, seção "Modelo de dados — a árvore do cliente no banco").
 4. **Desenhar a arquitetura.** No quadro: onde o agente roda, a entrada (mídia e buffer), uma peça por etapa, um modelo por papel e a ferramenta de observabilidade. Cada escolha registrada como hipótese, com ADR das escolhas materiais.
 5. **Registrar.** `PRODUCT.md`, `CONTEXT.md`, políticas e plano por fases preenchidos com o que os passos anteriores produziram.
 6. **Gold set v0.** De 30 a 50 conversas rotuladas antes do primeiro prompt.
@@ -997,7 +997,7 @@ A descoberta deve produzir respostas verificáveis em sete dimensões. Ausência
 - Quem conversa com o agente: consumidor, colaborador, parceiro, prestador ou mais de um perfil?
 - Quais são os níveis de familiaridade com o assunto?
 - Que vocabulário, abreviações, erros de digitação e referências aparecem?
-- As pessoas respondem a perguntas anteriores, mudam de assunto, corrigem dados ou enviam várias intenções na mesma mensagem?
+- As pessoas respondem a perguntas anteriores, mudam de assunto, corrigem dados ou enviam vários pedidos na mesma mensagem?
 - Existem conversas com mais de um participante?
 - Quais idiomas, canais e formatos são usados?
 
@@ -1308,8 +1308,8 @@ A letra diz a etapa; o número é só a posição no catálogo.
 
 | Código | O que é |
 | --- | --- |
-| N1 | Classificador: devolve só ato e intenção de uma lista fechada |
-| N2 | Comandos e campos: devolve também os dados coletados e as correções |
+| N1 | Classificador: devolve só o ato de cada trecho, de uma lista fechada |
+| N2 | Trechos com ato e menções: devolve também os dados citados e as correções |
 | N3 | Interpretação completa: N2 mais referências, ambiguidades e evidência por item |
 | I8 | Incremental: a cada turno decide, por campo, manter, atualizar ou remover |
 | I3 | Seletor mais extrator: um passo diz o que mudou, outro extrai só isso |
@@ -1630,7 +1630,7 @@ O envelope tem blocos fixos, nesta ordem:
 | 2 | Agenda de assuntos e lista fechada de alvos | O assunto ativo, os assuntos abertos com situação e pontas abertas, os fatos já ditos por assunto, e a lista fechada que a ligação pode apontar (a expectativa, os assuntos abertos, os tipos de assunto do pacote) | Snapshot do estado; pacote do cliente | Só o que o código validou. Não vai ao extrator (ele traduz sem ver o estado); vai à ligação e ao Investigar |
 | 3 | Histórico recente | Por padrão, só a última fala do agente (já no bloco 1); turnos a mais só se a medição no gold set mostrar ganho | Histórico bruto | Janela mínima; o histórico contamina a leitura da mensagem atual (ver Fronteiras de verificação) |
 | 4 | Resumo do que saiu da janela | Resumo estruturado, com ids dos turnos de origem | Gerado fora do turno | É índice; não substitui o original |
-| 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados ao schema deste estado |
+| 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados aos tipos de assunto do pacote |
 | 6 | Contexto operacional | Data e hora local, dia da semana, aberto ou fechado, próximo atendimento humano | Código e calendário operacional | O modelo nunca calcula data nem horário. "Amanhã" é resolvido pelo código a partir da data de referência |
 | 7 | Schema da tradução | Atos e tipos de menção que o extrator pode devolver | Código | Lista fechada, com `outro`; o mesmo schema em todas as posições, porque o extrator não vê o estado |
 | 8 | Cobertura | O que ficou de fora e por quê | Código | O extrator sabe quando o contexto está incompleto |
@@ -1656,7 +1656,7 @@ Dois destinos: o extrator recebe os blocos 1, 5, 6, 7 e 8 (mensagem, última fal
 Regras do componente:
 
 1. **Contexto justo, não contexto máximo.** A atenção do modelo é um orçamento: quanto mais tokens no contexto, pior ele recupera o que importa. Cada bloco entra porque o eval mostrou que ajuda.
-2. **Estado vence histórico.** Em conversa de vários turnos, os modelos assumem coisas cedo, se apoiam nessas suposições e não se recuperam; o estudo de Laban et al. mediu queda média de 39% do turno único para o multi-turno. Por isso o extrator recebe o estado confirmado pelo código em estrutura, a cada turno, e não a própria memória acumulada.
+2. **Estado vence histórico.** Em conversa de vários turnos, os modelos assumem coisas cedo, se apoiam nessas suposições e não se recuperam; o estudo de Laban et al. mediu queda média de 39% do turno único para o multi-turno. Por isso o estado confirmado pelo código vai em estrutura, a cada turno, para a ligação e o Investigar; o extrator lê só a mensagem atual e a última fala, não a própria memória acumulada.
 3. **O envelope é gravado.** Vai para o registro do turno, para que qualquer erro possa ser reexecutado com o mesmo contexto.
 4. **Tem teste próprio.** Dado um estado, o teste confere se o envelope traz a expectativa certa (apontando para a última fala enviada), a agenda certa, a lista fechada certa e o contexto operacional certo, sem chamar modelo. Expectativa que não corresponde à última fala, assunto ativo que não existe ou pergunta de escolha sem opções reprovam na F3: o modelo não é chamado.
 
@@ -1712,8 +1712,8 @@ Escolha o nível mais baixo cuja saída é suficiente para o código decidir.
 
 | Nível | O que devolve | Encaixa quando | Custo |
 | --- | --- | --- | --- |
-| N1 — Classificador | Ato e intenção de lista fechada | Triagem, menu, roteamento | Gold set pequeno; erra em mensagem composta |
-| N2 — Comandos e campos | Atos, campos, correções, cancelamentos | Processo com dados a coletar | Definição por campo e estado lido |
+| N1 — Classificador | Só o ato de cada trecho, de lista fechada | Triagem, menu, roteamento | Gold set pequeno; erra em mensagem composta |
+| N2 — Comandos e campos | Trechos com ato e menções: campos, correções, desistências | Processo com dados a coletar | Definição por menção e parser por campo |
 | N3 — Interpretação completa | N2 mais referências, condições, ambiguidades e evidência por item | Linguagem aberta, vários assuntos, alto custo de erro | Gold set caro; mais campos para errar |
 
 ## Catálogo de padrões de execução
@@ -1724,8 +1724,8 @@ Escolha o nível mais baixo cuja saída é suficiente para o código decidir.
 | I2 — Em etapas | Separa atos, referências e campos | Um slice específico falha na passagem única | Mais chamadas, latência e erros de propagação |
 | I3 — Seletor mais extrator | Um componente diz o que mudou; outro extrai só isso | Schema grande, conversa incremental | O seletor pode deixar passar uma atualização; medir o recall dele à parte |
 | I4 — Contexto por campo | Recupera os turnos relevantes para cada campo | Histórico longo, tópicos paralelos | A recuperação pode omitir evidência importante; avaliar cobertura |
-| I5 — Schema dinâmico | Seleciona parte do schema e dos exemplos antes de extrair | Muitos domínios e intenções | A seleção de schema pode omitir o campo correto |
-| I6 — Roteador mais especialista | Regra ou classificador encaminha para um extrator específico | Alto volume, intenções delimitadas | Erro de roteamento impede o especialista certo de ser acionado |
+| I5 — Schema dinâmico | Seleciona parte do schema e dos exemplos antes de extrair | Muitos domínios e tipos de assunto | A seleção de schema pode omitir o campo correto |
+| I6 — Roteador mais especialista | Regra ou classificador encaminha para um extrator específico | Alto volume, tipos de assunto delimitados | Erro de roteamento impede o especialista certo de ser acionado |
 | I7 — Saída estruturada | Saída presa a um schema pelo provider | Sempre que o código consome a saída | Estrutura válida não prova fidelidade; suporte e limites variam por provider e modelo |
 | I8 — Incremental | Por campo: herdar, atualizar, remover ou marcar desconhecido | Dados acumulados e correções ao longo dos turnos | O estado anterior pode propagar erro; preservar evidência e permitir correção |
 | I9 — Modelo ajustado | Fine-tuning ou destilação | Gold set estável e volume que pague a manutenção | Exige dataset adequado, avaliação fora do treino e custo de operação |
@@ -1737,7 +1737,7 @@ Os padrões se combinam: I5 seleciona o schema, I4 monta o contexto e I7 restrin
 Mexa nas alavancas nesta ordem. Trocar de modelo é a quinta.
 
 1. **Contrato.** Cada campo com definição, quando marcar, quando não marcar e um par de exemplos contrastivos.
-2. **Contexto.** A última fala do agente com a pergunta que ficou aberta, os turnos relevantes, o estado pendente em leitura e o glossário. Ver "O turno é um par", na seção Entrada.
+2. **Contexto.** A última fala do agente com a pergunta que ficou aberta (a expectativa) e o glossário; mais turnos só com medição no gold set. Ver "O turno é um par", na seção Entrada.
 3. **Espaço para pensar.** Vale para qualquer modelo com raciocínio configurável: teste níveis de esforço diferentes no gold set em vez de aceitar o padrão do provedor, e coloque os campos de evidência antes dos de conclusão no schema. Nos dois modelos do framework: o Haiku 5.5 regula o pensamento por `output_config.effort` (pensamento adaptativo) e o Gemini 3.5 Flash-Lite por `thinking_level`, que começa em `minimal`; suba um nível por vez e meça os tokens de raciocínio, que são cobrados como saída.
 4. **Decomposição.** I2 ou I3, só quando um slice falha.
 5. **Outro modelo.** Depois de esgotar 1 a 4: o outro modelo da dupla (Haiku 5.5 ou Gemini 3.5 Flash-Lite), no mesmo gold set.
@@ -1834,9 +1834,9 @@ O que a marca não conferida pode e não pode: pode abrir ponta e responder, com
 | Sintoma | Onde mexer primeiro |
 | --- | --- |
 | Erra "a segunda", "esse", "sim" | Contexto: a mensagem do agente com as opções não chegou |
-| Inventa intenção parecida | Contrato: falta a saída "fora da lista" e um exemplo de abstenção |
+| Inventa ato ou menção parecida | Contrato: falta a saída "fora da lista" e um exemplo de abstenção |
 | Acerta frase simples, erra composta | Contrato: cada pedido tem de virar um trecho; depois I2 |
-| Perde a correção | Contexto: estado pendente em leitura; exemplo contrastivo |
+| Perde a correção | Contexto: a última fala e a expectativa aberta; exemplo contrastivo |
 | JSON válido com campo errado em conversa longa | Contexto: cortar redundância; I4 |
 | Resultado muda entre execuções | Rubrica: a definição é ambígua também para humanos |
 | Extrator certo, ação errada | Não é o extrator: olhar a decisão |
@@ -1897,7 +1897,7 @@ Não são mutuamente exclusivas:
 
 - **Histórico completo:** quando couber e a avaliação mostrar que ajuda.
 - **Janela recente:** quando a tarefa depende de continuidade local.
-- **Recuperação por turno:** selecionar mensagens antigas relevantes à intenção ou ao campo atual.
+- **Recuperação por turno:** selecionar mensagens antigas relevantes ao assunto ou ao campo atual.
 - **Recuperação por sessão:** recuperar conversas inteiras relacionadas ao pedido atual.
 - **Seleção por campo:** consultar evidências específicas de cada campo a atualizar.
 - **Resumo hierárquico:** resumos como índice, mantendo a possibilidade de recuperar a evidência original.
@@ -1957,7 +1957,7 @@ O formato final é versionado e adaptado ao domínio; o exemplo não é um schem
 | Dimensão | O que medir |
 | --- | --- |
 | Atos comunicativos | Precisão, recall e F1 por tipo de ato |
-| Intenções | Precisão, recall e F1; intenção principal e secundárias |
+| Trechos e cobertura | Acerto exato e por trecho; resíduo fora dos trechos |
 | Menções e campos | Exact match quando aplicável, F1 de trecho e normalização |
 | Referências | Identificação da expressão, seleção de âncora e taxa de referência errada |
 | Correções | Novo valor, valor substituído e vínculo correto |
@@ -2429,7 +2429,7 @@ Lacuna interna vai para Transferir, não para o cliente.
 | --- | --- | --- |
 | Campo obrigatório ausente | Código compara estado com campos exigidos | ESC1 — guiado por campo |
 | Trecho sem âncora (ligação por apontamento, marca não conferida) ou texto sem trecho | Ligação (F4b) e cobertura (F4) | ESC2 — pergunta dirigida, citando o trecho ou dizendo o que foi entendido |
-| A resposta muda com algo que o cliente não disse: o contexto do pedido (adulto ou infantil) ou o dono do fato (a unidade, o vendedor) | Investigar: ponta `a_esclarecer` com os contextos que a base tem | ESC4 — escolha, com as opções da base |
+| A resposta muda com algo que o cliente não disse: o contexto do pedido (adulto ou infantil) ou o dono do fato (a unidade, o vendedor) | Investigar: ponta `a_esclarecer` com as opções que a base tem | ESC4 — escolha, com as opções da base |
 | Várias lacunas ao mesmo tempo | Código ordena pela que destrava mais; uma pergunta por mensagem | ESC3 — maior ganho de informação |
 | Ação com consequência | Tipo de assunto com ação `executar`; sempre confirmação explícita | ESC4 — confirmação |
 | Resposta do cliente não encaixou | Nenhuma ligação conferida à expectativa aberta | ESC5 — reparo: a expectativa continua aberta; pergunta de novo |
@@ -2601,7 +2601,7 @@ Cada afirmação abaixo tem fonte na seção Fontes.
 
 Daí os dois corolários que o framework aplica em toda etapa:
 
-- **O extrator é um tradutor.** Converte língua humana no vocabulário que o código entende (atos, campos, evento proposto), com evidência literal. Não julga, não decide, não planeja. Quanto menos atribuições, menos erro. Ele não é IA generativa no sentido do redator: schema fechado, esforço de pensamento fixo, uma tarefa.
+- **O extrator é um tradutor.** Converte língua humana no vocabulário que o código entende (trechos, atos e menções), com evidência literal. Não julga, não decide, não planeja. Quanto menos atribuições, menos erro. Ele não é IA generativa no sentido do redator: schema fechado, esforço de pensamento fixo, uma tarefa.
 - **Verificação é código.** Um modelo verificando outro modelo não é portão: é medida, em amostra, para calibrar (ver "Gold set" e "Medir antes de escolher"). O que decide se a saída segue é uma função determinística, testada pela suíte de erros.
 
 ## As fronteiras
@@ -2804,7 +2804,7 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 | agendar | ia | executar (campos: servico, data, periodo) | — | agenda |
 | convenio | equipe | transferir | — | — |
 
-- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com algo que o cliente não disse (o contexto do pedido ou o dono do fato), a ponta vira `a_esclarecer` com os contextos que a base tem.
+- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com algo que o cliente não disse (o contexto do pedido ou o dono do fato), a ponta vira `a_esclarecer` com as opções que a base tem.
 - É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
 - Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
 - Fato já dito no assunto: sobrando outro fato da ponta, o código usa esse. Não sobrando, o cliente repetiu a pergunta: o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna; na terceira vez, o assunto vai para a equipe.
@@ -3487,7 +3487,7 @@ A pergunta não é "qual o melhor modelo", e sim "qual dos dois para qual papel 
 
 | Sinal do fluxo | Hipótese de partida | O que confirma |
 | --- | --- | --- |
-| Fluxo simples: poucas intenções, poucos campos | Extrator no esforço mínimo | Suíte do extrator dentro da meta nos slices críticos |
+| Fluxo simples: poucos tipos de assunto, poucos campos | Extrator no esforço mínimo | Suíte do extrator dentro da meta nos slices críticos |
 | Fluxo complexo: muitos campos, correções, vários assuntos | Subir o esforço de pensamento antes de trocar de modelo | Ganho pareado no slice que pague os tokens a mais |
 | Redação com persona marcada | Redator escolhido por naturalidade, não por raciocínio | Menos retry e escape, sem afirmação fora do ato |
 | Verificação e juiz | O modelo da outra família | Concordância com rótulo humano |
@@ -3920,11 +3920,11 @@ Fontes: [NeMo Guardrails — Rail types](https://docs.nvidia.com/nemo/guardrails
 | Ferramenta | Para quê | Situação no framework |
 | --- | --- | --- |
 | pytest | Suíte de erros, testes de decisão, de ferramenta e de contrato | Padrão |
-| Datasets e experimentos do Langfuse ou do LangSmith | Rodar uma versão contra o gold set e comparar | Padrão |
+| Datasets e experimentos do Langfuse | Rodar uma versão contra o gold set e comparar | Padrão |
 | Ragas | Métricas de recuperação e de RAG | Já no catálogo |
 | Simulação de cenários | Usuário simulado por LLM em conversas de várias voltas | Ver "Simulação de cenários" em Evals |
 | promptfoo | CLI e biblioteca MIT para evals e red teaming (injeção de prompt, jailbreak, vazamento de dado). Entrou na OpenAI em 2026 e continua open source | Suíte de segurança e red team no CI, a partir do risco moderado |
-| TestSprite | Agente de teste autônomo, ligado ao agente de código por MCP ou por CLI (a CLI é open source; o MCP exige chave da TestSprite). Lê o código e o PRD, monta plano e testes de front-end e de API, roda na nuvem da TestSprite e devolve o que falhou para o agente de código corrigir | Plataformas e painéis (Prompt Studio, front-ends em Lovable) e contrato HTTP do serviço do agente (webhook e endpoints). Não avalia a qualidade da conversa e não substitui gold set nem suíte de erros. Rodar só em staging com dado fictício, porque o teste roda fora da infraestrutura da MP |
+| TestSprite | Agente de teste autônomo, ligado ao agente de código por MCP ou por CLI (a CLI é open source; o MCP exige chave da TestSprite). Lê o código e o PRD, monta plano e testes de front-end e de API, roda na nuvem da TestSprite e devolve o que falhou para o agente de código corrigir | Plataformas e painéis (front-ends em Lovable) e contrato HTTP do serviço do agente (webhook e endpoints). Não avalia a qualidade da conversa e não substitui gold set nem suíte de erros. Rodar só em staging com dado fictício, porque o teste roda fora da infraestrutura da MP |
 | DeepEval | Framework de eval | Candidato; não verificado nesta revisão, exige leitura da documentação antes de ADR |
 
 # Onde o agente roda
@@ -4361,7 +4361,7 @@ LangGraph é orquestração; GraphRAG é recuperação; LangChain é biblioteca 
 | --- | --- | --- | --- |
 | Definição dos campos e exemplos contrastivos | Sim | Não | Não |
 | Glossário do domínio | Sim | Só termos de fala | Sim |
-| Turnos relevantes da conversa | Sim | Últimos, para tom e continuidade | Só a pergunta resolvida |
+| Turnos além da última fala (para o extrator, só com medição no gold set) | Sim | Últimos, para tom e continuidade | Só a pergunta resolvida |
 | Expectativa aberta e última fala enviada | Leitura (só para traduzir) | Não | Não |
 | Agenda de assuntos e lista fechada de alvos | Não (vai à ligação e ao Investigar, em código) | Só o assunto ativo e os anúncios, pela orientação | Só o assunto ativo |
 | Regras de negócio e política | Não | Não; chegam como ato | Não |
@@ -4943,7 +4943,7 @@ Quando cada um roda: o bootset nunca é usado para medir; o conjunto de desenvol
 - Rotular evidências e manter o texto original sob controle de acesso.
 - Adjudicar divergências e registrar a rubrica.
 - Separar por conversa, sessão ou grupo correlacionado, para evitar vazamento.
-- Balancear fenômenos, não somente intenções frequentes.
+- Balancear fenômenos, não somente os tipos de assunto frequentes.
 - Incluir exemplos difíceis, abstenções, contradições e casos de falha.
 - Usar dados sintéticos para cobertura complementar, com revisão; não presumir equivalência com dados reais.
 - Versionar dataset, transformação, anotação, partição e hash.

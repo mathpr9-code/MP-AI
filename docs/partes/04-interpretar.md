@@ -30,8 +30,8 @@ Escolha o nível mais baixo cuja saída é suficiente para o código decidir.
 
 | Nível | O que devolve | Encaixa quando | Custo |
 | --- | --- | --- | --- |
-| N1 — Classificador | Ato e intenção de lista fechada | Triagem, menu, roteamento | Gold set pequeno; erra em mensagem composta |
-| N2 — Comandos e campos | Atos, campos, correções, cancelamentos | Processo com dados a coletar | Definição por campo e estado lido |
+| N1 — Classificador | Só o ato de cada trecho, de lista fechada | Triagem, menu, roteamento | Gold set pequeno; erra em mensagem composta |
+| N2 — Comandos e campos | Trechos com ato e menções: campos, correções, desistências | Processo com dados a coletar | Definição por menção e parser por campo |
 | N3 — Interpretação completa | N2 mais referências, condições, ambiguidades e evidência por item | Linguagem aberta, vários assuntos, alto custo de erro | Gold set caro; mais campos para errar |
 
 ## Catálogo de padrões de execução
@@ -42,8 +42,8 @@ Escolha o nível mais baixo cuja saída é suficiente para o código decidir.
 | I2 — Em etapas | Separa atos, referências e campos | Um slice específico falha na passagem única | Mais chamadas, latência e erros de propagação |
 | I3 — Seletor mais extrator | Um componente diz o que mudou; outro extrai só isso | Schema grande, conversa incremental | O seletor pode deixar passar uma atualização; medir o recall dele à parte |
 | I4 — Contexto por campo | Recupera os turnos relevantes para cada campo | Histórico longo, tópicos paralelos | A recuperação pode omitir evidência importante; avaliar cobertura |
-| I5 — Schema dinâmico | Seleciona parte do schema e dos exemplos antes de extrair | Muitos domínios e intenções | A seleção de schema pode omitir o campo correto |
-| I6 — Roteador mais especialista | Regra ou classificador encaminha para um extrator específico | Alto volume, intenções delimitadas | Erro de roteamento impede o especialista certo de ser acionado |
+| I5 — Schema dinâmico | Seleciona parte do schema e dos exemplos antes de extrair | Muitos domínios e tipos de assunto | A seleção de schema pode omitir o campo correto |
+| I6 — Roteador mais especialista | Regra ou classificador encaminha para um extrator específico | Alto volume, tipos de assunto delimitados | Erro de roteamento impede o especialista certo de ser acionado |
 | I7 — Saída estruturada | Saída presa a um schema pelo provider | Sempre que o código consome a saída | Estrutura válida não prova fidelidade; suporte e limites variam por provider e modelo |
 | I8 — Incremental | Por campo: herdar, atualizar, remover ou marcar desconhecido | Dados acumulados e correções ao longo dos turnos | O estado anterior pode propagar erro; preservar evidência e permitir correção |
 | I9 — Modelo ajustado | Fine-tuning ou destilação | Gold set estável e volume que pague a manutenção | Exige dataset adequado, avaliação fora do treino e custo de operação |
@@ -55,7 +55,7 @@ Os padrões se combinam: I5 seleciona o schema, I4 monta o contexto e I7 restrin
 Mexa nas alavancas nesta ordem. Trocar de modelo é a quinta.
 
 1. **Contrato.** Cada campo com definição, quando marcar, quando não marcar e um par de exemplos contrastivos.
-2. **Contexto.** A última fala do agente com a pergunta que ficou aberta, os turnos relevantes, o estado pendente em leitura e o glossário. Ver "O turno é um par", na seção Entrada.
+2. **Contexto.** A última fala do agente com a pergunta que ficou aberta (a expectativa) e o glossário; mais turnos só com medição no gold set. Ver "O turno é um par", na seção Entrada.
 3. **Espaço para pensar.** Vale para qualquer modelo com raciocínio configurável: teste níveis de esforço diferentes no gold set em vez de aceitar o padrão do provedor, e coloque os campos de evidência antes dos de conclusão no schema. Nos dois modelos do framework: o Haiku 5.5 regula o pensamento por `output_config.effort` (pensamento adaptativo) e o Gemini 3.5 Flash-Lite por `thinking_level`, que começa em `minimal`; suba um nível por vez e meça os tokens de raciocínio, que são cobrados como saída.
 4. **Decomposição.** I2 ou I3, só quando um slice falha.
 5. **Outro modelo.** Depois de esgotar 1 a 4: o outro modelo da dupla (Haiku 5.5 ou Gemini 3.5 Flash-Lite), no mesmo gold set.
@@ -152,9 +152,9 @@ O que a marca não conferida pode e não pode: pode abrir ponta e responder, com
 | Sintoma | Onde mexer primeiro |
 | --- | --- |
 | Erra "a segunda", "esse", "sim" | Contexto: a mensagem do agente com as opções não chegou |
-| Inventa intenção parecida | Contrato: falta a saída "fora da lista" e um exemplo de abstenção |
+| Inventa ato ou menção parecida | Contrato: falta a saída "fora da lista" e um exemplo de abstenção |
 | Acerta frase simples, erra composta | Contrato: cada pedido tem de virar um trecho; depois I2 |
-| Perde a correção | Contexto: estado pendente em leitura; exemplo contrastivo |
+| Perde a correção | Contexto: a última fala e a expectativa aberta; exemplo contrastivo |
 | JSON válido com campo errado em conversa longa | Contexto: cortar redundância; I4 |
 | Resultado muda entre execuções | Rubrica: a definição é ambígua também para humanos |
 | Extrator certo, ação errada | Não é o extrator: olhar a decisão |
@@ -215,7 +215,7 @@ Não são mutuamente exclusivas:
 
 - **Histórico completo:** quando couber e a avaliação mostrar que ajuda.
 - **Janela recente:** quando a tarefa depende de continuidade local.
-- **Recuperação por turno:** selecionar mensagens antigas relevantes à intenção ou ao campo atual.
+- **Recuperação por turno:** selecionar mensagens antigas relevantes ao assunto ou ao campo atual.
 - **Recuperação por sessão:** recuperar conversas inteiras relacionadas ao pedido atual.
 - **Seleção por campo:** consultar evidências específicas de cada campo a atualizar.
 - **Resumo hierárquico:** resumos como índice, mantendo a possibilidade de recuperar a evidência original.
@@ -275,7 +275,7 @@ O formato final é versionado e adaptado ao domínio; o exemplo não é um schem
 | Dimensão | O que medir |
 | --- | --- |
 | Atos comunicativos | Precisão, recall e F1 por tipo de ato |
-| Intenções | Precisão, recall e F1; intenção principal e secundárias |
+| Trechos e cobertura | Acerto exato e por trecho; resíduo fora dos trechos |
 | Menções e campos | Exact match quando aplicável, F1 de trecho e normalização |
 | Referências | Identificação da expressão, seleção de âncora e taxa de referência errada |
 | Correções | Novo valor, valor substituído e vínculo correto |

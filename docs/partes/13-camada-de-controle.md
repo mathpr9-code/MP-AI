@@ -20,7 +20,7 @@ LangGraph é orquestração; GraphRAG é recuperação; LangChain é biblioteca 
 | --- | --- | --- | --- |
 | Definição dos campos e exemplos contrastivos | Sim | Não | Não |
 | Glossário do domínio | Sim | Só termos de fala | Sim |
-| Turnos relevantes da conversa | Sim | Últimos, para tom e continuidade | Só a pergunta resolvida |
+| Turnos além da última fala (para o extrator, só com medição no gold set) | Sim | Últimos, para tom e continuidade | Só a pergunta resolvida |
 | Expectativa aberta e última fala enviada | Leitura (só para traduzir) | Não | Não |
 | Agenda de assuntos e lista fechada de alvos | Não (vai à ligação e ao Investigar, em código) | Só o assunto ativo e os anúncios, pela orientação | Só o assunto ativo |
 | Regras de negócio e política | Não | Não; chegam como ato | Não |

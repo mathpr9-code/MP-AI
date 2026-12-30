@@ -18,7 +18,7 @@ Cada afirmação abaixo tem fonte na seção Fontes.
 
 Daí os dois corolários que o framework aplica em toda etapa:
 
-- **O extrator é um tradutor.** Converte língua humana no vocabulário que o código entende (atos, campos, evento proposto), com evidência literal. Não julga, não decide, não planeja. Quanto menos atribuições, menos erro. Ele não é IA generativa no sentido do redator: schema fechado, esforço de pensamento fixo, uma tarefa.
+- **O extrator é um tradutor.** Converte língua humana no vocabulário que o código entende (trechos, atos e menções), com evidência literal. Não julga, não decide, não planeja. Quanto menos atribuições, menos erro. Ele não é IA generativa no sentido do redator: schema fechado, esforço de pensamento fixo, uma tarefa.
 - **Verificação é código.** Um modelo verificando outro modelo não é portão: é medida, em amostra, para calibrar (ver "Gold set" e "Medir antes de escolher"). O que decide se a saída segue é uma função determinística, testada pela suíte de erros.
 
 ## As fronteiras
@@ -221,7 +221,7 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 | agendar | ia | executar (campos: servico, data, periodo) | — | agenda |
 | convenio | equipe | transferir | — | — |
 
-- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com algo que o cliente não disse (o contexto do pedido ou o dono do fato), a ponta vira `a_esclarecer` com os contextos que a base tem.
+- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com algo que o cliente não disse (o contexto do pedido ou o dono do fato), a ponta vira `a_esclarecer` com as opções que a base tem.
 - É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
 - Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
 - Fato já dito no assunto: sobrando outro fato da ponta, o código usa esse. Não sobrando, o cliente repetiu a pergunta: o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna; na terceira vez, o assunto vai para a equipe.

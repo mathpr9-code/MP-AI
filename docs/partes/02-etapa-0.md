@@ -37,7 +37,7 @@ Os passos 1 a 4 são a Etapa 0. Nada do passo 5 começa antes do gate.
 | 3 | Regras do agente | `docs/policies/` | Regras de negócio, operacionais e de comportamento; para cada regra, quem decide: código ou LLM | Cliente e Matheus |
 | 4 | Arquitetura do agente | `docs/architecture/diagrams/canvas-agente.excalidraw.json` e ADRs | Componentes, responsabilidades, integrações, dependências, porte | Matheus |
 | 5 | Fluxo conversacional | `docs/conversation/fluxo.md`, `docs/conversation/canal.yaml` e `docs/conversation/respostas.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
-| 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por posição, regras do caminho determinístico, validações do código, registro do turno | Matheus |
+| 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema da tradução (o mesmo em toda posição), regras do caminho determinístico, validações do código, registro do turno | Matheus |
 | 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; estado por assunto, guardas e pacote do cliente; modelo de dados (`docs/data/modelo.md`) com dono e responsável por tabela, leitura da IA, itens em destaque e os testes de alcance e de restrições verdes | Matheus |
 | 8 | Plano de implementação | `docs/plans/plano.md` e `docs/stages/` | Ordem das etapas, dependências, contrato de cada etapa | Matheus |
 | 9 | Plano de testes | `docs/evals/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
@@ -62,7 +62,7 @@ O desenho só está validado quando estas perguntas têm resposta escrita, sem a
 - [ ] O que o agente precisa fazer, e o que ele não faz?
 - [ ] Como ele conversa (abertura, desenvolvimento, encerramento, voz)?
 - [ ] Como ele interpreta as mensagens, e que contexto carrega?
-- [ ] Que informações extrai, por estado da conversa?
+- [ ] Que trechos, atos e menções o extrator devolve, e o que a ligação resolve em código?
 - [ ] Que decisões são do código?
 - [ ] Como o estado é controlado e registrado?
 - [ ] Como o agente sabe onde está na conversa: agenda de assuntos, assunto ativo e expectativa aberta?
@@ -203,8 +203,8 @@ O que o framework pede e o fluxo padrão ainda não tem, para entrar na próxima
 | Bloco | Contém | Entra | Sai |
 | --- | --- | --- | --- |
 | Entrada | Webhook, erro, tipo de mídia, filtro, buffer, nó de mensagem, Carregar Contexto | Evento do DeskRio | Envelope de contexto |
-| Interpretar | Chamada do extrator, validação de schema, conferência de evidência | Envelope | Saída estruturada validada |
-| Decisão | Função de decisão (um nó de código só) | Saída validada + estado | Conduta e próximo bloco |
+| Interpretar | Chamada do extrator, verificação da tradução (F4), ligação (F4b) | Envelope | Trechos conferidos e ligados |
+| Decisão | Função de decisão (um nó de código só) | Trechos ligados + estado | Conduta e próximo bloco |
 | Investigar | Consultas, RAG, APIs | Conduta que pede fato | Evidência com fonte |
 | Resolver | Execução de ação, redator, verificador | Orientação da Decisão (conteúdo, não frase) + evidência + persona | Texto aprovado |
 | Esclarecer | Pergunta mínima, do catálogo, gravação da expectativa | Conduta de lacuna | Expectativa registrada antes do envio |
@@ -433,7 +433,7 @@ Cinco travas, instaladas no passo 0.5b, antes de qualquer alteração funcional:
 
 A regra 18 fecha o que as travas T1 a T5 deixavam ao texto: o agente não age fora do passo sem propor com contexto (o campo `proposta` registra o pedido no plano, e o campo `autorizacao` registra a resposta: a trava só aceita a palavra `autorizo`, escrita pelo Matheus, e o plano é protegido do agente também pelo terminal, de modo que um "ok" no chat ou um comando que reescreve o plano não liberam nada); correção começa no rastro do turno e termina na etapa onde o erro nasceu, com caso na suíte e a suíte inteira verde, porque um erro do redator costuma nascer no Carregar Contexto, e tratar o sintoma deixa a causa viva; e código limpo é verificado pelo `ruff` e pelo teste de remendo, que pegam o que a máquina consegue pegar, enquanto o `if` para um caso e o valor fixo para passar teste ficam para a revisão do Matheus, que a proposta torna visível.
 
-O limite das travas: o hook lê o comando, não o que um programa faz por dentro. Um script, um `npm run` ou um gerador pode gravar em qualquer lugar da pasta; a T3 recusa o arquivo fora do passo no commit, mas o que não entra em commit (arquivo ignorado pelo Git, banco, serviço externo) depende da permissão da ferramenta e da credencial. Recomendação: `.env.keys` fora da pasta do projeto e credencial só de leitura no banco e no n8n que o agente alcança.
+O limite das travas: o hook lê o comando, não o que um programa faz por dentro. Um script, um `npm run` ou um gerador pode gravar em qualquer lugar da pasta; a T3 recusa o arquivo fora do passo no commit, mas o que não entra em commit (arquivo ignorado pelo Git, banco, serviço externo) depende da permissão da ferramenta e da credencial. Recomendação: `.env.keys` fora da pasta do projeto e credencial só de leitura no banco e no n8n que o agente alcança. A regra 19 cobre o que as travas não alcançam: o comando que mexe no que é do Matheus (o envio simples ao GitHub, por exemplo) fica com ele.
 
 Com as travas, as instruções ficam enxutas: uma regra por etapa no `AGENTS.md`, com o arquivo que a prova, até 200 linhas somando o que carrega sempre. O que era histórico vai para `docs/historico.md`; o que era plano vai para `docs/plans/` e o passo atual para `docs/plano-ativo.json`; o que era decisão vai para `docs/decisoes/`; o que era regra de uma parte do código vai para `.claude/rules/`; o que era regra repetida vira hook ou teste.
 
@@ -474,7 +474,7 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 | 0.1 Criar o repositório e instalar | Matheus mais agente de código | Nome do cliente | Repositório com a estrutura de pastas; skills do Matt instaladas; `/setup-matt-pocock-skills` rodado; `AGENTS.md` com o bloco de skills, importado pelo `CLAUDE.md` | Repositório |
 | 0.2 Carregar o framework | Agente de código | Esta página exportada como Markdown | `docs/FRAMEWORK.md` e referência no mapa do `AGENTS.md` | `docs/` |
 | 0.3 Descoberta | Matheus com o cliente, usando `/grill-me` | Reunião, documentos, acessos | Respostas das sete dimensões (A a G), classificadas como observada, informada, hipótese ou pendente; `PRODUCT.md` v0 | `PRODUCT.md`, `docs/discovery/` |
-| 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de intenções e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/evals/gold/` |
+| 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de tipos de assunto e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/evals/gold/` |
 | 0.5 Desenhar | Agente desenha, Matheus corrige | Template do quadro (seis colunas mais faixas) e as saídas de 0.3 e 0.4 | Quadro preenchido: uma peça por coluna com hipótese e métrica, modelo por papel, onde roda, segurança por coluna, setas com ponto de autorização | `docs/architecture/diagrams/` (fonte editável) e imagem na página do cliente |
 | 0.6 Registrar | Agente | Quadro aprovado | Um ADR por escolha material; `docs/policies/`; plano por fases com critério de aceite | `docs/architecture/decisions/`, `docs/plans/` |
 | 0.7 Gold set v0 e suíte de segurança | Matheus rotula, agente escreve os arquivos | Conversas de 0.4 | 30 a 50 casos rotulados por etapa; os casos obrigatórios da suíte de segurança (seção de evals) | `docs/evals/`, `tests/error_suite/` |
@@ -513,7 +513,7 @@ Os templates (canvas e fluxo) estão em `docs/architecture/diagrams/`, com os li
 
 1. **Instalar skills e setup.** Repositório criado, skills instaladas, `/setup-matt-pocock-skills` rodado, arquivos de governo no lugar. Passo a passo em "Setup do repositório".
 2. **Descoberta com o cliente.** Sete dimensões: negócio e objetivo; público e conversas; processo de atendimento; conhecimento e fontes; risco e restrições; qualidade e indicadores; canal, horário e regras externas. Cada informação é classificada como observada, informada e aprovada, hipótese ou pendente.
-3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de intenções, o glossário e os primeiros casos de teste. Depois do mapa, desenhar com o cliente o modelo de dados (passo 0.6b, seção "Modelo de dados — a árvore do cliente no banco").
+3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de tipos de assunto, o glossário e os primeiros casos de teste. Depois do mapa, desenhar com o cliente o modelo de dados (passo 0.6b, seção "Modelo de dados — a árvore do cliente no banco").
 4. **Desenhar a arquitetura.** No quadro: onde o agente roda, a entrada (mídia e buffer), uma peça por etapa, um modelo por papel e a ferramenta de observabilidade. Cada escolha registrada como hipótese, com ADR das escolhas materiais.
 5. **Registrar.** `PRODUCT.md`, `CONTEXT.md`, políticas e plano por fases preenchidos com o que os passos anteriores produziram.
 6. **Gold set v0.** De 30 a 50 conversas rotuladas antes do primeiro prompt.
@@ -538,7 +538,7 @@ A descoberta deve produzir respostas verificáveis em sete dimensões. Ausência
 - Quem conversa com o agente: consumidor, colaborador, parceiro, prestador ou mais de um perfil?
 - Quais são os níveis de familiaridade com o assunto?
 - Que vocabulário, abreviações, erros de digitação e referências aparecem?
-- As pessoas respondem a perguntas anteriores, mudam de assunto, corrigem dados ou enviam várias intenções na mesma mensagem?
+- As pessoas respondem a perguntas anteriores, mudam de assunto, corrigem dados ou enviam vários pedidos na mesma mensagem?
 - Existem conversas com mais de um participante?
 - Quais idiomas, canais e formatos são usados?
 
@@ -849,8 +849,8 @@ A letra diz a etapa; o número é só a posição no catálogo.
 
 | Código | O que é |
 | --- | --- |
-| N1 | Classificador: devolve só ato e intenção de uma lista fechada |
-| N2 | Comandos e campos: devolve também os dados coletados e as correções |
+| N1 | Classificador: devolve só o ato de cada trecho, de uma lista fechada |
+| N2 | Trechos com ato e menções: devolve também os dados citados e as correções |
 | N3 | Interpretação completa: N2 mais referências, ambiguidades e evidência por item |
 | I8 | Incremental: a cada turno decide, por campo, manter, atualizar ou remover |
 | I3 | Seletor mais extrator: um passo diz o que mudou, outro extrai só isso |

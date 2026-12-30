@@ -354,7 +354,7 @@ Quando cada um roda: o bootset nunca é usado para medir; o conjunto de desenvol
 - Rotular evidências e manter o texto original sob controle de acesso.
 - Adjudicar divergências e registrar a rubrica.
 - Separar por conversa, sessão ou grupo correlacionado, para evitar vazamento.
-- Balancear fenômenos, não somente intenções frequentes.
+- Balancear fenômenos, não somente os tipos de assunto frequentes.
 - Incluir exemplos difíceis, abstenções, contradições e casos de falha.
 - Usar dados sintéticos para cobertura complementar, com revisão; não presumir equivalência com dados reais.
 - Versionar dataset, transformação, anotação, partição e hash.

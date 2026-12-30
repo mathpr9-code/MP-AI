@@ -131,7 +131,7 @@ O envelope tem blocos fixos, nesta ordem:
 | 2 | Agenda de assuntos e lista fechada de alvos | O assunto ativo, os assuntos abertos com situação e pontas abertas, os fatos já ditos por assunto, e a lista fechada que a ligação pode apontar (a expectativa, os assuntos abertos, os tipos de assunto do pacote) | Snapshot do estado; pacote do cliente | Só o que o código validou. Não vai ao extrator (ele traduz sem ver o estado); vai à ligação e ao Investigar |
 | 3 | Histórico recente | Por padrão, só a última fala do agente (já no bloco 1); turnos a mais só se a medição no gold set mostrar ganho | Histórico bruto | Janela mínima; o histórico contamina a leitura da mensagem atual (ver Fronteiras de verificação) |
 | 4 | Resumo do que saiu da janela | Resumo estruturado, com ids dos turnos de origem | Gerado fora do turno | É índice; não substitui o original |
-| 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados ao schema deste estado |
+| 5 | Perfil de domínio do cliente | Termos, sinônimos, apelidos de produtos e serviços | `CONTEXT.md` versionado | Só os termos ligados aos tipos de assunto do pacote |
 | 6 | Contexto operacional | Data e hora local, dia da semana, aberto ou fechado, próximo atendimento humano | Código e calendário operacional | O modelo nunca calcula data nem horário. "Amanhã" é resolvido pelo código a partir da data de referência |
 | 7 | Schema da tradução | Atos e tipos de menção que o extrator pode devolver | Código | Lista fechada, com `outro`; o mesmo schema em todas as posições, porque o extrator não vê o estado |
 | 8 | Cobertura | O que ficou de fora e por quê | Código | O extrator sabe quando o contexto está incompleto |
@@ -157,7 +157,7 @@ Dois destinos: o extrator recebe os blocos 1, 5, 6, 7 e 8 (mensagem, última fal
 Regras do componente:
 
 1. **Contexto justo, não contexto máximo.** A atenção do modelo é um orçamento: quanto mais tokens no contexto, pior ele recupera o que importa. Cada bloco entra porque o eval mostrou que ajuda.
-2. **Estado vence histórico.** Em conversa de vários turnos, os modelos assumem coisas cedo, se apoiam nessas suposições e não se recuperam; o estudo de Laban et al. mediu queda média de 39% do turno único para o multi-turno. Por isso o extrator recebe o estado confirmado pelo código em estrutura, a cada turno, e não a própria memória acumulada.
+2. **Estado vence histórico.** Em conversa de vários turnos, os modelos assumem coisas cedo, se apoiam nessas suposições e não se recuperam; o estudo de Laban et al. mediu queda média de 39% do turno único para o multi-turno. Por isso o estado confirmado pelo código vai em estrutura, a cada turno, para a ligação e o Investigar; o extrator lê só a mensagem atual e a última fala, não a própria memória acumulada.
 3. **O envelope é gravado.** Vai para o registro do turno, para que qualquer erro possa ser reexecutado com o mesmo contexto.
 4. **Tem teste próprio.** Dado um estado, o teste confere se o envelope traz a expectativa certa (apontando para a última fala enviada), a agenda certa, a lista fechada certa e o contexto operacional certo, sem chamar modelo. Expectativa que não corresponde à última fala, assunto ativo que não existe ou pergunta de escolha sem opções reprovam na F3: o modelo não é chamado.
 
