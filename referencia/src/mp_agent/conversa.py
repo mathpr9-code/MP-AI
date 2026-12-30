@@ -93,6 +93,7 @@ class Fato:
     ocasioes: tuple[str, ...] = ()            # marcado para um contexto: só sai quando pedido
     destaque: int = 0                         # ordem entre os itens principais do assunto, definida com o cliente; 0 = não é
     contexto: str = ""                        # o que restringe o fato (adulto, infantil); "" = vale para qualquer pedido
+    dono: str = ""                            # de quem é o fato, quando isso o distingue (unidade, vendedor); "" = do negócio
 
 
 Fonte = Callable[[str, dict[str, str]], list[Fato]]   # (tipo de assunto, chaves) -> fatos; [] = sem dado
@@ -424,6 +425,9 @@ class Lacuna:
     assunto: str
 
 
+DISTINGUEM = ("contexto", "dono")               # o que faz a mesma pergunta ter mais de uma resposta na base
+
+
 def _seq(prefixo: str, n: int) -> str:
     return f"{prefixo}{n}"
 
@@ -457,9 +461,10 @@ def _responder_ponta(c: Conversa, a: Assunto, ponta: Ponta, texto: str, pacote: 
     """O que a base tem sobre o assunto, cruzado com o que foi pedido. Vale para o pedido e para depois da escolha."""
     atributo = ponta.atributo
     fatos = fonte(a.tipo, a.chaves)
-    dados_pelo_cliente = {f.contexto for f in fatos} & set(a.chaves)
-    if dados_pelo_cliente:                          # contexto dado pelo cliente filtra; fato sem contexto vale para qualquer um
-        fatos = [f for f in fatos if not f.contexto or f.contexto in dados_pelo_cliente]
+    for marca in DISTINGUEM:                        # o que o cliente já disse filtra; fato sem a marca vale para qualquer um
+        ditas = {getattr(f, marca) for f in fatos} & set(a.chaves)
+        if ditas:
+            fatos = [f for f in fatos if not getattr(f, marca) or getattr(f, marca) in ditas]
     if not fatos:
         ponta.situacao, a.situacao = "sem_dado", "para_equipe"
         lacunas.append(Lacuna(turno, texto, "sem_dado", a.id))
@@ -474,11 +479,12 @@ def _responder_ponta(c: Conversa, a: Assunto, ponta: Ponta, texto: str, pacote: 
         lacunas.append(Lacuna(turno, texto, "sem_dado", a.id))
         evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", tem, [f.id for f in fatos if f not in tem]))
         return
-    contextos = sorted({f.contexto for f in usados if f.contexto})
-    if len(contextos) > 1:                          # a base tem mais de uma resposta e o cliente não disse o que as distingue
-        ponta.situacao, ponta.opcoes = "a_esclarecer", contextos
-        evidencias.append(Evidencia(a.id, ponta.id, "a_esclarecer", [], [f.id for f in fatos]))
-        return
+    for marca in DISTINGUEM:                        # a base tem mais de uma resposta e o cliente não disse o que as distingue
+        opcoes = sorted({getattr(f, marca) for f in usados} - {""})
+        if len(opcoes) > 1:                         # uma pergunta por vez: primeiro o contexto, depois o dono
+            ponta.situacao, ponta.opcoes = "a_esclarecer", opcoes
+            evidencias.append(Evidencia(a.id, ponta.id, "a_esclarecer", [], [f.id for f in fatos]))
+            return
     novos = [f for f in usados if f.id not in a.fatos_ditos]
     if not novos:                                   # tudo já foi dito: o cliente repetiu a pergunta, não falta dado
         pedido = ",".join(sorted(f.id for f in usados))      # a mesma pergunta = os mesmos fatos, com qualquer palavra

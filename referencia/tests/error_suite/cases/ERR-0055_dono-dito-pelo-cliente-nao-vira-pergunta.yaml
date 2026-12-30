@@ -1,0 +1,14 @@
+id: ERR-0055
+title: O cliente já disse o dono do fato (a unidade) - a IA responde direto, só com o fato dele
+origin: development
+stage: esclarecer
+failure: UNNECESSARY_QUESTION
+critical: true
+mensagem: "qual o horário do shopping?"
+traducao:
+  - {id: i1, texto: "qual o horário do shopping?", ato: pergunta, mencoes: ["horário", "shopping"]}
+esperado:
+  movimento: answer
+  fatos: [f71]
+  lacunas: []
+  nao: [clarify]

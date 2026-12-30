@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
   "plano": "docs/plans/2026-12-30-dados-auditoria-e-arvore.md",
-  "passo_ativo": "ref-07",
+  "passo_ativo": "ref-08",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -210,6 +210,37 @@
         "etapa": "Investigar e Esclarecer",
         "fronteira": "F6",
         "rastro": "casos ERR-0052, ERR-0053, DADO-010 a DADO-012; conversa de 30/12/2026 com o Matheus"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-30"
+      }
+    },
+    {
+      "id": "ref-08",
+      "nome": "Uma regra só para o Esclarecer: pergunta quando a resposta muda conforme o contexto ou conforme o dono do fato",
+      "tipo": "correcao",
+      "arquivos_permitidos": [
+        "src/mp_agent/",
+        "tests/",
+        "docs/",
+        "README.md"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "ERR-0054, ERR-0055, DADO-013 e DADO-014 vermelhos antes e verdes depois; suíte inteira verde; auditoria aprovada",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "O fato passa a dizer também o dono que o distingue (unidade, vendedor, profissional). Quando os fatos que respondem ao pedido têm donos diferentes e o cliente não disse qual, o Investigar abre a pergunta de escolha com os donos que a base tem, pela mesma regra do contexto. Fato cujo valor é o próprio dono não vira pergunta",
+        "por_que": "Decisão do Matheus de 30/12/2026: a referência perguntava quando o valor mudava com o contexto e listava quando mudava com o dono, sem motivo para a diferença",
+        "verificado": "Leitura de _responder_ponta() e fonte_do_banco(): o dono só aparece no texto do fato, entre parênteses",
+        "testado": "Casos ERR-0054, ERR-0055, DADO-013 e DADO-014 escritos antes da mudança e falhando",
+        "impacto": "Pergunta de preço sem dizer o profissional deixa de listar todos e vira pergunta; o caso DADO-002, que esperava os dois preços, muda"
+      },
+      "causa": {
+        "etapa": "Investigar e Esclarecer",
+        "fronteira": "F6",
+        "rastro": "casos ERR-0054, ERR-0055, DADO-013 e DADO-014; conversa de 30/12/2026 com o Matheus"
       },
       "autorizacao": {
         "texto": "autorizo",

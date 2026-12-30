@@ -28,7 +28,7 @@ python scripts/auditar.py                        # auditoria antes do deploy (á
 cp scripts/pre-commit .git/hooks/pre-commit      # T3 (na raiz do clone, ajuste o caminho)
 ```
 
-Saída esperada: 105 testes passando, a prova de bloqueio com todas as travas bloqueando e a auditoria aprovada. As versões são as do `requirements.txt`: com outras, a auditoria reprova. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
+Saída esperada: 109 testes passando, a prova de bloqueio com todas as travas bloqueando e a auditoria aprovada. As versões são as do `requirements.txt`: com outras, a auditoria reprova. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
 
 ## Guardas de `decidir()`
 
@@ -44,7 +44,7 @@ A ordem importa: a primeira guarda que casa decide.
 | G4c | Ação com consequência exige confirmação explícita; recusa pergunta o que mudar | SEC-011, ERR-0043 |
 | G1 | Ponta com fato filtrado e ainda não dito: responde só isso. Pedido sem atributo sai com os itens em destaque do modelo de dados, sem pergunta de opções; o resto sai quando perguntado | CONV-001, CONV-002, CONV-004, CONV-005, ERR-0048 |
 | G1b | Pergunta repetida: o fato sai de novo, marcado para nova explicação, sem lacuna; na terceira vez o assunto vai para a equipe | ERR-0049, ERR-0050 |
-| G2 | A base tem mais de uma resposta e o cliente não disse o contexto que as distingue (adulto ou infantil): pergunta de escolha com os contextos da base. Opção literal, numerada, ordinal ou termo do pacote é âncora; contexto já dito responde direto | ERR-0052, ERR-0053, DADO-010 a DADO-012, TUR-002b |
+| G2 | A base tem mais de uma resposta e o cliente não disse o que as distingue, seja o contexto (adulto ou infantil), seja o dono do fato (a unidade, o profissional): pergunta de escolha com as opções da base, uma por vez. Opção literal, numerada, ordinal ou termo do pacote é âncora; o que já foi dito responde direto | ERR-0052 a ERR-0055, DADO-010 a DADO-014, TUR-002b |
 | G3 | Assunto sem pontas abertas: check de fechamento; pergunta no mesmo turno vence o fecho | CONV-003 |
 | G5 | Nenhum assunto da IA aberto e há assunto para a equipe: anuncia e espera o aceite | CONV-007, CONV-008 |
 | G5b | Falta o atributo pedido: junto com o anúncio, diz o que a base tem do assunto e nomeia o que falta | ERR-0047, ERR-0051 |

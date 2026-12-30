@@ -36,7 +36,7 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 | Ambiguidade linguística | "Pode ser aquela opção", sem âncora clara | Perguntar qual opção, se a âncora não puder ser recuperada |
 | Campo obrigatório ausente | Falta a data necessária para uma operação | Solicitar o campo específico |
 | Conflito entre informações | Duas datas diferentes na conversa | Confirmar qual substitui a anterior |
-| Contexto não definido | A resposta muda conforme algo que o cliente não disse (adulto ou infantil) | Perguntar, com as opções que a base tem; opção sem dado não é oferecida. Se o cliente já disse, ou a base só tem uma resposta, responder direto |
+| Contexto ou dono não definido | A resposta muda conforme algo que o cliente não disse: o contexto do pedido (adulto ou infantil) ou o dono do fato (a unidade, o vendedor) | Perguntar, com as opções que a base tem; opção sem dado não é oferecida. Se o cliente já disse, ou a base só tem uma resposta, responder direto |
 | Pergunta repetida | O cliente pergunta de novo o que já foi respondido | Não é lacuna: responder de novo, de outro jeito, e perguntar se ficou alguma dúvida; na terceira vez, transferir |
 | Fonte interna ausente (lacuna de cobertura) | O cliente pergunta um dado que a empresa deveria possuir e o pacote não tem | Nomear o assunto, gravar o alerta, levar no handoff; não obrigar o cliente a suprir a lacuna interna nem responder por aproximação |
 | Risco ou autoridade | Solicitação que exige aprovação humana | Transferir ou solicitar aprovação; não tratar como simples esclarecimento |

@@ -36,9 +36,10 @@ PACOTE = Pacote(
         "aparelho": TipoAssunto("aparelho", ("aparelho",), "ia", atributos=("preco", "manutencao")),
         "spa": TipoAssunto("spa", ("spa",), "ia", atributos=("como_funciona", "massagem", "banho", "sauna", "esfoliacao")),
         "consulta": TipoAssunto("consulta", ("consulta",), "ia", atributos=("preco",)),
+        "horario": TipoAssunto("horario", ("horário", "horario"), "ia", atributos=("funcionamento",)),
         "convenio": TipoAssunto("convenio", ("convênio", "convenio"), "equipe", acao="transferir"),
     },
-    chaves={"adulto": ("adulto",), "infantil": ("infantil", "criança")},
+    chaves={"adulto": ("adulto",), "infantil": ("infantil", "criança"), "centro": ("centro",), "shopping": ("shopping",)},
     parsers={
         "servico": re.compile(r"\b(limpeza|clareamento|avaliacao|avaliação)\b", re.IGNORECASE),
         "data": re.compile(r"\b(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo|\d{1,2}/\d{1,2})\b", re.IGNORECASE),
@@ -63,6 +64,10 @@ FATOS = {
     "consulta": [                                                                        # a resposta muda conforme o contexto
         Fato("f60", "preco", "<preço da consulta de adulto>", "tabela#4", contexto="adulto"),
         Fato("f61", "preco", "<preço da consulta infantil>", "tabela#4", contexto="infantil"),
+    ],
+    "horario": [                                                                         # a resposta muda conforme o dono do fato
+        Fato("f70", "funcionamento", "<horário da unidade Centro>", "tabela#5", dono="centro"),
+        Fato("f71", "funcionamento", "<horário da unidade Shopping>", "tabela#5", dono="shopping"),
     ],
 }
 

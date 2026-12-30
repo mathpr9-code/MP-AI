@@ -738,7 +738,7 @@ O modelo é desenhado no passo 0.6b, com o cliente, antes de qualquer prompt. O 
 
 1. Liste os donos: quem ou o que "tem" informação no negócio (o profissional, o serviço, a unidade, o produto).
 2. Para cada dono, liste o que fica debaixo dele. O preço é do serviço ou do profissional que faz o serviço? A resposta decide a tabela.
-3. Marque o que muda a resposta: o contexto (adulto ou infantil, unidade, plano). Fato que vale para qualquer pedido não leva contexto.
+3. Marque o que muda a resposta: o contexto do pedido (adulto ou infantil, plano) e o dono do fato (a unidade, o vendedor). Fato que vale para qualquer pedido não leva nem um nem outro. Quando o cliente não diz qual, a IA pergunta, com as opções que a base tem.
 4. Para cada assunto com muitos itens, leve ao cliente a lista e pergunte quais ele quer que a IA informe primeiro, e em que ordem. Isso é gravado no modelo como destaque, não no prompt. Em caso simples, o Matheus define.
 5. Escreva `docs/data/modelo.md`: as tabelas, o dono e o responsável de cada uma, e a leitura da IA.
 6. Rode o teste de alcance e o de restrições. Os dois verdes fazem parte do gate.

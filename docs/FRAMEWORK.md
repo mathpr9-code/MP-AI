@@ -1197,7 +1197,7 @@ O modelo é desenhado no passo 0.6b, com o cliente, antes de qualquer prompt. O 
 
 1. Liste os donos: quem ou o que "tem" informação no negócio (o profissional, o serviço, a unidade, o produto).
 2. Para cada dono, liste o que fica debaixo dele. O preço é do serviço ou do profissional que faz o serviço? A resposta decide a tabela.
-3. Marque o que muda a resposta: o contexto (adulto ou infantil, unidade, plano). Fato que vale para qualquer pedido não leva contexto.
+3. Marque o que muda a resposta: o contexto do pedido (adulto ou infantil, plano) e o dono do fato (a unidade, o vendedor). Fato que vale para qualquer pedido não leva nem um nem outro. Quando o cliente não diz qual, a IA pergunta, com as opções que a base tem.
 4. Para cada assunto com muitos itens, leve ao cliente a lista e pergunte quais ele quer que a IA informe primeiro, e em que ordem. Isso é gravado no modelo como destaque, não no prompt. Em caso simples, o Matheus define.
 5. Escreva `docs/data/modelo.md`: as tabelas, o dono e o responsável de cada uma, e a leitura da IA.
 6. Rode o teste de alcance e o de restrições. Os dois verdes fazem parte do gate.
@@ -2066,7 +2066,7 @@ Investigar recebe do Interpretar os trechos ligados e, do estado, a agenda: o as
 | É do meu escopo? | Pacote do cliente: o tipo de assunto tem destino `ia` | Ver a pergunta seguinte |
 | Não sendo, tenho o que fazer com ele (coletar antes, transferir)? | Ação do tipo no pacote | **Lacuna de cobertura**: linha na tabela de alertas e assunto `para_equipe` |
 | Que informações eu tenho sobre ele? | Fonte autorizada do tipo, lida pela visão do modelo de dados, com as chaves do assunto (unidade, por exemplo); cada fato com origem, contexto e validade; fato vencido não entra | Sem dado: lacuna de cobertura |
-| Quais respondem ao que foi perguntado? | O atributo pedido no trecho contra o atributo do fato; fatos marcados para um contexto só saem quando o contexto é pedido | Sem atributo pedido: saem os itens em destaque, na ordem definida com o cliente, e o resto quando perguntado. Atributo pedido que a base não tem: a IA diz o que há do assunto, nomeia o que falta e o assunto vai `para_equipe` (lacuna de dado). Resposta que muda com um contexto que o cliente não deu: ponta `a_esclarecer`, com os contextos que a base tem |
+| Quais respondem ao que foi perguntado? | O atributo pedido no trecho contra o atributo do fato; fatos marcados para um contexto só saem quando o contexto é pedido | Sem atributo pedido: saem os itens em destaque, na ordem definida com o cliente, e o resto quando perguntado. Atributo pedido que a base não tem: a IA diz o que há do assunto, nomeia o que falta e o assunto vai `para_equipe` (lacuna de dado). Resposta que muda com algo que o cliente não disse, seja o contexto do pedido (adulto ou infantil), seja o dono do fato (a unidade, o vendedor): ponta `a_esclarecer`, com as opções que a base tem, uma pergunta por vez |
 | Já respondi isso? | Fatos ditos do assunto | Sobra outro fato, usa. Não sobra: o cliente repetiu a pergunta, e provavelmente não entendeu a primeira explicação; o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna. Na terceira vez, o assunto vai `para_equipe` |
 | O que falta neste assunto? | Pontas abertas | O assunto continua ativo; dúvida nova do cliente é ponta nova nele |
 
@@ -2442,7 +2442,7 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 | Ambiguidade linguística | "Pode ser aquela opção", sem âncora clara | Perguntar qual opção, se a âncora não puder ser recuperada |
 | Campo obrigatório ausente | Falta a data necessária para uma operação | Solicitar o campo específico |
 | Conflito entre informações | Duas datas diferentes na conversa | Confirmar qual substitui a anterior |
-| Contexto não definido | A resposta muda conforme algo que o cliente não disse (adulto ou infantil) | Perguntar, com as opções que a base tem; opção sem dado não é oferecida. Se o cliente já disse, ou a base só tem uma resposta, responder direto |
+| Contexto ou dono não definido | A resposta muda conforme algo que o cliente não disse: o contexto do pedido (adulto ou infantil) ou o dono do fato (a unidade, o vendedor) | Perguntar, com as opções que a base tem; opção sem dado não é oferecida. Se o cliente já disse, ou a base só tem uma resposta, responder direto |
 | Pergunta repetida | O cliente pergunta de novo o que já foi respondido | Não é lacuna: responder de novo, de outro jeito, e perguntar se ficou alguma dúvida; na terceira vez, transferir |
 | Fonte interna ausente (lacuna de cobertura) | O cliente pergunta um dado que a empresa deveria possuir e o pacote não tem | Nomear o assunto, gravar o alerta, levar no handoff; não obrigar o cliente a suprir a lacuna interna nem responder por aproximação |
 | Risco ou autoridade | Solicitação que exige aprovação humana | Transferir ou solicitar aprovação; não tratar como simples esclarecimento |

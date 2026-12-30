@@ -1,0 +1,16 @@
+id: ERR-0054
+title: A resposta muda conforme o dono do fato (a unidade) e o cliente não disse qual - a IA pergunta, com os donos que a base tem
+origin: development
+stage: esclarecer
+failure: FALSE_RESOLUTION
+critical: true
+mensagem: "qual o horário?"
+traducao:
+  - {id: i1, texto: "qual o horário?", ato: pergunta, mencoes: ["horário"]}
+esperado:
+  movimento: clarify
+  opcoes: [centro, shopping]
+  fatos: []
+  lacunas: []
+  estado: {A1: aguardando_cliente}
+  nao: [answer, check]

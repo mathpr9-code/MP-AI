@@ -42,9 +42,9 @@ def test_dado001_fato_vem_do_banco_com_dono_e_origem(con) -> None:
     assert (fato.texto, fato.fonte) == ("R$ 180,00 (ana)", "profissional_servico#ana/limpeza_adulto")
 
 
-def test_dado002_servico_dividido_traz_o_preco_de_cada_dona(con) -> None:
-    _, reg = pergunta(con, "qual o preço da limpeza adulto?")
-    assert fatos(reg) == ["profissional_servico#ana/limpeza_adulto:preco", "profissional_servico#bia/limpeza_adulto:preco"]
+def test_dado002_servico_dividido_guarda_o_preco_de_cada_dona(con) -> None:
+    precos = [f for f in fonte_do_banco(con, PACOTE, HOJE)("limpeza", {"adulto": "adulto"}) if f.atributo == "preco"]
+    assert [(f.id, f.dono) for f in precos] == [("profissional_servico#ana/limpeza_adulto:preco", "ana"), ("profissional_servico#bia/limpeza_adulto:preco", "bia")]
 
 
 def test_dado003_contexto_filtra_o_que_e_de_outro_publico(con) -> None:
@@ -210,3 +210,19 @@ def test_dado011_resposta_com_o_termo_do_assunto_segue_no_mesmo_assunto(con) -> 
 def test_dado012_base_com_uma_resposta_so_nao_pergunta(con) -> None:
     _, reg = pergunta(con, "qual o preço do clareamento?")
     assert reg.orientacao["movimento"] == "answer" and fatos(reg) == ["profissional_servico#ana/clareamento:preco"]
+
+
+def test_dado013_preco_que_muda_com_o_dono_vira_pergunta_e_a_resposta_filtra(con) -> None:
+    fonte = fonte_do_banco(con, PACOTE, HOJE)
+    c = Conversa("c1")
+    reg = turno(c, "qual o preço da limpeza adulto?", [Trecho("i1", "qual o preço da limpeza adulto?", "pergunta")], PACOTE, fonte)
+    assert reg.orientacao["movimento"] == "clarify" and reg.orientacao["opcoes"] == ["ana", "bia"]            # os donos vêm da base
+    reg = turno(c, "com a bia", [Trecho("i1", "com a bia", "informacao")], PACOTE, fonte)
+    assert reg.orientacao["movimento"] == "answer" and fatos(reg) == ["profissional_servico#bia/limpeza_adulto:preco"]
+    assert len(c.assuntos) == 1
+
+
+def test_dado014_fato_cujo_valor_e_o_proprio_dono_nao_vira_pergunta(con) -> None:
+    _, reg = pergunta(con, "qual profissional faz a limpeza adulto?")
+    assert reg.orientacao["movimento"] == "answer"                                                           # perguntar "com quem?" seria perguntar a resposta
+    assert fatos(reg) == ["profissional_servico#ana/limpeza_adulto:profissional", "profissional_servico#bia/limpeza_adulto:profissional"]
