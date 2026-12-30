@@ -86,7 +86,7 @@ def chip(x, y, label, color):
 # ---------- título e faixa do cliente ----------
 b.text(X0, 16, "Canvas de Arquitetura do Agente — Etapa 0", 28, INK, bold=True)
 b.text(X0, 57, "O LLM lê e redige. O código decide e executa. Uma peça por coluna, cada uma como hipótese com métrica. "
-       "Versão de 30/11/2026 · fluxo em blocos: fluxo-agente.excalidraw.json", 15, MUTED)
+       "Versão de 30/12/2026 · fluxo em blocos: fluxo-agente.excalidraw.json", 15, MUTED)
 b.rect(X0, 92, FULL, 64, INK, "#f8fafc", sw=2, radius=12)
 b.text(X0 + 16, 102, "Faixa do cliente e do canal", 16, INK, bold=True)
 b.text(X0 + 16, 128, "Objetivo · canal e gatilho · API oficial ou espelhamento · janela de 24 h e horário humano · cliente regulado? · "
@@ -95,17 +95,18 @@ b.text(X0 + 16, 128, "Objetivo · canal e gatilho · API oficial ou espelhamento
 # ---------- Decisão ----------
 dx = COLX[1]
 dw = X0 + FULL - dx
-b.rect(dx, 178, dw, 50, INK, "#e2e8f0", sw=2, radius=10)
+DH = 88                                           # a caixa cresce com o texto, que quebra dentro dela
+b.rect(dx, 178, dw, DH, INK, "#e2e8f0", sw=2, radius=10)
 chip(dx + 14, 193, "CÓDIGO", INK)
 b.text(dx + 160, 186, "Decisão: o estado é por assunto e só muda por efeito de expectativa conferida ou guarda satisfeita; escopo e dado vêm do pacote do cliente (sem tipo ou sem dado, lacuna de cobertura); ao redator vai orientação, não frase; campo de julgamento decide por sinal em três faixas calibradas (âncora, fora da lista, marca não conferida → caminho seguro).\n"
-       "Pedido de humano, tetos e chave geral vêm antes. O extrator só traduz; ele não decide.", 13.5, INK, bold=True)
-HY = 250
+       "Pedido de humano, tetos e chave geral vêm antes. O extrator só traduz; ele não decide.", 13.5, INK, bold=True, max_w=dw - 180)
+HY = 178 + DH + 22
 # Interpretar sobe para a Decisão; a Decisão desce para as etapas 3 a 6
 ix = COLX[1] + CW / 2
-b.arrow([(ix, HY), (ix, 228)], "#334155")
+b.arrow([(ix, HY), (ix, 178 + DH)], "#334155")
 for i in range(2, 6):
     cx = COLX[i] + CW / 2
-    b.arrow([(cx, 228), (cx, HY)], "#334155")
+    b.arrow([(cx, 178 + DH), (cx, HY)], "#334155")
 
 # ---------- colunas ----------
 bottoms = []

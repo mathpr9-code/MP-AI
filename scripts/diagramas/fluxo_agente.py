@@ -77,7 +77,7 @@ def block(x, y, title, kind, papel, entra, sai, nodes, readme, obrig, w=W):
 
 # ---------- cabeçalho ----------
 b.text(X0, 18, "Fluxo do agente de IA (portes M e G) — do Webhook à Saída", 30, INK)
-b.text(X0, 62, "Template da Etapa 0, passo 0.7b · 30/11/2026 · um bloco por etapa do turno · cada bloco: post-it (papel, entra, sai), "
+b.text(X0, 62, "Template da Etapa 0, passo 0.7b · 30/12/2026 · um bloco por etapa do turno · cada bloco: post-it (papel, entra, sai), "
        "nós, README em docs/blocks/ e obrigatórios · a Entrada é o Fluxo padrão do n8n (tLCiO0yxbU3NCkss)", 13, "#495057",
        max_w=1400)
 lx = COLS[3]
