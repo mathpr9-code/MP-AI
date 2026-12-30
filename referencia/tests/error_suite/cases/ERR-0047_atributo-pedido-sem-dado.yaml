@@ -1,0 +1,13 @@
+id: ERR-0047
+title: Assunto com dado, mas sem o atributo pedido, vai para a equipe; não vira "algo mais?"
+origin: development
+stage: investigar
+failure: FALSE_RESOLUTION
+critical: true
+mensagem: "qual o preço do aparelho?"
+traducao:
+  - {id: i1, texto: "qual o preço do aparelho?", ato: pergunta, mencoes: ["aparelho"]}
+esperado:
+  movimento: announce_transfer
+  estado: {A1: para_equipe}
+  nao: [check, answer, close]

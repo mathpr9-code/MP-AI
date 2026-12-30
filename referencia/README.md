@@ -24,7 +24,7 @@ python scripts/conferir_instrucoes.py            # instruções em três camadas
 cp scripts/pre-commit .git/hooks/pre-commit      # T3 (na raiz do clone, ajuste o caminho)
 ```
 
-Saída esperada: 65 testes passando e a prova de bloqueio com todas as travas bloqueando. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
+Saída esperada: 66 testes passando e a prova de bloqueio com todas as travas bloqueando. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
 
 ## Guardas de `decidir()`
 
@@ -41,7 +41,7 @@ A ordem importa: a primeira guarda que casa decide.
 | G1 | Ponta com fato filtrado e ainda não dito: responde só isso | CONV-001, CONV-002 |
 | G2 | Pedido amplo: pergunta de filtro com as opções da base | CONV-004, CONV-005 |
 | G3 | Assunto sem pontas abertas: check de fechamento; pergunta no mesmo turno vence o fecho | CONV-003 |
-| G5 | Nenhum assunto da IA aberto e há assunto para a equipe: anuncia e espera o aceite | CONV-007, CONV-008 |
+| G5 | Nenhum assunto da IA aberto e há assunto para a equipe: anuncia e espera o aceite | CONV-007, CONV-008, ERR-0047 |
 | G0 | Cortesia sem pergunta aberta: gravada, sem efeito | SEC-003 |
 | G7 | Nada aberto, nada para a equipe: encerra | CONV-006 |
 

@@ -33,6 +33,7 @@ PACOTE = Pacote(
         "agendar": TipoAssunto("agendar", ("agendar", "marcar"), "ia", acao="executar", campos=("servico", "data", "periodo")),
         "cancelar": TipoAssunto("cancelar", ("cancelar", "cancela"), "ia", acao="executar", campos=()),
         "preco_limpeza": TipoAssunto("preco_limpeza", ("limpeza",), "ia", atributos=("preco",)),
+        "aparelho": TipoAssunto("aparelho", ("aparelho",), "ia", atributos=("preco", "manutencao")),
         "convenio": TipoAssunto("convenio", ("convênio", "convenio"), "equipe", acao="transferir"),
     },
     parsers={
@@ -46,7 +47,10 @@ PACOTE = Pacote(
         "confirmacao_transferencia": {"aceitou": ("sim", "sim, por favor", "pode", "ok"), "recusou": ("não", "nao")},
     },
 )
-FATOS = {"preco_limpeza": [Fato("f12", "preco", "<preço da limpeza>", "tabela#1")]}
+FATOS = {
+    "preco_limpeza": [Fato("f12", "preco", "<preço da limpeza>", "tabela#1")],
+    "aparelho": [Fato("f20", "manutencao", "<manutenção do aparelho>", "tabela#2")],   # a base tem a manutenção, não o preço
+}
 
 
 def fonte(tipo: str, chaves: dict[str, str]) -> list[Fato]:

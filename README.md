@@ -369,7 +369,7 @@ pytest -v
 bash .claude/hooks/prova.sh                         # o que as travas têm de bloquear e de deixar passar
 ```
 
-Saída esperada: 65 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura) e a prova de bloqueio com 154 casos.
+Saída esperada: 66 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura) e a prova de bloqueio com 154 casos.
 
 ## 14. O que tem aqui
 

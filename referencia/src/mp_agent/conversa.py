@@ -536,6 +536,11 @@ def investigar(c: Conversa, ligacoes: list[Ligacao], trechos: list[Trecho], paco
             continue
         else:
             usados = [f for f in fatos if not f.ocasioes or (a.ocasiao in f.ocasioes)]
+        if not usados:                              # a fonte tem dado do assunto, mas não o que foi pedido: é dado ausente
+            ponta.situacao, a.situacao = "sem_dado", "para_equipe"
+            lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
+            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], [f.id for f in fatos]))
+            continue
         usados = [f for f in usados if f.id not in a.fatos_ditos]
         if not usados:
             ponta.situacao = "sem_dado"

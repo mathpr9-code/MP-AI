@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
-  "plano": "docs/plans/2026-12-04-referencia.md",
-  "passo_ativo": "ref-03",
+  "plano": "docs/plans/2026-12-30-dados-auditoria-e-arvore.md",
+  "passo_ativo": "ref-04",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -88,6 +88,37 @@
         "texto": "autorizo",
         "por": "Matheus Pereira Ribeiro",
         "em": "2026-12-28"
+      }
+    },
+    {
+      "id": "ref-04",
+      "nome": "Falta só o atributo pedido: aviso e equipe, não \"algo mais?\"",
+      "tipo": "correcao",
+      "arquivos_permitidos": [
+        "src/mp_agent/conversa.py",
+        "tests/error_suite/",
+        "README.md",
+        "docs/"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "ERR-0047 vermelho antes e verde depois; suíte de erros e casos CONV verdes",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "No Investigar, quando a fonte tem dado do assunto mas não o atributo pedido, marcar o assunto para a equipe, como já acontece quando a fonte não tem dado nenhum",
+        "por_que": "O framework manda tratar dado ausente como lacuna de cobertura, com aviso e equipe; o núcleo registrava a lacuna e seguia para o check de fechamento, perguntando se o cliente queria algo mais",
+        "verificado": "Reprodução com dado de verdade: pergunta pelo preço de um serviço a uma profissional que não o faz; a fonte devolve a duração e não o preço",
+        "testado": "Caso ERR-0047 escrito antes da correção e falhando: movimento check em vez de announce_transfer",
+        "impacto": "Só o ramo do Investigar em que há fatos do assunto e nenhum do atributo pedido. O ramo em que o fato já foi dito e o da ponta aberta por escolha do cliente não mudam"
+      },
+      "causa": {
+        "etapa": "Investigar: a árvore por assunto",
+        "fronteira": "F6",
+        "rastro": "registro do turno t1 da reprodução de 30/12/2026; caso ERR-0047"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-30"
       }
     }
   ],
