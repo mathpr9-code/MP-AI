@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
   "plano": "docs/plans/2026-12-30-dados-auditoria-e-arvore.md",
-  "passo_ativo": "ref-08",
+  "passo_ativo": "ref-09",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -241,6 +241,34 @@
         "etapa": "Investigar e Esclarecer",
         "fronteira": "F6",
         "rastro": "casos ERR-0054, ERR-0055, DADO-013 e DADO-014; conversa de 30/12/2026 com o Matheus"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-30"
+      }
+    },
+    {
+      "id": "ref-09",
+      "nome": "Cache de resposta: a fala aprovada é reaproveitada para pergunta recorrente",
+      "tipo": "construcao",
+      "arquivos_permitidos": [
+        "src/mp_agent/",
+        "db/migrations/",
+        "tests/",
+        "docs/",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "Casos CACHE-001 a CACHE-009 vermelhos antes e verdes depois; suíte inteira verde; auditoria aprovada",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "Módulo cache.py: a chave é feita do que o código decidiu (cliente, movimento, pergunta, fatos com a data de atualização, momento, versões); a fala só é guardada depois de aprovada, com prazo; sem chave para resposta parcial, pergunta repetida, pergunta de esclarecimento, transferência, marca não conferida, anúncio de outro assunto e dado pessoal. O fato passa a levar a data de atualização e a marca de dado pessoal",
+        "por_que": "Decisão do Matheus de 30/12/2026 (cache-de-resposta): a maior parte das mensagens repete as mesmas perguntas; o plano está em docs/plans/2026-12-30-cache-de-resposta.md do MP-AI",
+        "verificado": "Fontes consultadas em 30/12 (Redis, Microsoft, AWS) e a seção \"Cache de resposta\" do docs/FRAMEWORK.md: a chave não pode ser semelhança de texto; a invalidação vem da mudança do fato",
+        "testado": "Casos CACHE-001 a CACHE-008 escritos antes do módulo e falhando",
+        "impacto": "Nada muda no núcleo do turno: o cache fica entre a orientação e o redator. Em memória na referência; onde ele mora em produção é de cada projeto"
       },
       "autorizacao": {
         "texto": "autorizo",

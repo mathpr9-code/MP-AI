@@ -28,7 +28,7 @@ python scripts/auditar.py                        # auditoria antes do deploy (á
 cp scripts/pre-commit .git/hooks/pre-commit      # T3 (na raiz do clone, ajuste o caminho)
 ```
 
-Saída esperada: 109 testes passando, a prova de bloqueio com todas as travas bloqueando e a auditoria aprovada. As versões são as do `requirements.txt`: com outras, a auditoria reprova. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
+Saída esperada: 118 testes passando, a prova de bloqueio com todas as travas bloqueando e a auditoria aprovada. As versões são as do `requirements.txt`: com outras, a auditoria reprova. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
 
 ## Guardas de `decidir()`
 

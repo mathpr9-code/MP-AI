@@ -138,7 +138,7 @@ No framework, o cache não compara a pergunta nova com perguntas antigas por sem
 
 Três cuidados que as fontes pedem. Cache por semelhança de texto serve resposta errada quando duas perguntas parecidas pedem coisas diferentes ([Redis, What is semantic caching?](https://redis.io/blog/what-is-semantic-caching/)): por isso a chave é o resultado do Investigar, que é exato. A entrada é separada por cliente e traz a versão do modelo e do prompt, e não se guarda o que é personalizado, regulado, sensível ao tempo ou dependente de ação ([Microsoft, Use Azure Managed Redis as a semantic cache](https://learn.microsoft.com/en-us/azure/redis/tutorial-semantic-cache)). E a correção do cache depende da invalidação: prazo único para todo tipo de dado devolve resposta velha ([AWS, Agentic AI Lens, AGENTCOST02-BP03](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost02-bp03.html)).
 
-No chatbot, a resposta de FAQ já sai sem modelo; o cache vale para o que passa pelo redator. Regra decidida em 30/12/2026 (`docs/decisoes/2026-12-30-cache-de-resposta.md`); a implementação de referência ainda não tem o cache, que entra por plano próprio.
+No chatbot, a resposta de FAQ já sai sem modelo; o cache vale para o que passa pelo redator. Regra decidida em 30/12/2026 (`docs/decisoes/2026-12-30-cache-de-resposta.md`); a implementação de referência está em `referencia/src/mp_agent/cache.py`, com os casos CACHE-001 a CACHE-009; onde o cache mora em produção e a medição são de cada projeto.
 
 ### Material de referência dos modelos — consulta obrigatória
 

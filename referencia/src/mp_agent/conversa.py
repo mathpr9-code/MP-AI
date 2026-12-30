@@ -94,6 +94,8 @@ class Fato:
     destaque: int = 0                         # ordem entre os itens principais do assunto, definida com o cliente; 0 = não é
     contexto: str = ""                        # o que restringe o fato (adulto, infantil); "" = vale para qualquer pedido
     dono: str = ""                            # de quem é o fato, quando isso o distingue (unidade, vendedor); "" = do negócio
+    atualizado_em: str = ""                   # data da última atualização na fonte; muda a chave do cache de resposta
+    pessoal: bool = False                     # dado pessoal: nunca entra no cache de resposta
 
 
 Fonte = Callable[[str, dict[str, str]], list[Fato]]   # (tipo de assunto, chaves) -> fatos; [] = sem dado

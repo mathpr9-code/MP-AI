@@ -52,6 +52,7 @@ A IA não consulta as tabelas. O Investigar lê a visão `fato`:
 | `origem` | Tabela e linha de onde saiu; vai junto com o fato até o registro do turno |
 | `atualizado_em`, `valido_ate` | Quando foi atualizado e até quando vale; vazio em `valido_ate` é sem prazo |
 | `destaque` | A ordem do fato entre os itens principais do assunto; `0` quando não é item principal |
+| `pessoal` | `1` quando o fato é dado de uma pessoa (agendamento, cadastro, pedido); fato pessoal nunca entra no cache de resposta. No exemplo é sempre `0` |
 
 O pacote do cliente liga cada tipo de assunto a um endereço (campo `fonte`). Fato vencido não é dito: o Investigar
 registra a lacuna e o assunto vai para a equipe.
@@ -67,6 +68,10 @@ O Investigar pergunta o que existe sobre o assunto e cruza com o que o cliente p
 | Repetiu a pergunta já respondida | O mesmo fato de novo, marcado para ser explicado de outro jeito; não é lacuna. Na terceira vez, o assunto vai para a equipe |
 
 Nada é dito fora do que a visão `fato` devolve.
+
+## Cache de resposta
+
+A fala aprovada é guardada e reaproveitada para pergunta recorrente (`src/mp_agent/cache.py`). A chave leva o `id` e a data de atualização (`atualizado_em`) de cada fato da resposta: quando o dado muda, a data muda, a chave muda, e a fala antiga deixa de ser servida. Por isso `atualizado_em` é obrigatório em toda tabela. Fato com `pessoal = 1`, resposta parcial, pergunta repetida e pergunta de esclarecimento não entram no cache.
 
 ## O que é conferido
 

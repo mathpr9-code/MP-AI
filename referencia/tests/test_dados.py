@@ -147,9 +147,9 @@ def test_alcance_acusa_fato_em_dois_lugares_e_fato_sem_dono(con) -> None:
     con.execute("DROP VIEW fato")
     con.execute("""CREATE VIEW fato AS
         SELECT 'servico/limpeza' AS endereco, 'preco' AS atributo, 'ana' AS dono, 'adulto' AS contexto, '18000' AS valor, 'centavos' AS unidade,
-               'tabela_a#1' AS origem, '2026-12-01' AS atualizado_em, NULL AS valido_ate, 0 AS destaque
-        UNION ALL SELECT 'servico/limpeza', 'preco', 'ana', 'adulto', '17000', 'centavos', 'tabela_b#9', '2026-12-01', NULL, 0
-        UNION ALL SELECT 'servico/limpeza', 'duracao', '', 'adulto', '40', 'minutos', 'servico#x', '2026-12-01', NULL, 0""")
+               'tabela_a#1' AS origem, '2026-12-01' AS atualizado_em, NULL AS valido_ate, 0 AS destaque, 0 AS pessoal
+        UNION ALL SELECT 'servico/limpeza', 'preco', 'ana', 'adulto', '17000', 'centavos', 'tabela_b#9', '2026-12-01', NULL, 0, 0
+        UNION ALL SELECT 'servico/limpeza', 'duracao', '', 'adulto', '40', 'minutos', 'servico#x', '2026-12-01', NULL, 0, 0""")
     pacote = Pacote(tipos={"limpeza": TipoAssunto("limpeza", ("limpeza",), "ia", atributos=("preco", "duracao"), fonte="servico/limpeza")})
     problemas = conferir_alcance(con, pacote, HOJE)
     assert "servico/limpeza: 'preco' de ana (adulto) está em dois lugares: tabela_a#1, tabela_b#9" in problemas

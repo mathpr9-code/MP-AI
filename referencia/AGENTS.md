@@ -151,5 +151,6 @@ O agente:
 | Como os dados do cliente ficam guardados e por onde a IA lê | `docs/data/modelo.md`, `db/migrations/` |
 | Auditoria antes do deploy: critérios e registros | `docs/auditorias/CRITERIOS.md`, `scripts/auditar.py` |
 | A árvore do projeto e o que ela recusa | `scripts/conferir_arvore.py` |
+| Cache de resposta: a chave, o que não entra e os casos | `src/mp_agent/cache.py`, `tests/test_cache.py` |
 | O framework, em partes, para consulta (fica em docs/framework/) | `scripts/trazer_framework.py` |
 | Gold set, rodadas de medição e registro de replay | `docs/evals/gold/FORMATO.md`, `docs/evals/rodadas/` |
