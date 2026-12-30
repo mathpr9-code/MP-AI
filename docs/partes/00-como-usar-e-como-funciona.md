@@ -80,7 +80,7 @@ O que o agente de código entrega em cada fase:
 
 | Fase | Entrega | Onde |
 | --- | --- | --- |
-| Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, canvas, desenho do fluxo, gold set v0 | Raiz e `docs/` |
+| Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, modelo de dados, canvas, desenho do fluxo, gold set v0 | Raiz e `docs/` |
 | Entrada | Webhook, tratamento de mídia, buffer, trava por conversa, carga de estado e da última fala do agente | `src/`, `tests/` |
 | Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/evals/` |
 | Decisão | Função pura de decisão e gold set de decisão | `src/`, `tests/` |
@@ -146,7 +146,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | 2. Casos de uso | Canal, volume e horário do caso | Intenções e campos do domínio | Fontes de fato do caso | Ações que geram o valor do caso | Lacunas típicas do caso | Casos de tolerância zero |
 | 3. Componentes | Buffer, trava, memória curta | LLM e schema de saída | Ferramentas de leitura, recuperação, memória longa | Ações, guardrails de execução e de saída | Estado de pendência | Humano no circuito, laço de feedback |
 | 4. Stack | Servidor de webhook, fila, Valkey ou Redis | Modelo do extrator, saída estruturada | pgvector ou Pinecone; LlamaIndex se a ingestão for pesada | LangGraph ou Microsoft Agent Framework; Tool Registry | Checkpointer e interrupt | Integração com o DeskRio, outbox |
-| 5. Design | Ficha de gatilhos, janela de buffer | Schema e intenções no canvas | Mapa de dados com autoridade por fonte | Atos, regras e limites | Política de perguntas | Gatilhos TR e pacote de handoff |
+| 5. Design | Ficha de gatilhos, janela de buffer | Schema e intenções no canvas | Mapa de dados com autoridade por fonte; modelo de dados com dono por tabela | Atos, regras e limites | Política de perguntas | Gatilhos TR e pacote de handoff |
 | 6. Build e teste | Casos SEC de duplicata e concorrência | Suíte do extrator | Suíte de recuperação | Verificador do redator, testes de ação | Casos de lacuna | Casos de handoff e de entrega |
 | 7. Deploy | Webhook autenticado, rate limit | Versão do prompt por rótulo | Índice versionado, ingestão agendada | Ação real só depois do shadow | Herda o plano de rollout do agente | Fila humana pronta antes do go-live |
 | 8. Monitorar | Latência de recebimento, mensagem perdida | Schema inválido, abstenção | Ausência de fonte, recall | Erro de ferramenta, custo por turno | Perguntas por conversa | Taxa de transferência, tempo até o humano |
@@ -157,7 +157,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | Parte | Seções | Para que serve |
 | --- | --- | --- |
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
-| B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, travas T1 a T5, medição e calibração das faixas, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
+| B. Etapa 0 | Ordem, descoberta, mapa de dados, modelo de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, travas T1 a T5, medição e calibração das faixas, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
 | D. As seis etapas | 1 Entrada, 2 Interpretar, 3 Investigar, 4 Resolver, 5 Esclarecer, 6 Transferir e fechar; Fronteiras de verificação (F1 a F10); Decisão por sinais (três faixas); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |

@@ -224,7 +224,7 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 - É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com um contexto que o cliente não deu, a ponta vira `a_esclarecer` com os contextos que a base tem.
 - É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
 - Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
-- Fato já dito no assunto: o código não repete; usa outro fato da ponta, se houver, ou fecha a ponta.
+- Fato já dito no assunto: sobrando outro fato da ponta, o código usa esse. Não sobrando, o cliente repetiu a pergunta: o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna; na terceira vez, o assunto vai para a equipe.
 - Proibido: resposta genérica no lugar do "não sei", e "vou verificar" sem uma ação real por trás.
 
 ## 5. A resposta só pode usar os fatos daquela entrada

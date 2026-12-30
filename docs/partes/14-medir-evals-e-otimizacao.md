@@ -227,7 +227,7 @@ Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e n�
 Quem roda a bateria é um agente especializado, não a memória de quem está publicando. No Claude Code, isso é uma skill de projeto (`.claude/skills/pre-deploy-check/SKILL.md`) chamada antes de qualquer publicação, com este procedimento:
 
 1. Confirmar que a mudança tem ADR ou caso de erro associado.
-2. Rodar a suíte de erros inteira e a regressão.
+2. Rodar a auditoria (`python scripts/auditar.py`), que inclui a suíte de erros inteira, a regressão e, quando o cliente tem conversas, o replay.
 3. Rodar a suíte da etapa alterada e a de ponta a ponta.
 4. Conferir custo e latência contra o orçamento do canvas.
 5. Emitir um relatório: casos rodados, reprovados, diferença em relação à última versão publicada.

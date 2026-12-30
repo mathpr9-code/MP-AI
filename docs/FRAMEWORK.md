@@ -78,7 +78,7 @@ O que o agente de código entrega em cada fase:
 
 | Fase | Entrega | Onde |
 | --- | --- | --- |
-| Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, canvas, desenho do fluxo, gold set v0 | Raiz e `docs/` |
+| Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, modelo de dados, canvas, desenho do fluxo, gold set v0 | Raiz e `docs/` |
 | Entrada | Webhook, tratamento de mídia, buffer, trava por conversa, carga de estado e da última fala do agente | `src/`, `tests/` |
 | Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/evals/` |
 | Decisão | Função pura de decisão e gold set de decisão | `src/`, `tests/` |
@@ -145,7 +145,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | 2. Casos de uso | Canal, volume e horário do caso | Intenções e campos do domínio | Fontes de fato do caso | Ações que geram o valor do caso | Lacunas típicas do caso | Casos de tolerância zero |
 | 3. Componentes | Buffer, trava, memória curta | LLM e schema de saída | Ferramentas de leitura, recuperação, memória longa | Ações, guardrails de execução e de saída | Estado de pendência | Humano no circuito, laço de feedback |
 | 4. Stack | Servidor de webhook, fila, Valkey ou Redis | Modelo do extrator, saída estruturada | pgvector ou Pinecone; LlamaIndex se a ingestão for pesada | LangGraph ou Microsoft Agent Framework; Tool Registry | Checkpointer e interrupt | Integração com o DeskRio, outbox |
-| 5. Design | Ficha de gatilhos, janela de buffer | Schema e intenções no canvas | Mapa de dados com autoridade por fonte | Atos, regras e limites | Política de perguntas | Gatilhos TR e pacote de handoff |
+| 5. Design | Ficha de gatilhos, janela de buffer | Schema e intenções no canvas | Mapa de dados com autoridade por fonte; modelo de dados com dono por tabela | Atos, regras e limites | Política de perguntas | Gatilhos TR e pacote de handoff |
 | 6. Build e teste | Casos SEC de duplicata e concorrência | Suíte do extrator | Suíte de recuperação | Verificador do redator, testes de ação | Casos de lacuna | Casos de handoff e de entrega |
 | 7. Deploy | Webhook autenticado, rate limit | Versão do prompt por rótulo | Índice versionado, ingestão agendada | Ação real só depois do shadow | Herda o plano de rollout do agente | Fila humana pronta antes do go-live |
 | 8. Monitorar | Latência de recebimento, mensagem perdida | Schema inválido, abstenção | Ausência de fonte, recall | Erro de ferramenta, custo por turno | Perguntas por conversa | Taxa de transferência, tempo até o humano |
@@ -156,7 +156,7 @@ As fases 1 a 5 acontecem dentro da Etapa 0. A fase 6 é a construção fase a fa
 | Parte | Seções | Para que serve |
 | --- | --- | --- |
 | A. Usar o framework | Como usar este documento (regras e prompt de partida), Como funciona, Ciclo de vida (9 fases), Como ler, Mapa da arquitetura, Fundamentos, Casos de uso | Entender a lógica e dar a partida em um projeto |
-| B. Etapa 0 | Ordem, descoberta, mapa de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, travas T1 a T5, medição e calibração das faixas, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
+| B. Etapa 0 | Ordem, descoberta, mapa de dados, modelo de dados, canvas e legenda, repositório, ordem de construção, nove entregáveis, teste de mesa, contrato por etapa, desenho do fluxo e da máquina de estados, travas T1 a T5, medição e calibração das faixas, setup de skills, checklist de design e gatilhos, gate | O que fazer antes de qualquer prompt ou código |
 | C. Entrada | Do webhook ao Interpretar, mídia, buffer, o turno como par, Carregar Contexto (contrato), registro do turno | Garantir que o extrator receba mensagem completa e com contexto |
 | D. As seis etapas | 1 Entrada, 2 Interpretar, 3 Investigar, 4 Resolver, 5 Esclarecer, 6 Transferir e fechar; Fronteiras de verificação (F1 a F10); Decisão por sinais (três faixas); Máquina de estados da conversa | Catálogo de peças por etapa, com critério de escolha e medida |
 | E. Conduta e persona | Movimentos, menus, exemplos, persona, ficha de versões; Construção conversacional (partida a frio, guia de voz, calendário operacional, rubrica) | Como o agente se comporta, separado de regra de negócio |
@@ -586,7 +586,7 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as próprias do projeto e apontar no `AGENTS.md` o material dos dois modelos de texto na página de Skills do Notion (ver "Material de referência dos modelos") | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `AGENTS.md`; `docs/agents/` |
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
 | 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); montar as instruções em três camadas, antes de qualquer outro arquivo do projeto (ver "Organização das instruções — passo 0.5"): `AGENTS.md` com o bloco "Regras do framework — uma por etapa" e o mapa, `CLAUDE.md` com `@AGENTS.md` na primeira linha, `.claude/rules/` com `paths:`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md` e `docs/pendencias.md`, até 200 linhas somando o que carrega sempre; stack Python obrigatória: `requirements.txt` com versões fixas e sempre instalado, `pytest`, `bandit`, `ruff`, `pip-audit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `AGENTS.md` com o bloco e o mapa, importado pelo `CLAUDE.md`, até 200 linhas somados; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
-| 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, `scripts/conferir_instrucoes.py`, relatório da prova de bloqueio |
+| 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado e por auditoria) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, `scripts/conferir_instrucoes.py`, relatório da prova de bloqueio |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais, marcando por turno movimento, momento do cliente e nota na rubrica (ver "Hospitalidade conversacional"); começar o pacote do cliente: tipos de assunto com termos, destino, ação, atributos e fonte, e as formas de resposta curta vistas por tipo de pergunta | Matheus mais agente | `docs/sources/`; lista de tipos de assunto e atos; sinais de momento do público; primeiros casos do gold set; pacote do cliente v0 |
 | 0.6b Modelo de dados | Desenhar com o cliente como os dados ficam guardados para a IA alcançar: os donos, o que fica debaixo de cada um, o contexto que muda a resposta e os itens em destaque de cada assunto; escrever as migrações e a leitura da IA; rodar o teste de alcance e o de restrições (ver "Modelo de dados — a árvore do cliente no banco") | Matheus mais agente, com o cliente | `docs/data/modelo.md` aprovado pelo cliente; `db/migrations/`; alcance e restrições verdes |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
@@ -966,7 +966,7 @@ Os templates (canvas e fluxo) estão em `docs/architecture/diagrams/`, com os li
 
 1. **Instalar skills e setup.** Repositório criado, skills instaladas, `/setup-matt-pocock-skills` rodado, arquivos de governo no lugar. Passo a passo em "Setup do repositório".
 2. **Descoberta com o cliente.** Sete dimensões: negócio e objetivo; público e conversas; processo de atendimento; conhecimento e fontes; risco e restrições; qualidade e indicadores; canal, horário e regras externas. Cada informação é classificada como observada, informada e aprovada, hipótese ou pendente.
-3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de intenções, o glossário e os primeiros casos de teste.
+3. **Mapear os dados.** Preencher o mapa de dados (abaixo) e ler conversas reais. De 50 a 100 conversas do atendimento atual, anotadas à mão. Daqui saem a lista de intenções, o glossário e os primeiros casos de teste. Depois do mapa, desenhar com o cliente o modelo de dados (passo 0.6b, seção "Modelo de dados — a árvore do cliente no banco").
 4. **Desenhar a arquitetura.** No quadro: onde o agente roda, a entrada (mídia e buffer), uma peça por etapa, um modelo por papel e a ferramenta de observabilidade. Cada escolha registrada como hipótese, com ADR das escolhas materiais.
 5. **Registrar.** `PRODUCT.md`, `CONTEXT.md`, políticas e plano por fases preenchidos com o que os passos anteriores produziram.
 6. **Gold set v0.** De 30 a 50 conversas rotuladas antes do primeiro prompt.
@@ -1373,7 +1373,7 @@ npx skills@latest add mattpocock/skills
 
 3. **Rodar ****`/setup-matt-pocock-skills`** uma vez por repositório. Ele pergunta o issue tracker (GitHub, Linear ou arquivos locais), os rótulos de triagem e o layout dos documentos de domínio, e grava um bloco "Agent skills" e a pasta `docs/agents/`. O bloco fica no `AGENTS.md`; se o setup o gravar no `CLAUDE.md`, mova para o `AGENTS.md`, para que o `CLAUDE.md` continue só com `@AGENTS.md` e o que é do Claude Code.
 4. **Usar na descoberta e no plano:** `/grill-me` ou `/grill-with-docs` para testar pressupostos e exceções até fechar cada decisão; `/handoff` ao fim de cada sessão.
-5. **Adicionar as skills próprias do projeto** em `.claude/skills/NOME/SKILL.md`: `agent-project-bootstrap`, `plan-project`, `context-pruning`, `pre-deploy-check` (roda a suíte de erros antes de publicar) e `hospitalidade-conversacional` (o piso de toda conversa, a leitura do momento, a forma no WhatsApp e a rubrica, para escrever falas, exemplos e casos; vem do modelo em `referencia/`).
+5. **Adicionar as skills próprias do projeto** em `.claude/skills/NOME/SKILL.md`: `agent-project-bootstrap`, `plan-project`, `context-pruning`, `pre-deploy-check` (roda a auditoria e a suíte de erros antes de publicar) e `hospitalidade-conversacional` (o piso de toda conversa, a leitura do momento, a forma no WhatsApp e a rubrica, para escrever falas, exemplos e casos; vem do modelo em `referencia/`).
 6. **Stack Python obrigatória:** `requirements.txt` com versões fixas; `pytest` para toda máquina e todo teste; `bandit` e `ruff` no hook de commit; `pip-audit` na auditoria; `requirements.txt` sempre instalado, com a observação de conferir no PyPI se a versão fixada é a mais recente; `debugpy` com `.vscode/launch.json` para depurar a máquina e os testes. Django não entra: não é stack de agente.
 
 O `CONTEXT.md` é o arquivo de linguagem de domínio do setup do Matt e o único glossário do projeto. Aponte o layout de documentos de domínio do setup para ele.
@@ -2801,7 +2801,7 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 - É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com um contexto que o cliente não deu, a ponta vira `a_esclarecer` com os contextos que a base tem.
 - É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
 - Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
-- Fato já dito no assunto: o código não repete; usa outro fato da ponta, se houver, ou fecha a ponta.
+- Fato já dito no assunto: sobrando outro fato da ponta, o código usa esse. Não sobrando, o cliente repetiu a pergunta: o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna; na terceira vez, o assunto vai para a equipe.
 - Proibido: resposta genérica no lugar do "não sei", e "vou verificar" sem uma ação real por trás.
 
 ## 5. A resposta só pode usar os fatos daquela entrada
@@ -4302,7 +4302,7 @@ Ambientes: desenvolvimento → staging → produção. Staging usa a mesma image
 
 ## Go-live
 
-Três estados no `docs/plano-ativo.json`, e só o terceiro publica: **implementado** (código e testes unitários verdes), **validado** (robustez, replay e estabilidade aprovados) e **autorizado para go-live** (documentação atualizada e aprovação expressa do Matheus). Teste verde não é autorização; o script de deploy lê o estado e recusa fora de `autorizado` (trava T5).
+Três estados no `docs/plano-ativo.json`, e só o terceiro publica: **implementado** (código e testes unitários verdes), **validado** (robustez, replay e estabilidade aprovados) e **autorizado para go-live** (documentação atualizada e aprovação expressa do Matheus). Teste verde não é autorização; o script de deploy lê o estado e o registro de auditoria do commit, e recusa fora de `autorizado` ou sem auditoria aprovada (trava T5).
 
 - [ ] Auditoria aprovada no commit que vai subir, em um comando (`python scripts/auditar.py`): árvore limpa, bibliotecas iguais ao `requirements.txt`, `pip check`, `pytest`, `ruff`, `bandit`, `pip-audit`, conferências, prova de bloqueio e replay; o registro em `docs/auditorias/` só é gravado com tudo verde ([NIST SP 800-218](https://doi.org/10.6028/NIST.SP.800-218), práticas PW.7 e PW.8)
 - [ ] Estado `autorizado` no plano ativo, com a aprovação registrada
@@ -4791,7 +4791,7 @@ Um caso SEC que passa a falhar bloqueia a publicação como qualquer outro, e n�
 Quem roda a bateria é um agente especializado, não a memória de quem está publicando. No Claude Code, isso é uma skill de projeto (`.claude/skills/pre-deploy-check/SKILL.md`) chamada antes de qualquer publicação, com este procedimento:
 
 1. Confirmar que a mudança tem ADR ou caso de erro associado.
-2. Rodar a suíte de erros inteira e a regressão.
+2. Rodar a auditoria (`python scripts/auditar.py`), que inclui a suíte de erros inteira, a regressão e, quando o cliente tem conversas, o replay.
 3. Rodar a suíte da etapa alterada e a de ponta a ponta.
 4. Conferir custo e latência contra o orçamento do canvas.
 5. Emitir um relatório: casos rodados, reprovados, diferença em relação à última versão publicada.
@@ -5923,6 +5923,7 @@ Nenhum número de benchmark é promessa para um cliente. Cada um veio dos dados,
 | Procedimento do canvas e gate da Etapa 0 | Canvas — Template Mestre, com o quadro de peças móveis no lugar do [draw.io](http://draw.io) estático |
 | Níveis N1 a N3, teste de fronteira, alavancas, escada de Investigar, contexto por etapa, ciclo e estatística de evals, matriz e encaixes | Revisão de 11/11/2026 |
 | Entrada como etapa própria e turno numerado de 1 a 6; seção 3 do README reescrita com camada de decisão, camada de controle e tratamento de erros | Revisão de 08/12/2026 |
+| Modelo de dados como passo da Etapa 0, Investigar que responde com o que tem, Esclarecer para contexto que muda a resposta, replay e auditoria obrigatórios, árvore do projeto única e plano que muda por substituição | Revisão de 30/12/2026, com as fontes na seção "Fontes" |
 | Protocolo do redator, protocolo de entrega, contrato de ação, eventos de estado, envelope de contexto, taxonomia de falhas | Biblioteca Técnica v1.9, seções 5.3, 5.4, 8, 13.1, 26 e 27, condensadas |
 | Conduta conversacional, política de menus, persona, exemplos de comportamento, ficha de versões | Biblioteca Técnica v1.9, seções 3, 4 e 16 |
 | Segurança e limites de confiança | Biblioteca Técnica v1.9, seção 29, quase integral |
