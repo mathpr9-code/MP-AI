@@ -44,7 +44,8 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
    sem dado, lacuna de cobertura: alerta e equipe (`docs/conversation/respostas.yaml`).
    O Investigar cruza o que a base tem do assunto com o pedido: sem atributo, os itens em
    destaque; faltando o atributo, diz o que tem e transfere; resposta que muda com o
-   contexto, pergunta com as opções da base; nada é dito fora da base (`docs/data/modelo.md`).
+   contexto ou com o dono do fato, pergunta com as opções da base; nada é dito fora da base
+   (`docs/data/modelo.md`).
 5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
    base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
    antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
@@ -93,6 +94,11 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
     o caso é escrito nela, a correção é feita nela e a suíte inteira roda depois; nenhum
     `if` para um caso, `except` que engole erro, valor fixo para passar teste ou ajuste de
     prompt para tapar erro de código. A T3 confere (`scripts/conferir_passo.py`, `ruff`).
+19. Comando que mexe no que é do Matheus (instalar o que é protegido, enviar ao GitHub,
+    deploy, banco, n8n, segredos) o agente não roda por conta própria: entrega o comando
+    pronto, diz onde rodar (terminal do WSL, ou Git Bash quando for o caso) e o que deve
+    aparecer; o Matheus roda e devolve a saída. Testes, conferências e auditoria, o agente
+    roda. A T2 barra o protegido, o banco, o n8n e as chaves; a T5, o deploy.
 
 O como de cada regra, para a parte do código em que ela vale, está em `.claude/rules/`.
 

@@ -405,7 +405,7 @@ scripts/
   dividir_framework.py            gera docs/partes/ a partir do FRAMEWORK.md
   diagramas/                      gera os dois quadros (.excalidraw.json) e as prévias
 referencia/                       implementação de referência em Python e modelo de projeto
-  AGENTS.md, CLAUDE.md            modelo das instruções que todo projeto copia (regras 0 a 18 e mapa)
+  AGENTS.md, CLAUDE.md            modelo das instruções que todo projeto copia (regras 0 a 19 e mapa)
   .claude/                        hooks das travas e a prova de bloqueio, início de sessão e regras por caminho (prompts, máquina, testes)
   docs/                           plano ativo, planos, decisões, histórico e pendências (modelo)
   scripts/conferir_instrucoes.py  T4 das instruções

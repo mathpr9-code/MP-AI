@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
   "plano": "docs/plans/2026-12-30-dados-auditoria-e-arvore.md",
-  "passo_ativo": "ref-09",
+  "passo_ativo": "ref-10",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -274,6 +274,30 @@
         "texto": "autorizo",
         "por": "Matheus Pereira Ribeiro",
         "em": "2026-12-30"
+      }
+    },
+    {
+      "id": "ref-10",
+      "nome": "Regra 19 (comando entregue ao Matheus) e regra 4 com o dono do fato",
+      "tipo": "construcao",
+      "arquivos_permitidos": [
+        "AGENTS.md",
+        "docs/"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "Bloco do AGENTS.md igual ao do docs/FRAMEWORK.md; até 200 linhas somando o que carrega sempre; suíte e auditoria verdes",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "Regra 19 no bloco do AGENTS.md: o agente não roda por conta própria o comando que mexe no que é do Matheus (instalar o protegido, enviar ao GitHub, deploy, banco, n8n, segredos); entrega o comando, onde rodar e o que deve aparecer. Regra 4: contexto ou dono do fato",
+        "por_que": "Decisão do Matheus de 30/12/2026 (regra-19-comandos-ao-matheus) e a releitura linha a linha, que achou a regra 4 só com o contexto",
+        "verificado": "docs/FRAMEWORK.md lido linha a linha em 30/12; o bloco do modelo e o do framework conferidos lado a lado",
+        "testado": "Só texto de regra: pytest, conferir_instrucoes.py e a auditoria rodam depois",
+        "impacto": "Nada muda no núcleo nem nas travas; muda o que o agente de código faz com comando que não é dele"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-30T15:53:00-03:00"
       }
     }
   ],
