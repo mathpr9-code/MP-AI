@@ -21,7 +21,8 @@ from pathlib import Path
 
 RAIZ = Path(os.path.realpath(Path(__file__).parents[2]))
 PROTEGIDOS = ["AGENTS.md", "CLAUDE.md", ".claude/", ".git/", "docs/plano-ativo.json", "config/faixas.yaml", ".env.keys",
-              "scripts/pre-commit", "scripts/conferir_passo.py", "scripts/conferir_instrucoes.py"]
+              "scripts/pre-commit", "scripts/conferir_passo.py", "scripts/conferir_instrucoes.py", "scripts/conferir_arvore.py",
+              "scripts/auditar.py", "docs/auditorias/", "docs/framework/"]
 CHAVES = ".env.keys"
 
 

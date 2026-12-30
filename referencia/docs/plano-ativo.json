@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
   "plano": "docs/plans/2026-12-30-dados-auditoria-e-arvore.md",
-  "passo_ativo": "ref-04",
+  "passo_ativo": "ref-05",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -120,6 +120,39 @@
         "por": "Matheus Pereira Ribeiro",
         "em": "2026-12-30"
       }
+    },
+    {
+      "id": "ref-05",
+      "nome": "Modelo de dados, qualidade, registro de rodada, auditoria, árvore e mudança de plano",
+      "tipo": "construcao",
+      "arquivos_permitidos": [
+        "db/",
+        "src/mp_agent/",
+        "scripts/",
+        "tests/",
+        ".claude/",
+        "docs/",
+        "requirements.txt",
+        "pyproject.toml",
+        ".gitignore",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "python scripts/auditar.py aprovado num ambiente com o requirements.txt instalado; alcance e restrições vermelhos antes e verdes depois; a prova de bloqueio cobre o registro de auditoria",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "Exemplo de modelo de dados com leitura por atributo, teste de alcance e de restrições, registro de cada rodada de teste, comando único de auditoria, conferência da árvore do projeto, regra de plano substituído e framework dentro do projeto",
+        "por_que": "A IA errava por não alcançar o dado e por o dado estar desorganizado; teste sem registro não prova nada; não havia um comando único antes do deploy; a árvore do texto e a da referência divergiam; não havia regra para o plano que muda",
+        "verificado": "Onze princípios confrontados com fontes em 30/12/2026 e aprovados pelo Matheus (base documentada do plano do framework)",
+        "testado": "Casos escritos antes do código e falhando: alcance, fato vencido, restrições, árvore, plano substituído, framework sem versão, registro de rodada com turno pulado",
+        "impacto": "Arquivos novos e conferências novas na referência; o núcleo não muda além do campo fonte do tipo de assunto; projeto que copiar a T4 nova precisa de docs/framework/ com VERSAO"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-30"
+      }
     }
   ],
   "estados_validos": [
@@ -132,13 +165,22 @@
   "campos_do_passo": {
     "tipo": "construcao | correcao | medicao",
     "proposta": "obrigatória em todo passo: o_que, por_que, verificado, testado, impacto (regra 18; a T3 recusa commit sem ela). O autorizo libera o passo inteiro: a proposta e a lista de arquivos dizem tudo o que será feito",
-    "causa": "obrigatória em passo correcao: etapa (onde o erro nasceu), fronteira (F1 a F10), rastro (id do trace no Langfuse ou do registro do turno); a T3 exige caso em tests/error_suite/cases/ ou, se o erro é da trava, em .claude/hooks/prova.py",
+    "causa": "obrigatória em passo correcao: etapa (onde o erro nasceu), fronteira (F1 a F10), rastro (id do trace no Langfuse ou do registro do turno); a T3 exige caso em tests/error_suite/cases/ ou, se o erro é da trava, em .claude/hooks/prova.py; ou, se é da arquitetura do projeto, em tests/test_arquitetura.py",
     "autorizacao": "obrigatória: o Matheus escreve a palavra autorizo (texto), com por e em; sem ela a T1 bloqueia toda edição e todo comando que escreve, inclusive nos sempre_editaveis. O agente não preenche este campo: o plano é protegido pela T2, inclusive por Bash",
     "ferramentas_permitidas": "opcional: ferramentas que agem fora do repositório (MCP que muda, banco, n8n, envio por HTTP), pelo nome, com * se preciso; sem listar, a T1 bloqueia"
   },
   "campos_do_plano": {
     "protegidos_do_projeto": "opcional: arquivos que só o Matheus muda, além dos padrões da T2",
     "comandos_proibidos": "opcional: textos que nenhum comando pode citar (ex.: um script antigo de autorização)",
-    "pastas_de_codigo": "opcional: onde a T3 procura remendo; padrão src/"
+    "pastas_de_codigo": "opcional: onde a T3 procura remendo; padrão src/",
+    "replay": "obrigatório: as conversas reais do cliente para o replay antes do deploy (registros, pacote, fonte, nome), ou null quando o cliente não tem conversas; sem o campo a auditoria reprova",
+    "arvore_do_projeto": "opcional: arquivos e pastas que só este projeto tem, além da árvore do framework; sem listar, a T4 recusa",
+    "plano": "o plano que vale; não pode estar marcado como substituído. Plano que muda vai para arquivo novo, e este campo passa a apontar para ele"
+  },
+  "replay": {
+    "registros": "docs/evals/replay/exemplo.jsonl",
+    "pacote": "mp_agent.exemplo:PACOTE",
+    "fonte": "mp_agent.exemplo:fonte",
+    "nome": "exemplo"
   }
 }

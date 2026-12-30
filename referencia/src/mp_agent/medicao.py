@@ -6,15 +6,21 @@ tamanho e as suas particularidades. Aqui ficam só as funções que não mudam d
     comparar_traducao()   o que o modelo devolveu contra o que o gold set espera, por item
     medir()               N passagens do mesmo item: acerto e estabilidade; o resultado da rodada
     replay()              conversas já registradas passam de novo pelo núcleo; sai a lista de divergências
+    rodar_replay()        o mesmo, com o que foi lido, rodado e pulado
+    registro_da_rodada()  o registro auditável de qualquer rodada: commit, base, casos, o que ficou de fora
 
 Quem chama o modelo é uma função que o agente fornece (`Tradutor`); este módulo nunca chama modelo.
 O resultado de `medir()` é o que vai para `docs/evals/rodadas/` e para o experimento do Langfuse.
 """
 from __future__ import annotations
 
+import hashlib
+import subprocess
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
 
 from .conversa import (
     Apontamento,
@@ -131,15 +137,36 @@ class Divergencia:
     regra: str
 
 
+@dataclass
+class RodadaReplay:
+    """O que uma rodada de replay fez, para auditoria: nada fica de fora sem aparecer aqui."""
+
+    lidos: int                                              # linhas do registro, de qualquer autor
+    rodados: int                                            # turnos de cliente comparados
+    pulados: list[dict] = field(default_factory=list)       # turnos de cliente que não deu para comparar
+    divergencias: list[Divergencia] = field(default_factory=list)
+
+    @property
+    def aprovada(self) -> bool:
+        return not self.pulados and not self.divergencias
+
+
 def replay(registros: list[TurnoRegistrado], pacote: Pacote, fonte: Fonte) -> tuple[list[Divergencia], int]:
+    """As divergências e o total de turnos de cliente. Para o registro auditável, use `rodar_replay`."""
+    r = rodar_replay(registros, pacote, fonte)
+    return r.divergencias, r.rodados + len(r.pulados)
+
+
+def rodar_replay(registros: list[TurnoRegistrado], pacote: Pacote, fonte: Fonte) -> RodadaReplay:
     """Passa cada conversa de novo pelo núcleo, na ordem, e devolve onde a decisão mudou.
 
     Fala enviada por pessoa ou pelo agente antigo entra como `enviar_fora_do_turno`, para que a
-    expectativa exista como existiu. Quem compara é o movimento: a frase não entra.
+    expectativa exista como existiu. Quem compara é o movimento: a frase não entra. Turno de cliente
+    sem o movimento da época não tem com o que comparar: entra em `pulados` e reprova a rodada.
     """
     conversas: dict[str, Conversa] = {}
     contagem: Counter[str] = Counter()
-    divergencias: list[Divergencia] = []
+    rodada = RodadaReplay(lidos=len(registros), rodados=0)
     for r in registros:
         c = conversas.setdefault(r.conversa, Conversa(r.conversa))
         if r.autor != "cliente":
@@ -152,6 +179,27 @@ def replay(registros: list[TurnoRegistrado], pacote: Pacote, fonte: Fonte) -> tu
             agora, regra = reg.orientacao["movimento"], reg.orientacao["regra"]
         except ValueError as e:              # Entrada ou F5/F9 reprovaram: é divergência, não erro do replay
             agora, regra = "erro", str(e)
-        if r.movimento and agora != r.movimento:
-            divergencias.append(Divergencia(r.conversa, contagem[r.conversa], r.mensagem, r.movimento, agora, regra))
-    return divergencias, sum(contagem.values())
+        if not r.movimento:
+            rodada.pulados.append({"conversa": r.conversa, "turno": contagem[r.conversa], "motivo": "sem o movimento registrado na época"})
+            continue
+        rodada.rodados += 1
+        if agora != r.movimento:
+            rodada.divergencias.append(Divergencia(r.conversa, contagem[r.conversa], r.mensagem, r.movimento, agora, regra))
+    return rodada
+
+
+def registro_da_rodada(tipo: str, base: Path, lidos: int, rodados: int, pulados: list[dict], aprovado: bool, resultado: dict) -> dict:
+    """O registro que torna a rodada auditável: em que commit, sobre qual base, quantos casos e o que ficou de fora."""
+    arquivos = sorted(a for a in base.rglob("*") if a.is_file()) if base.is_dir() else [base]
+    resumo = hashlib.sha256()
+    for arq in arquivos:
+        resumo.update(arq.name.encode("utf-8"))
+        resumo.update(arq.read_bytes())
+    git = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    return {"tipo": tipo, "data": datetime.now(tz=UTC).isoformat(timespec="seconds"), "commit": git.stdout.strip() or "sem-git",
+            "base": {"arquivo": base.name, "arquivos": len(arquivos), "sha256": resumo.hexdigest()},
+            "lidos": lidos, "rodados": rodados, "pulados": pulados, "aprovado": aprovado, **resultado}
+
+
+def divergencias_como_dados(rodada: RodadaReplay) -> list[dict]:
+    return [asdict(d) for d in rodada.divergencias]

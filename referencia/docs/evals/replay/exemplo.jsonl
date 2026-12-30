@@ -1,0 +1,5 @@
+{"conversa": "c1", "mensagem": "qual o preço da limpeza infantil?", "traducao": [{"id": "i1", "texto": "qual o preço da limpeza infantil?", "ato": "pergunta"}], "movimento": "answer"}
+{"conversa": "c1", "mensagem": "e quanto tempo dura? qual a duração?", "traducao": [{"id": "i1", "texto": "e quanto tempo dura? qual a duração?", "ato": "pergunta"}], "movimento": "check"}
+{"conversa": "c1", "mensagem": "só isso", "traducao": [{"id": "i1", "texto": "só isso", "ato": "negacao"}], "movimento": "announce_transfer"}
+{"conversa": "c2", "mensagem": "vocês aceitam convênio?", "traducao": [{"id": "i1", "texto": "vocês aceitam convênio?", "ato": "pergunta"}], "movimento": "announce_transfer"}
+{"conversa": "c2", "mensagem": "pode ser", "traducao": [{"id": "i1", "texto": "pode ser", "ato": "confirmacao"}], "movimento": "transfer"}

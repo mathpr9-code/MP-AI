@@ -1,0 +1,11 @@
+# Da máquina, nunca do projeto
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Segredos: só o .env cifrado e o exemplo vão para o Git
+.env.keys
+.env.local

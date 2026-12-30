@@ -358,18 +358,19 @@ Quem editar um quadro direto no Excalidraw passa a manter o arquivo à mão; nes
 - **As instruções em três camadas** (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `docs/`): o modelo que todo projeto copia, com `scripts/conferir_instrucoes.py` conferindo o import, as 200 linhas, as regras por caminho, o mapa e o plano.
 - **As travas do agente de código** (`docs/plano-ativo.json`, `.claude/hooks/`, `scripts/conferir_passo.py`, `scripts/pre-commit`): o agente propõe com contexto e só escreve depois do `autorizo` do autor, nos arquivos do passo. O hook lê o comando do Bash e do PowerShell como o shell lê, bloqueia na dúvida ou quando ele próprio falha, e exige permissão no passo para ferramenta que age fora do repositório. O commit recusa arquivo fora do passo, correção sem causa ou sem caso, e remendo.
 - **Medição e replay, só a estrutura** (`medicao.py`, `scripts/medir_traducao.py`, `scripts/replay.py`): a tradução do extrator comparada ao gold set em várias passagens, e conversas registradas passando de novo pelo núcleo, sem modelo.
+- **Modelo de dados, auditoria e árvore do projeto** (`db/migrations/`, `dados.py`, `scripts/auditar.py`, `scripts/conferir_arvore.py`): um exemplo de banco em que cada fato mora em um lugar só e a IA lê por uma visão, com teste de alcance e de restrições; um comando único de auditoria antes do deploy; a árvore de pastas conferida por teste; e a regra do plano substituído.
 
 Requisitos: Python 3.10 ou mais novo.
 
 ```bash
 cd referencia
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -r requirements.txt && pip install -e .
 pytest -v
 bash .claude/hooks/prova.sh                         # o que as travas têm de bloquear e de deixar passar
 ```
 
-Saída esperada: 66 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, e os testes de arquitetura) e a prova de bloqueio com 154 casos.
+Saída esperada: 94 testes passando (suíte de erros, casos CONV do gerenciamento da conversa, casos TUR, momento e F8, faixas, canal, medição e replay, modelo de dados, e os testes de arquitetura) e a prova de bloqueio com 161 casos.
 
 ## 14. O que tem aqui
 

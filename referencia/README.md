@@ -1,6 +1,6 @@
 # Implementação de referência
 
-Uma implementação pequena, de propósito, em Python, de oito ideias do framework:
+Uma implementação pequena, de propósito, em Python, de dez ideias do framework:
 
 - **O gerenciamento da conversa por assuntos** ([`src/mp_agent/conversa.py`](src/mp_agent/conversa.py)): o modelo de estado único da decisão de 28/12/2026, sem modelo. Carregar contexto com a lista fechada de alvos (F3); verificação da tradução (trecho literal, cobertura, F4); ligação com o código primeiro (termo do pacote, opção oferecida, forma conferida, parser) e o modelo só no que sobrou (F4b; marca não conferida nunca fecha, transfere nem executa); a árvore por assunto no Investigar (escopo pelo pacote do cliente, fonte, filtro pelo atributo pedido, coleta de campos com o parser vencendo o modelo, lacuna de cobertura); expectativa gravada antes do envio e catálogo de perguntas que recusa duplo sentido; transições com guarda (G0 a G8: responder, esclarecer, coletar, confirmar ação, executar, fechar, anunciar e transferir só com aceite, limite de esclarecimento, pedido explícito de humano); versão e dono conferidos antes de gravar (F5 e F9); registro do turno só de acréscimo e o rastro para ler. Testado em [`tests/test_conversa.py`](tests/test_conversa.py) (CONV-001 a CONV-012 e TUR-001 a TUR-008).
 - **Em volta do redator** ([`src/mp_agent/redacao.py`](src/mp_agent/redacao.py)): leitura do momento somando a leitura do extrator aos sinais em código, e a verificação do texto (F8: fato só da orientação, número só de fato, uma pergunta). Testado em [`tests/test_redacao.py`](tests/test_redacao.py) (TUR-006, SEC-012).
@@ -10,6 +10,8 @@ Uma implementação pequena, de propósito, em Python, de oito ideias do framewo
 - **As regras de canal** ([`src/mp_agent/channel.py`](src/mp_agent/channel.py)): janela de 24 horas na transferência, próximo atendimento humano pelo calendário e expiração do estado. Testadas em [`tests/test_channel.py`](tests/test_channel.py) (SEC-019 e SEC-020).
 - **A suíte de erros como dado** ([`tests/error_suite/`](tests/error_suite/)): cada caso é um arquivo YAML; um único executor roda todos.
 - **Medição e replay, só a estrutura** ([`src/mp_agent/medicao.py`](src/mp_agent/medicao.py), [`scripts/medir_traducao.py`](scripts/medir_traducao.py), [`scripts/replay.py`](scripts/replay.py), [`docs/evals/gold/FORMATO.md`](docs/evals/gold/FORMATO.md)): a tradução de um extrator comparada ao gold set em N passagens (acerto exato, acerto por trecho, estabilidade), e conversas registradas passando de novo pelo núcleo, fora do ar, com a lista de divergências. Quem chama o modelo é uma função que cada agente fornece; cada agente tem o seu gold set, o seu tamanho e os seus campos (decisão de 28/12/2026). Testado em [`tests/test_medicao.py`](tests/test_medicao.py).
+- **O modelo de dados e a leitura da IA** ([`db/migrations/`](db/migrations/), [`docs/data/modelo.md`](docs/data/modelo.md), [`src/mp_agent/dados.py`](src/mp_agent/dados.py)): cada fato em um lugar só, com dono e responsável; a IA lê uma visão com uma linha por fato, com origem e validade, nunca as tabelas. O teste de alcance confere que todo assunto da IA chega a dado em dia e que todo dado tem caminho; o de restrições, que a validade está no próprio banco. O exemplo é uma clínica fictícia ([`src/mp_agent/exemplo.py`](src/mp_agent/exemplo.py)).
+- **Auditoria, árvore e plano que muda** ([`scripts/auditar.py`](scripts/auditar.py), [`docs/auditorias/CRITERIOS.md`](docs/auditorias/CRITERIOS.md), [`scripts/conferir_arvore.py`](scripts/conferir_arvore.py), [`scripts/trazer_framework.py`](scripts/trazer_framework.py)): um comando só antes do deploy, que grava o registro quando tudo está verde; a árvore do projeto conferida por teste; plano substituído recusado como plano que vale; o framework dentro do projeto, em partes e com versão. Toda rodada de teste grava o seu registro em `docs/evals/rodadas/`.
 
 O extrator em si (a chamada ao LLM) fica fora daqui de propósito: os casos fornecem a saída dele em `traducao` (e, quando o código não ligou um trecho, os `apontamentos` do modelo), que é exatamente como os casos rodam no framework, sem modelo.
 
@@ -20,11 +22,13 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt && pip install -e .
 pytest -v
 bash .claude/hooks/prova.sh                      # prova de bloqueio das travas
-python scripts/conferir_instrucoes.py            # instruções em três camadas
+python scripts/conferir_instrucoes.py            # instruções em três camadas, plano que vale e framework no projeto
+python scripts/conferir_arvore.py                # a árvore do projeto
+python scripts/auditar.py                        # auditoria antes do deploy (árvore de trabalho limpa)
 cp scripts/pre-commit .git/hooks/pre-commit      # T3 (na raiz do clone, ajuste o caminho)
 ```
 
-Saída esperada: 66 testes passando e a prova de bloqueio com todas as travas bloqueando. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
+Saída esperada: 94 testes passando, a prova de bloqueio com todas as travas bloqueando e a auditoria aprovada. As versões são as do `requirements.txt`: com outras, a auditoria reprova. Depuração: `.vscode/launch.json` (debugpy) roda a máquina e o pytest.
 
 ## Guardas de `decidir()`
 

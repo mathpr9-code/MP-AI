@@ -27,6 +27,23 @@ Desenvolvimento, regressão e holdout em pastas separadas, por conversa (regra 7
 `movimento` é o que o agente fez na época; o replay compara com o que o núcleo novo faria. Fala de pessoa ou do
 agente antigo (`autor` diferente de `cliente`) só reabre a expectativa; não passa pelo núcleo.
 
+## Registro da rodada (`docs/evals/rodadas/*.json`)
+
+Toda rodada, de medição ou de replay, grava o seu registro. É ele que torna o teste auditável: rodada sem registro
+não conta.
+
+| Campo | O que diz |
+|---|---|
+| `tipo` | `traducao` ou `replay` |
+| `commit` | O commit do código que rodou |
+| `base` | Nome, quantidade de arquivos e resumo (SHA-256) da base usada |
+| `lidos`, `rodados`, `pulados` | Quantos casos a base tinha, quantos foram comparados e quais ficaram de fora, com o motivo |
+| `aprovado` | No replay: verdadeiro só sem turno pulado e sem divergência |
+| `divergencias` | No replay: conversa, turno, movimento da época e movimento de agora |
+
+As conversas reais do cliente ficam fora do repositório público. O caminho delas, o pacote e a fonte vão no campo
+`replay` do `docs/plano-ativo.json`; cliente sem conversas declara `"replay": null`.
+
 ## Para onde vai o resultado
 
 `medir()` devolve a rodada: acerto exato, acerto por trecho e estabilidade em N passagens. A rodada vai para

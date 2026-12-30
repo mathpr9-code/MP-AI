@@ -47,6 +47,7 @@ class TipoAssunto:
     amplo: bool = False                       # pedido sem atributo não responde tudo: esclarece
     opcoes_por_ocasiao: dict[str, tuple[str, ...]] = field(default_factory=dict)
     campos: tuple[str, ...] = ()              # coletar/executar: o que falta pedir ao cliente, em ordem
+    fonte: str = ""                           # endereço no modelo de dados (visão `fato`); ver dados.py
 
 
 @dataclass(frozen=True)

@@ -5,6 +5,13 @@ e as regras de `.claude/rules/` sem `paths:`. Camada 2: `.claude/rules/<tema>.md
 Camada 3 (registro): plano ativo, planos, decisões, histórico e pendências, citados no mapa
 "Onde está cada coisa" do AGENTS.md, sem `@`.
 
+Plano que muda não é editado: é substituído. O plano antigo fica em docs/plans/ com a linha
+"Substituído por `<arquivo>`" no cabeçalho; o novo traz "Substitui: `<arquivo>`". O plano citado no
+plano-ativo.json não pode estar substituído.
+
+O framework fica dentro do projeto, em partes, em docs/framework/, com o arquivo VERSAO dizendo de
+qual commit do MP-AI veio (scripts/trazer_framework.py). É consulta: o agente abre a parte do assunto.
+
 Uso:
   python scripts/conferir_instrucoes.py [raiz]
       confere a estrutura; código 1 se houver problema.
@@ -21,6 +28,10 @@ MAX_SALTOS = 4
 _IMPORT = re.compile(r"(?:^|\s)@([\w.~/-]+\.(?:md|json|ya?ml|txt))\b")
 _CRASE = re.compile(r"`[^`]*`")
 _CAMINHO = re.compile(r"`([\w.~/-]+(?:/|\.[a-z]{2,5}))`")
+_SUBSTITUIDO = re.compile(r"Substituído por `([^`]+)`")
+_SUBSTITUI = re.compile(r"Substitui:\*{0,2} `([^`]+)`")
+_COMMIT = re.compile(r"\b[0-9a-f]{7,40}\b")
+CABECALHO = 12                      # linhas do início do plano onde a marca de substituição vale
 
 
 def _texto_sem_codigo(texto: str) -> str:
@@ -83,6 +94,44 @@ def caminhos_do_mapa(agents: Path) -> list[str]:
     return [c for c in _CAMINHO.findall(secao) if "*" not in c]
 
 
+def _marca(plano: Path, padrao: re.Pattern[str]) -> str | None:
+    achado = padrao.search("\n".join(plano.read_text(encoding="utf-8").splitlines()[:CABECALHO]))
+    return Path(achado.group(1)).name if achado else None
+
+
+def plano_que_vale(raiz: Path) -> tuple[str | None, str | None, str | None]:
+    """O plano citado no plano-ativo.json, o plano que ele substitui e, se ele mesmo foi substituído, por qual."""
+    ativo = raiz / "docs" / "plano-ativo.json"
+    citado = json.loads(ativo.read_text(encoding="utf-8")).get("plano") if ativo.exists() else None
+    if not citado or not (raiz / citado).exists():
+        return citado, None, None
+    return citado, _marca(raiz / citado, _SUBSTITUI), _marca(raiz / citado, _SUBSTITUIDO)
+
+
+def conferir_planos(raiz: Path) -> list[str]:
+    problemas = []
+    pasta = raiz / "docs" / "plans"
+    for plano in sorted(pasta.glob("*.md")):
+        novo = _marca(plano, _SUBSTITUIDO)
+        if novo and not (pasta / novo).exists():
+            problemas.append(f"docs/plans/{plano.name} diz que foi substituído por {novo}, que não existe em docs/plans/")
+    citado, _, substituido_por = plano_que_vale(raiz)
+    if substituido_por:
+        problemas.append(f"o plano-ativo.json cita {citado}, que foi substituído por {substituido_por}")
+    return problemas
+
+
+def conferir_framework(raiz: Path) -> list[str]:
+    pasta = raiz / "docs" / "framework"
+    if not pasta.exists():
+        e_projeto = (raiz / "docs" / "plano-ativo.json").exists() and not (raiz.parent / "docs" / "FRAMEWORK.md").exists()
+        return ["docs/framework/ não existe: todo projeto traz o framework em partes (python scripts/trazer_framework.py <pasta do MP-AI>)"] if e_projeto else []
+    versao = pasta / "VERSAO"
+    if not versao.exists() or not _COMMIT.search(versao.read_text(encoding="utf-8")):
+        return ["docs/framework/VERSAO não existe ou não traz o commit do MP-AI de origem"]
+    return []
+
+
 def conferir(raiz: Path | str = ".") -> list[str]:
     raiz = Path(raiz).resolve()
     problemas: list[str] = []
@@ -116,7 +165,7 @@ def conferir(raiz: Path | str = ".") -> list[str]:
         plano = json.loads(plano_ativo.read_text(encoding="utf-8")).get("plano")
         if plano and not (raiz / plano).exists():
             problemas.append(f"o plano-ativo.json cita {plano}, que não existe")
-    return problemas
+    return [*problemas, *conferir_planos(raiz), *conferir_framework(raiz)]
 
 
 def main(argv: list[str]) -> int:

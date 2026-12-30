@@ -20,7 +20,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from mp_agent import Trecho
-from mp_agent.medicao import ItemGold, medir
+from mp_agent.medicao import ItemGold, medir, registro_da_rodada
 
 
 def carregar_gold(pasta: Path) -> list[ItemGold]:
@@ -64,7 +64,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {linha['item']}: certos {linha['trechos_certos']} a_mais {linha['a_mais']}")
     args.saida.mkdir(parents=True, exist_ok=True)
     destino = args.saida / f"{datetime.now(tz=UTC).date().isoformat()}-{args.modelo}.json"
-    destino.write_text(json.dumps(rodada.__dict__, ensure_ascii=False, indent=1), encoding="utf-8")
+    registro = registro_da_rodada("traducao", args.gold, len(itens), len(rodada.por_item), [], True, rodada.__dict__)
+    destino.write_text(json.dumps(registro, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"rodada gravada em {destino}")
     return 0
 

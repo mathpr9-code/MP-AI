@@ -8,10 +8,12 @@ Quatro verificações, todas em código:
    antes de agir; sem os dois, o commit é recusado (e a T1 já bloqueia a edição).
 2. Nada fora do passo. Todo arquivo do commit está nos arquivos do passo ativo ou nos sempre_editaveis,
    venha de onde vier (edição, terminal, script, gerador). É a rede para o que o hook não consegue ver.
-   O plano ativo e o plano citado passam com aviso: só o Matheus os muda, confira o diff.
+   O plano ativo e o plano citado passam com aviso: só o Matheus os muda, confira o diff. Os registros que as
+   ferramentas gravam (auditoria e rodadas de teste) entram em qualquer commit.
 3. Causa, não sintoma. Passo com `tipo: correcao` traz `causa` (etapa de origem, fronteira e rastro:
    id do trace no Langfuse ou do registro do turno) e o commit inclui um caso novo ou alterado em
-   tests/error_suite/cases/ (ou na prova de bloqueio, .claude/hooks/prova.py, quando o erro é da trava).
+   tests/error_suite/cases/ (ou na prova de bloqueio, .claude/hooks/prova.py, quando o erro é da trava;
+   ou em tests/test_arquitetura.py, quando o erro é da arquitetura do projeto: árvore, alcance, instruções).
    Erro vira caso na etapa onde nasceu, antes da correção.
 4. Sem remendo. Nenhum arquivo das pastas_de_codigo do plano (padrão: src/), em Python ou JS/TS, com marcador de remendo (TODO, FIXME, HACK, XXX, workaround,
    gambiarra) nem erro engolido (`except ...: pass`, `catch {}`). O que a máquina não pega (um `if` para um caso, um valor fixo para
@@ -31,6 +33,8 @@ from pathlib import Path
 
 CHAVES_PROPOSTA = ("o_que", "por_que", "verificado", "testado", "impacto")
 CHAVES_CAUSA = ("etapa", "fronteira", "rastro")
+CASOS_FORA_DA_SUITE = (".claude/hooks/prova.py", "tests/test_arquitetura.py")   # erro da trava e erro de arquitetura
+REGISTROS_DE_FERRAMENTA = ("docs/auditorias/", "docs/evals/rodadas/")            # gravados por auditar.py, replay.py e medir_traducao.py
 MARCADORES = re.compile(r"\b(TODO|FIXME|HACK|XXX|[Ww]orkaround|[Gg]ambiarra)\b")  # TODO em maiúsculas: "todo assunto" não é marcador
 EXTENSOES = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
 EXCEPT_PASS = re.compile(r"except[^\n:]*:\s*(#[^\n]*)?\n?\s*pass\b")
@@ -60,7 +64,7 @@ def conferir_escopo(plano: dict, staged: list[str]) -> list[str]:
     if ativo is None:
         return []
     do_matheus = ["docs/plano-ativo.json", *([plano["plano"]] if plano.get("plano") else [])]
-    permitidos = [*ativo.get("arquivos_permitidos", []), *plano.get("sempre_editaveis", []), *do_matheus]
+    permitidos = [*ativo.get("arquivos_permitidos", []), *plano.get("sempre_editaveis", []), *do_matheus, *REGISTROS_DE_FERRAMENTA]
     for a in staged:
         if a in do_matheus:
             print(f"aviso: {a} está no commit; só o Matheus muda este arquivo, confira o diff", file=sys.stderr)
@@ -76,7 +80,7 @@ def conferir_causa(plano: dict, staged: list[str] | None) -> list[str]:
     vazias = [c for c in CHAVES_CAUSA if not str(causa.get(c, "")).strip()]
     if vazias:
         problemas.append(f"passo {ativo['id']}: correção sem causa ({', '.join(vazias)}); siga o rastro até a etapa onde o erro nasceu")
-    if staged is not None and not any(a.startswith("tests/error_suite/cases/") or a == ".claude/hooks/prova.py" for a in staged):
+    if staged is not None and not any(a.startswith("tests/error_suite/cases/") or a in CASOS_FORA_DA_SUITE for a in staged):
         problemas.append(f"passo {ativo['id']}: correção sem caso novo ou alterado em tests/error_suite/cases/ (erro vira caso antes da correção)")
     return problemas
 

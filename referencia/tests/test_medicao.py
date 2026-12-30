@@ -96,3 +96,40 @@ def test_scripts_leem_os_formatos(tmp_path: Path):
     assert [r.autor for r in regs] == ["cliente", "agente", "cliente"]
     divergencias, turnos = replay(regs, PACOTE, fonte)
     assert turnos == 2 and divergencias == []
+
+
+def test_rodada_de_replay_registra_e_reprova_caso_pulado(tmp_path: Path):
+    linhas = [
+        {"conversa": "c1", "mensagem": "quanto custa a limpeza?", "traducao": [{"id": "i1", "texto": "quanto custa a limpeza?", "ato": "pergunta", "mencoes": ["limpeza"]}], "movimento": "answer"},
+        {"conversa": "c1", "autor": "agente", "mensagem": "Algo mais?", "pergunta": "check_de_fechamento"},
+        {"conversa": "c1", "mensagem": "não", "traducao": [{"id": "i1", "texto": "não", "ato": "negacao"}], "movimento": "close"},
+    ]
+    arq = tmp_path / "reg.jsonl"
+    arq.write_text("\n".join(json.dumps(linha, ensure_ascii=False) for linha in linhas), encoding="utf-8")
+    saida = tmp_path / "rodadas"
+    assert replay_cli.main([str(arq), "--pacote", "test_medicao:PACOTE", "--fonte", "test_medicao:fonte", "--saida", str(saida), "--nome", "cliente-x"]) == 0
+    (registro,) = saida.glob("*-replay-cliente-x.json")
+    r = json.loads(registro.read_text(encoding="utf-8"))
+    assert (r["tipo"], r["lidos"], r["rodados"], r["pulados"], r["divergencias"], r["aprovado"]) == ("replay", 3, 2, [], [], True)
+    assert r["base"]["arquivo"] == "reg.jsonl" and len(r["base"]["sha256"]) == 64 and r["commit"]
+
+    linhas[2].pop("movimento")                       # turno de cliente sem o movimento da época: não dá para comparar
+    arq.write_text("\n".join(json.dumps(linha, ensure_ascii=False) for linha in linhas), encoding="utf-8")
+    assert replay_cli.main([str(arq), "--pacote", "test_medicao:PACOTE", "--fonte", "test_medicao:fonte", "--saida", str(saida), "--nome", "cliente-y"]) == 1
+    (registro,) = saida.glob("*-replay-cliente-y.json")
+    r = json.loads(registro.read_text(encoding="utf-8"))
+    assert r["rodados"] == 1 and r["aprovado"] is False
+    assert r["pulados"] == [{"conversa": "c1", "turno": 2, "motivo": "sem o movimento registrado na época"}]
+
+
+def test_rodada_de_medicao_diz_commit_e_base(tmp_path: Path):
+    gold = tmp_path / "gold"
+    gold.mkdir()
+    (gold / "lote.yaml").write_text(yaml.safe_dump([
+        {"id": "G-1", "mensagem": "quanto custa a limpeza?", "traducao_esperada": [{"id": "i1", "texto": "quanto custa a limpeza?", "ato": "pergunta", "mencoes": ["limpeza"]}]},
+    ], allow_unicode=True), encoding="utf-8")
+    assert medir_traducao.main([str(gold), "--passagens", "2", "--saida", str(tmp_path / "rodadas")]) == 0
+    (registro,) = (tmp_path / "rodadas").glob("*-prova.json")
+    r = json.loads(registro.read_text(encoding="utf-8"))
+    assert (r["tipo"], r["lidos"], r["rodados"], r["pulados"]) == ("traducao", 1, 1, [])
+    assert r["base"]["arquivo"] == "gold" and len(r["base"]["sha256"]) == 64 and r["commit"]
