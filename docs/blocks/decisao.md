@@ -14,7 +14,7 @@
 2. Regras que vêm antes: pedido explícito de humano com termo do pacote, limite de esclarecimentos, teto de turnos e de custo, chave geral
 3. Ordem de autoridade: âncora (parser, opção, termo, forma conferida) → estado → apontamento do modelo (marca não conferida) → na dúvida, perguntar
 4. Ação com consequência só com confirmação explícita; dado corrigido refaz a confirmação
-5. Guardas G0 a G8: um assunto ativo por vez; responder só fato filtrado e ainda não dito; pedido amplo vira escolha com as opções da base; fechar só com check aceito; anunciar a equipe só sem assunto da IA aberto; transferir só com aceite; marca não conferida nunca fecha, transfere nem executa
+5. Guardas G0 a G8: um assunto ativo por vez; responder só fato filtrado e ainda não dito; pedido sem atributo sai com os itens em destaque; resposta que muda com o contexto vira escolha com as opções da base; falta o atributo pedido, diz o que tem e anuncia a equipe; pergunta repetida sai de novo e, na terceira vez, vai para a equipe; fechar só com check aceito; anunciar a equipe só sem assunto da IA aberto; transferir só com aceite; marca não conferida nunca fecha, transfere nem executa
 6. Pacote do cliente: tipo de assunto diz escopo, ação, atributos e fonte; sem linha ou sem dado, lacuna de cobertura (alerta e equipe); fato já dito não se repete
 7. Decisão por sinais: campo de julgamento decide por sinal independente em três faixas de `config/faixas.yaml` (âncora, fora da lista, marca não conferida); na ambígua, o caminho seguro do campo
 8. Verificação do que grava (F5): versão do estado igual à lida no início do turno; invariantes; versão mudou → nada grava, turno refeito

@@ -29,6 +29,21 @@
 
 # Fontes
 
+Abertas na revisão de 30/12/2026 (modelo de dados, Investigar que responde com o que tem, auditoria antes do go-live, árvore do projeto, mudança de plano e framework no projeto), consultadas em 30/12/2026. O que cada fonte confirma, o que ajusta e o que não foi adotado está em `docs/decisoes/2026-12-30-base-documentada-arvore-e-mudanca-de-plano.md`:
+
+- [Designing Data-Intensive Applications, parte III](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781491903063/part03.html), Kleppmann — sistema de registro e dado derivado; cada fato em um lugar
+- [Data Ownership in Government](https://www.gov.uk/government/publications/essential-shared-data-assets-and-data-ownership-in-government/data-ownership-in-government-html), governo do Reino Unido, e [information owner](https://csrc.nist.gov/glossary/term/information_owner), NIST — dono e responsável pelo dado. O DAMA-DMBOK é pago e não foi lido
+- [Views](https://www.postgresql.org/docs/18/tutorial-views.html) e [Constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), PostgreSQL — a leitura da IA por visão e o dado válido cobrado pelo banco
+- [Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents), Anthropic, e [arXiv 2311.07509](https://arxiv.org/abs/2311.07509), Sequeda e outros — a IA lê por contrato, não pelas tabelas
+- [Add data tests to your DAG](https://docs.getdbt.com/docs/build/data-tests) e [Semantic Layer vs. Text-to-SQL: 2026 Benchmark Update](https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026), dbt Labs (fornecedor) — teste de dado e leitura por camada
+- [Evolutionary Database Design](https://www.martinfowler.com/articles/evodb.html), Fowler e Sadalage — banco que muda por migração versionada
+- [Datasets](https://langfuse.com/docs/evaluation/experiments/datasets) e [Golden dataset evaluation](https://langfuse.com/resources/engineering/golden-dataset-evaluation), Langfuse — teste com conversas reais e registro da rodada
+- [SP 800-218 (SSDF 1.1)](https://doi.org/10.6028/NIST.SP.800-218), NIST, práticas PO.3, PO.4, PW.4, PW.7 e PW.8, e [IR 8397](https://nvlpubs.nist.gov/nistpubs/ir/2021/NIST.IR.8397.pdf) — verificação com critério escrito e evidência guardada antes de publicar. Inventário de componentes e proveniência (PS.3) não foram adotados
+- [Good Integration Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html) e [Configuration](https://docs.pytest.org/en/latest/customize.html), pytest; [src layout vs flat layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/), PyPA; [venv](https://docs.python.org/3/library/venv.html), Python — a árvore do projeto
+- [How to install Linux on Windows with WSL](https://learn.microsoft.com/en-us/windows/wsl/install), Microsoft — o Linux como ambiente de trabalho em máquina Windows
+- [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), Anthropic, e [Memory](https://code.claude.com/docs/en/memory), Claude Code — instrução é contexto finito, trava é hook, framework sob demanda
+- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), Nygard; [Architecture Decision Record](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html), Fowler; [Spec Kit: Spec Persistence Models](https://github.github.com/spec-kit/concepts/spec-persistence.html), GitHub — decisão e plano substituídos, não editados
+
 Abertas na revisão de 28/12/2026 (gerenciamento da conversa por assuntos: ligação conferida, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), consultadas em 27 e 28/12/2026:
 
 - [Event Sourcing](https://martinfowler.com/eaaDev/EventSourcing.html), Fowler — toda mudança de estado como sequência de eventos; o registro do turno só de acréscimo e o replay

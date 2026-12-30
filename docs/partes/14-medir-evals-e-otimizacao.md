@@ -15,6 +15,8 @@ Esta etapa é obrigatória e vale para toda peça com modelo, em todo agente, de
 
 Os dois usam a mesma regra: entradas congeladas, todas as candidatas nos mesmos casos, um programa confere o resultado sem opinião no meio, e a meta é escrita antes de ver o número.
 
+Quando o cliente tem conversas reais, o replay delas é obrigatório: `scripts/replay.py` roda cada turno gravado contra o núcleo e compara com o que foi registrado. Todo teste rodado deixa um registro em `docs/evals/rodadas/`: commit, base usada, casos lidos, rodados e pulados. Turno pulado reprova, e o teste é auditado pelo registro, não pela memória de quem rodou ([Langfuse, Datasets](https://langfuse.com/docs/evaluation/experiments/datasets)).
+
 ## Teste de conversa
 
 **O caso.** Uma conversa roteirizada em `tests/casos/NN_nome.json`: qual configuração de cliente (fictício ou real, no mesmo formato de produção), que dia e hora é na conversa (para testar horário sem depender do relógio), o que o cliente escreve em cada turno, e o que tem de acontecer: agenda antes e depois, ligação conferida ou marca, movimento, dado pedido, o que fica gravado. Os casos vêm de três lugares: uma regra do framework (cada obrigatório tem o caso que o prova), um erro encontrado (todo erro vira caso) e uma decisão nova.
@@ -231,7 +233,7 @@ Quem roda a bateria é um agente especializado, não a memória de quem está pu
 5. Emitir um relatório: casos rodados, reprovados, diferença em relação à última versão publicada.
 6. Qualquer reprovação bloqueia. A skill não publica e não "ajusta o caso para passar".
 
-O resultado fica em `docs/quality/` com a versão do agente, para que cada publicação tenha a prova de que a bateria rodou.
+O resultado fica em `docs/evals/` com a versão do agente, para que cada publicação tenha a prova de que a bateria rodou.
 
 ## Taxonomia de falhas (ponto de partida)
 

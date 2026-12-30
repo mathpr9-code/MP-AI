@@ -4,7 +4,7 @@
 
 > Exportado do Notion em 30/11/2026. Este arquivo é a fonte de verdade do framework no repositório: o agente de código lê este arquivo inteiro. As partes em `docs/partes/` são geradas dele por `scripts/dividir_framework.py`.
 
-> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa" e nas seis etapas (1 Entrada a 6 Transferir, com as seções novas "Ligar — do trecho ao assunto" e "A árvore por assunto"), na Etapa 0 (contrato por etapa, passos 0.6 a 0.9, desenho da máquina de estados como pacote do cliente e catálogo de perguntas, gate), na camada de controle (estado por assunto, tabela de alertas e agente diário), nos evals (taxonomia) e no mapa da arquitetura; Langfuse Cloud passa a ser obrigatório, com a seção "Implementação do Langfuse" na camada de controle. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
+> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa" e nas seis etapas (1 Entrada a 6 Transferir, com as seções novas "Ligar — do trecho ao assunto" e "A árvore por assunto"), na Etapa 0 (contrato por etapa, passos 0.6 a 0.9, desenho da máquina de estados como pacote do cliente e catálogo de perguntas, gate), na camada de controle (estado por assunto, tabela de alertas e agente diário), nos evals (taxonomia) e no mapa da arquitetura; Langfuse Cloud passa a ser obrigatório, com a seção "Implementação do Langfuse" na camada de controle. Revisão de 30/12/2026: modelo de dados como passo da Etapa 0 (seção "Modelo de dados — a árvore do cliente no banco"), Investigar que responde com o que tem sobre o assunto, Esclarecer para contexto que muda a resposta, replay obrigatório e registro de cada rodada, auditoria antes do go-live, árvore do projeto única, seção "Quando o plano muda" e framework dentro de cada projeto. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
 
 > ⚠️ **Regra de leitura obrigatória.** Este documento é lido inteiro, do início ao fim, antes de qualquer decisão, prompt ou linha de código, por pessoa ou por agente de código. Não vale ler só a seção da etapa ou da fase em que se está trabalhando: as seções se referenciam, e uma decisão em uma fase muda as outras. O agente de código que recebe este arquivo confirma a leitura integral no primeiro relatório da sessão, listando as 9 fases do ciclo de vida e as 6 etapas do turno.
 
@@ -24,6 +24,7 @@ Regras de uso, válidas para qualquer projeto:
 6. Todo erro vira caso da suíte de erros, corrigido na causa: o rastro do turno diz em que etapa o erro nasceu, e é lá que o caso e a correção entram; sintoma não se trata. Nada fora do passo ativo sem proposta com contexto e sem o sim; código limpo, sem remendo (regra 18 do bloco do `AGENTS.md`).
 7. Toda revisão do framework termina com a releitura do documento inteiro, de ponta a ponta, antes de publicar: contagens e números (etapas, fases, entregáveis, casos SEC e TUR), nomes, quadros e fluxo, contratos, exemplos e o README do repositório. O que a mudança deixou incoerente em outra seção é corrigido na mesma revisão; mudança que vale só para uma seção não existe.
 8. As instruções do agente de código ficam em três camadas desde o primeiro arquivo do projeto: `AGENTS.md` com as regras de toda sessão e o mapa, importado pelo `CLAUDE.md`; regras de uma parte do código em `.claude/rules/` com `paths:`; plano, decisões, histórico e pendências em `docs/` (ver "Organização das instruções — passo 0.5").
+9. Ideia vinda da prática é confrontada com fonte antes de virar regra: o que se observa nos projetos é o ponto de partida; antes de entrar no framework, é conferido contra material documentado e provado, de mais de um autor, e o framework registra o que a fonte confirma, o que ela ajusta e o que não foi adotado. Exemplo é só exemplo: o princípio vem da fonte.
 
 Prompt de partida (cole no agente de código, preenchendo os campos):
 
@@ -81,12 +82,12 @@ O que o agente de código entrega em cada fase:
 | --- | --- | --- |
 | Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, canvas, desenho do fluxo, gold set v0 | Raiz e `docs/` |
 | Entrada | Webhook, tratamento de mídia, buffer, trava por conversa, carga de estado e da última fala do agente | `src/`, `tests/` |
-| Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/quality/` |
+| Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/evals/` |
 | Decisão | Função pura de decisão e gold set de decisão | `src/`, `tests/` |
 | Investigar | Conectores ou índice, contrato de evidência, suíte de recuperação | `src/`, `tests/` |
 | Resolver | Atos, redator, verificador, execução de ações | `src/`, `tests/` |
 | Esclarecer e Transferir | Regras de lacuna, gatilhos, pacote de handoff, entrega | `src/`, `docs/policies/` |
-| Controle | Estado por evento, tracing, evals em rotina, portão de promoção | `src/`, `docs/quality/` |
+| Controle | Estado por evento, tracing, evals em rotina, portão de promoção | `src/`, `docs/evals/` |
 
 > 📐 **Quadro da Etapa 0 — arquivo para abrir no VS Code**
 >

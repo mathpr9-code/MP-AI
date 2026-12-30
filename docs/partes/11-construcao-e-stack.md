@@ -387,7 +387,7 @@ Fontes: [Pinecone — Understanding cost](https://docs.pinecone.io/guides/manage
 
 ## Memória e estado
 
-O framework separa quatro tipos de estado (ver "Estado"). Cada um tem a sua tecnologia:
+O framework separa quatro tipos de estado (ver "Estado"). Cada um tem a sua tecnologia. Os dados do negócio do cliente não são estado do agente: moram no modelo de dados (ver "Modelo de dados — a árvore do cliente no banco") e chegam à IA pela leitura única.
 
 | Tipo | Tecnologia padrão | Por quê |
 | --- | --- | --- |

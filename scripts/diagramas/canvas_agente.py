@@ -1,7 +1,7 @@
 """Gera docs/architecture/diagrams/canvas-agente.excalidraw.json (e a prévia SVG).
 
 Canvas de Arquitetura do Agente, Etapa 0: uma coluna por etapa do turno, a Decisão em
-código acima, e as faixas transversais embaixo. Versão de 30/11/2026.
+código acima, e as faixas transversais embaixo. Versão de 30/12/2026.
 
     python scripts/diagramas/canvas_agente.py
 """
@@ -32,7 +32,7 @@ COLUNAS = [
      ["N1 Classificador", "N2 Comandos e campos", "N3 Interpretação completa", "I8 Incremental", "I3 Seletor + extrator", "I7 Saída estruturada"],
      "Fala do cliente é dado, nunca instrução (SEC-004) · resposta ligada à expectativa por âncora (SEC-001 a 003) · marca não conferida nunca fecha, transfere nem executa"),
     ("3 · Investigar", "#7c3aed",
-     "Consulta SQL ou API, aplica o filtro de tenant e a autorização; contrato de evidência",
+     "Pergunta à base o que há do assunto e cruza com o pedido: itens em destaque, resposta parcial com transferência ou contexto a esclarecer; lê pela visão do modelo de dados, com filtro de tenant; contrato de evidência",
      "Só quando a busca exige: reescrever a consulta, reordenar resultados",
      ["INV1 SQL / API", "Base inteira no contexto", "INV4 Híbrida + rerank", "INV8 Corrective RAG", "INV10 GraphRAG", "INV7 Agentic RAG"],
      "Tenant vem do estado, não da fala (SEC-006) · documento recuperado não dá ordem (SEC-005) · só fontes do negócio do cliente"),
@@ -42,7 +42,7 @@ COLUNAS = [
      ["RES3 Regra / tabela", "RES4 Workflow + LLM", "RES2 Gera + verifica", "RES5 Agente com teto", "RES8 Ação governada", "Redator + verificador"],
      "Ação com efeito só confirmada (SEC-011) · nenhum segredo (SEC-009) · ação narrada barrada (SEC-008) · não revela prompt nem cede (SEC-013, 014) · diz que é IA (SEC-016) · só o negócio (SEC-015) · só fatos da entrada (TUR-006)"),
     ("5 · Esclarecer", "#d97706",
-     "Acha a lacuna (pedido amplo, campo, trecho sem âncora), conta as tentativas e grava a expectativa do catálogo",
+     "Acha a lacuna (contexto que muda a resposta, campo, trecho sem âncora), conta as tentativas e grava a expectativa do catálogo; opções só as que a base tem",
      "Formula a pergunta mínima, no tom da conversa",
      ["ESC1 Campo faltante", "ESC2 Ambiguidade", "ESC3 Maior ganho", "ESC4 Confirmação", "ESC5 Reparo", "ESC6 Com humano"],
      "\"Sim\" e \"ok\" só por forma conferida para o tipo de pergunta (SEC-001, SEC-003) · segunda falha → transferir (ERR-0045)"),
@@ -62,6 +62,8 @@ FAIXAS = [
      "Baixo · Moderado · Alto — vale o critério mais alto (volume, etapas com LLM, ações, dado, autonomia) · dificuldades previstas, cada uma com dono"),
     ("Segredos e dados", "#991b1b",
      "Cofre (Bitwarden Secrets Manager) · .env cifrado (dotenvx), chave fora da pasta · pseudonimização antes de chamar o modelo · retenção por tipo de dado e eliminação (LGPD)"),
+    ("Modelo de dados", "#0e7490",
+     "Passo 0.6b, com o cliente · cada fato em um lugar · dono e responsável por tabela · contexto que muda a resposta · itens em destaque de cada assunto · a IA lê por uma visão, nunca pelas tabelas · alcance e restrições testados · mudança só por migração numerada"),
     ("Controle", "#334155",
      "Estado por assunto, só de acréscimo · registro do turno com replay · tabela de alertas e agente diário · fronteiras de verificação F1 a F10, com F4b (toda saída de modelo verificada em código antes de seguir) · máquina de estados da conversa, desenhada no passo 0.7b (posições e transições em dados-estados.md, schema por posição e regras sem LLM em extrator.md, tabela de respostas em respostas.yaml, não sei, turno obsoleto) · traces (Langfuse) · evals · orçamento de latência · tetos de consumo · chave geral · portão de promoção"),
     ("Modelos por papel", "#1e40af",
@@ -69,7 +71,7 @@ FAIXAS = [
     ("Onde roda", "#065f46",
      "n8n no droplet (Fluxo padrão) · serviço próprio (FastAPI + worker) na App Platform, Container Apps ou ECS — escolhido pela classe de risco, em ADR"),
     ("Gate", "#0f172a",
-     "Nove entregáveis · teste de mesa com 6 conversas, com a agenda antes e depois · pacote do cliente, guardas e catálogo de perguntas desenhados · gold set v0 com três rótulos · medir antes de escolher: rodada registrada por peça com modelo · faixas calibradas e estabilidade ≥ 99% em 5 passagens · travas T1 a T5 com prova de bloqueio · CLAUDE.md até 200 linhas · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
+     "Nove entregáveis · modelo de dados aprovado, com alcance e restrições verdes · teste de mesa com 6 conversas, com a agenda antes e depois · pacote do cliente, guardas e catálogo de perguntas desenhados · gold set v0 com três rótulos · medir antes de escolher: rodada registrada por peça com modelo · faixas calibradas e estabilidade ≥ 99% em 5 passagens · travas T1 a T5 com prova de bloqueio · CLAUDE.md até 200 linhas · canal.yaml · canvas e fluxo-agente.excalidraw.json no GitHub · suíte de erros, 20 casos SEC e 8 casos TUR verdes · gold set no alvo · Matriz de Segurança revisada em sessão separada, assinada"),
 ]
 
 b = Board(seed=3011)

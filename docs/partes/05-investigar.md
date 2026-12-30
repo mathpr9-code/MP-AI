@@ -14,10 +14,12 @@ Investigar recebe do Interpretar os trechos ligados e, do estado, a agenda: o as
 | --- | --- | --- |
 | É do meu escopo? | Pacote do cliente: o tipo de assunto tem destino `ia` | Ver a pergunta seguinte |
 | Não sendo, tenho o que fazer com ele (coletar antes, transferir)? | Ação do tipo no pacote | **Lacuna de cobertura**: linha na tabela de alertas e assunto `para_equipe` |
-| Que informações eu tenho sobre ele? | Fonte autorizada do tipo, com as chaves do assunto (unidade, por exemplo), cada fato com origem | Sem dado: lacuna de cobertura |
-| Quais respondem ao que foi perguntado? | O atributo pedido no trecho contra o atributo do fato; fatos marcados para um contexto só saem quando o contexto é pedido | Pedido amplo num tipo amplo: ponta `a_esclarecer`, com as opções que a base tem para a ocasião |
-| Já respondi isso? | Fatos ditos do assunto | Não repete; sobra outro fato, usa; não sobra, a ponta fecha |
+| Que informações eu tenho sobre ele? | Fonte autorizada do tipo, lida pela visão do modelo de dados, com as chaves do assunto (unidade, por exemplo); cada fato com origem, contexto e validade; fato vencido não entra | Sem dado: lacuna de cobertura |
+| Quais respondem ao que foi perguntado? | O atributo pedido no trecho contra o atributo do fato; fatos marcados para um contexto só saem quando o contexto é pedido | Sem atributo pedido: saem os itens em destaque, na ordem definida com o cliente, e o resto quando perguntado. Atributo pedido que a base não tem: a IA diz o que há do assunto, nomeia o que falta e o assunto vai `para_equipe` (lacuna de dado). Resposta que muda com um contexto que o cliente não deu: ponta `a_esclarecer`, com os contextos que a base tem |
+| Já respondi isso? | Fatos ditos do assunto | Sobra outro fato, usa. Não sobra: o cliente repetiu a pergunta, e provavelmente não entendeu a primeira explicação; o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna. Na terceira vez, o assunto vai `para_equipe` |
 | O que falta neste assunto? | Pontas abertas | O assunto continua ativo; dúvida nova do cliente é ponta nova nele |
+
+O Investigar pergunta à base o que existe sobre o assunto e cruza com o que o cliente pediu; não pergunta só se o dado pedido existe. Com parte do que foi pedido, a IA responde essa parte, diz o que não tem e transfere por causa do que falta. Nada é dito fora da base: condição de pagamento, quem avalia, o próximo passo oferecido e o resumo de como um serviço funciona só saem se forem fato cadastrado.
 
 Regras:
 
@@ -52,7 +54,7 @@ Desça um degrau só quando o atual não atinge o alvo no gold set de recuperaç
 
 ## Contrato de evidência
 
-Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). A evidência é por ponta: assunto, ponta, atributo, os fatos que respondem ao pedido e, à parte, os que ficaram fora do pedido (nunca vão ao redator); a situação da ponta ganha `a_esclarecer` (pedido amplo) e `sem_dado` (lacuna de cobertura). Resolver nunca recebe texto solto.
+Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). A evidência é por ponta: assunto, ponta, atributo, os fatos que respondem ao pedido e, à parte, os que ficaram fora do pedido (nunca vão ao redator); a situação da ponta ganha `a_esclarecer` (resposta que muda com um contexto que o cliente não deu) e `sem_dado` (falta o dado pedido; quando há outros fatos do assunto, eles seguem junto para a resposta parcial). Resolver nunca recebe texto solto.
 
 Governança das fontes: cada tipo de fato tem uma fonte com autoridade, um dono e uma regra de atualização. Divergência entre documento e sistema é registrada como conflito, não resolvida pelo modelo.
 

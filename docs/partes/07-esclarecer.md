@@ -17,7 +17,7 @@ Lacuna interna vai para Transferir, não para o cliente.
 | --- | --- | --- |
 | Campo obrigatório ausente | Código compara estado com campos exigidos | ESC1 — guiado por campo |
 | Trecho sem âncora (ligação por apontamento, marca não conferida) ou texto sem trecho | Ligação (F4b) e cobertura (F4) | ESC2 — pergunta dirigida, citando o trecho ou dizendo o que foi entendido |
-| Pedido amplo num tipo de assunto amplo | Investigar: ponta `a_esclarecer` com as opções que a base tem | ESC4 — escolha, com as opções da base |
+| A resposta muda com um contexto que o cliente não deu (adulto ou infantil) | Investigar: ponta `a_esclarecer` com os contextos que a base tem | ESC4 — escolha, com as opções da base |
 | Várias lacunas ao mesmo tempo | Código ordena pela que destrava mais; uma pergunta por mensagem | ESC3 — maior ganho de informação |
 | Ação com consequência | Tipo de assunto com ação `executar`; sempre confirmação explícita | ESC4 — confirmação |
 | Resposta do cliente não encaixou | Nenhuma ligação conferida à expectativa aberta | ESC5 — reparo: a expectativa continua aberta; pergunta de novo |
@@ -36,7 +36,8 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 | Ambiguidade linguística | "Pode ser aquela opção", sem âncora clara | Perguntar qual opção, se a âncora não puder ser recuperada |
 | Campo obrigatório ausente | Falta a data necessária para uma operação | Solicitar o campo específico |
 | Conflito entre informações | Duas datas diferentes na conversa | Confirmar qual substitui a anterior |
-| Preferência não definida | Cliente ainda não escolheu entre alternativas | Apresentar opções relevantes |
+| Contexto não definido | A resposta muda conforme algo que o cliente não disse (adulto ou infantil) | Perguntar, com as opções que a base tem; opção sem dado não é oferecida. Se o cliente já disse, ou a base só tem uma resposta, responder direto |
+| Pergunta repetida | O cliente pergunta de novo o que já foi respondido | Não é lacuna: responder de novo, de outro jeito, e perguntar se ficou alguma dúvida; na terceira vez, transferir |
 | Fonte interna ausente (lacuna de cobertura) | O cliente pergunta um dado que a empresa deveria possuir e o pacote não tem | Nomear o assunto, gravar o alerta, levar no handoff; não obrigar o cliente a suprir a lacuna interna nem responder por aproximação |
 | Risco ou autoridade | Solicitação que exige aprovação humana | Transferir ou solicitar aprovação; não tratar como simples esclarecimento |
 
@@ -45,6 +46,7 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 Uma boa política de esclarecimento:
 
 - Pergunta apenas o que é necessário para avançar.
+- Não devolve pedido amplo como pergunta: responde com o que a base tem do assunto e pergunta só quando a resposta depende do que o cliente ainda não disse.
 - Uma pergunta por mensagem, do catálogo, gravada como expectativa antes de enviar.
 - Prefere uma pergunta por vez quando as respostas dependem uma da outra.
 - Não repete algo que já foi informado e validado.

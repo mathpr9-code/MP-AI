@@ -15,7 +15,7 @@
 3. SQL ou API do cliente, por ponta
 4. RAG com a peça escolhida no gold set
 5. Reescrever ou reordenar a busca, só se a peça exigir
-6. Montar a evidência por ponta: fatos que respondem ao atributo pedido; fatos fora do pedido à parte; fatos já ditos descontados; pedido amplo → ponta a esclarecer com as opções
+6. Montar a evidência por ponta: fatos que respondem ao atributo pedido; fatos fora do pedido à parte; fatos já ditos descontados; sem atributo → os itens em destaque do modelo de dados; falta o atributo pedido → o que há do assunto, o nome do que falta e o assunto para a equipe; resposta que muda com um contexto que o cliente não deu → ponta a esclarecer com os contextos da base; pergunta repetida → o fato de novo, marcado, e na terceira vez a equipe
 7. Verificar (F6): afirmação sem trecho de origem é descartada; trecho fora do resultado da busca é descartado
 8. Sem dado → lacuna de cobertura: alerta na tabela, assunto para a equipe; nunca responder por aproximação
 

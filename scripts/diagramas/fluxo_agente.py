@@ -184,8 +184,9 @@ r2.append(block(
     COLS[0], Y2, "3 INVESTIGAR", "srv",
     "buscar o fato que a conduta pede", "conduta que pede fato + estado", "evidência com fonte, data e autoridade",
     [
+        ("A árvore por assunto: o que a base tem do assunto × o que foi pedido → responde, responde os destaques, responde parcial e transfere, ou pergunta o contexto", "cod"),
         ("Filtro de tenant vem do estado", "cod"),
-        ("SQL ou API do cliente", "cod"),
+        ("SQL ou API do cliente, pela visão do modelo de dados; fato vencido não entra", "cod"),
         ("RAG: peça escolhida no gold set", "n"),
         ("Reescrever ou reordenar a busca, só se a peça exigir", "llm"),
         ("F6 · Contrato de evidência: fonte, data, autoridade, tenant; afirmação de modelo só com trecho que existe no resultado", "cod"),
@@ -202,6 +203,7 @@ r2.append(block(
         ("Redator: compõe a partir da orientação (aconteceu, precisa, opções, resposta base), na voz da persona; exemplos ensinam o caminho, não a frase", "llm"),
         ("F7/F8 · Verificador: orientação válida; fato fora da orientação, bastidor, repetição, ação narrada; réguas de tom e de cópia de frase", "cod"),
         ("Reprovado → retry; de novo → não sei e transferir", "cod"),
+        ("Pergunta repetida: explica de outro jeito e pergunta se ficou dúvida; na terceira vez → Transferir", "llm"),
         ("Texto aprovado", "cod"),
     ],
     "resolver",
@@ -212,7 +214,7 @@ r2.append(block(
     COLS[2], Y2, "5 ESCLARECER", "srv",
     "fazer a pergunta mínima que destrava o turno", "ponta a esclarecer, campo a coletar ou trecho sem âncora + estado", "expectativa gravada antes do envio",
     [
-        ("Achar a lacuna: pedido amplo (opções da base), campo a coletar, trecho sem âncora, resposta que não encaixou", "cod"),
+        ("Achar a lacuna: contexto que muda a resposta (opções da base), campo a coletar, trecho sem âncora, resposta que não encaixou", "cod"),
         ("Contar tentativas; no limite → Transferir", "cod"),
         ("Pergunta mínima, do catálogo, no tom da conversa; uma por mensagem", "llm"),
         ("Gravar a expectativa: tipo, assunto, respostas admitidas e efeito de cada uma", "cod"),

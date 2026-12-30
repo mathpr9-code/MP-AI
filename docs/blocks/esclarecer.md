@@ -10,7 +10,7 @@
 
 **Nós ou módulos:**
 
-1. Achar a lacuna: ponta a esclarecer (pedido amplo, com as opções da base), campo a coletar, trecho sem âncora, resposta que não encaixou na expectativa
+1. Achar a lacuna: ponta a esclarecer (a resposta muda com um contexto que o cliente não deu; as opções são as que a base tem), campo a coletar, trecho sem âncora, resposta que não encaixou na expectativa
 2. Contar as tentativas; no limite, transferir
 3. Pergunta mínima, do catálogo de perguntas, no tom da conversa; uma por mensagem
 4. Gravar a expectativa (tipo, assunto, respostas admitidas e efeito de cada uma) antes do envio

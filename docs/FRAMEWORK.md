@@ -2,7 +2,7 @@
 
 > Exportado do Notion em 30/11/2026. Este arquivo é a fonte de verdade do framework no repositório: o agente de código lê este arquivo inteiro. As partes em `docs/partes/` são geradas dele por `scripts/dividir_framework.py`.
 
-> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa" e nas seis etapas (1 Entrada a 6 Transferir, com as seções novas "Ligar — do trecho ao assunto" e "A árvore por assunto"), na Etapa 0 (contrato por etapa, passos 0.6 a 0.9, desenho da máquina de estados como pacote do cliente e catálogo de perguntas, gate), na camada de controle (estado por assunto, tabela de alertas e agente diário), nos evals (taxonomia) e no mapa da arquitetura; Langfuse Cloud passa a ser obrigatório, com a seção "Implementação do Langfuse" na camada de controle. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
+> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa" e nas seis etapas (1 Entrada a 6 Transferir, com as seções novas "Ligar — do trecho ao assunto" e "A árvore por assunto"), na Etapa 0 (contrato por etapa, passos 0.6 a 0.9, desenho da máquina de estados como pacote do cliente e catálogo de perguntas, gate), na camada de controle (estado por assunto, tabela de alertas e agente diário), nos evals (taxonomia) e no mapa da arquitetura; Langfuse Cloud passa a ser obrigatório, com a seção "Implementação do Langfuse" na camada de controle. Revisão de 30/12/2026: modelo de dados como passo da Etapa 0 (seção "Modelo de dados — a árvore do cliente no banco"), Investigar que responde com o que tem sobre o assunto, Esclarecer para contexto que muda a resposta, replay obrigatório e registro de cada rodada, auditoria antes do go-live, árvore do projeto única, seção "Quando o plano muda" e framework dentro de cada projeto. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
 
 > ⚠️ **Regra de leitura obrigatória.** Este documento é lido inteiro, do início ao fim, antes de qualquer decisão, prompt ou linha de código, por pessoa ou por agente de código. Não vale ler só a seção da etapa ou da fase em que se está trabalhando: as seções se referenciam, e uma decisão em uma fase muda as outras. O agente de código que recebe este arquivo confirma a leitura integral no primeiro relatório da sessão, listando as 9 fases do ciclo de vida e as 6 etapas do turno.
 
@@ -22,6 +22,7 @@ Regras de uso, válidas para qualquer projeto:
 6. Todo erro vira caso da suíte de erros, corrigido na causa: o rastro do turno diz em que etapa o erro nasceu, e é lá que o caso e a correção entram; sintoma não se trata. Nada fora do passo ativo sem proposta com contexto e sem o sim; código limpo, sem remendo (regra 18 do bloco do `AGENTS.md`).
 7. Toda revisão do framework termina com a releitura do documento inteiro, de ponta a ponta, antes de publicar: contagens e números (etapas, fases, entregáveis, casos SEC e TUR), nomes, quadros e fluxo, contratos, exemplos e o README do repositório. O que a mudança deixou incoerente em outra seção é corrigido na mesma revisão; mudança que vale só para uma seção não existe.
 8. As instruções do agente de código ficam em três camadas desde o primeiro arquivo do projeto: `AGENTS.md` com as regras de toda sessão e o mapa, importado pelo `CLAUDE.md`; regras de uma parte do código em `.claude/rules/` com `paths:`; plano, decisões, histórico e pendências em `docs/` (ver "Organização das instruções — passo 0.5").
+9. Ideia vinda da prática é confrontada com fonte antes de virar regra: o que se observa nos projetos é o ponto de partida; antes de entrar no framework, é conferido contra material documentado e provado, de mais de um autor, e o framework registra o que a fonte confirma, o que ela ajusta e o que não foi adotado. Exemplo é só exemplo: o princípio vem da fonte.
 
 Prompt de partida (cole no agente de código, preenchendo os campos):
 
@@ -79,12 +80,12 @@ O que o agente de código entrega em cada fase:
 | --- | --- | --- |
 | Etapa 0 | Repositório configurado, `PRODUCT.md`, glossário, mapa de dados, canvas, desenho do fluxo, gold set v0 | Raiz e `docs/` |
 | Entrada | Webhook, tratamento de mídia, buffer, trava por conversa, carga de estado e da última fala do agente | `src/`, `tests/` |
-| Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/quality/` |
+| Interpretar | Schema do extrator, prompt, validador em código, suíte do extrator | `src/`, `tests/`, `docs/evals/` |
 | Decisão | Função pura de decisão e gold set de decisão | `src/`, `tests/` |
 | Investigar | Conectores ou índice, contrato de evidência, suíte de recuperação | `src/`, `tests/` |
 | Resolver | Atos, redator, verificador, execução de ações | `src/`, `tests/` |
 | Esclarecer e Transferir | Regras de lacuna, gatilhos, pacote de handoff, entrega | `src/`, `docs/policies/` |
-| Controle | Estado por evento, tracing, evals em rotina, portão de promoção | `src/`, `docs/quality/` |
+| Controle | Estado por evento, tracing, evals em rotina, portão de promoção | `src/`, `docs/evals/` |
 
 > 📐 **Quadro da Etapa 0 — arquivo para abrir no VS Code**
 >
@@ -496,9 +497,9 @@ Os passos 1 a 4 são a Etapa 0. Nada do passo 5 começa antes do gate.
 | 4 | Arquitetura do agente | `docs/architecture/diagrams/canvas-agente.excalidraw.json` e ADRs | Componentes, responsabilidades, integrações, dependências, porte | Matheus |
 | 5 | Fluxo conversacional | `docs/conversation/fluxo.md`, `docs/conversation/canal.yaml` e `docs/conversation/respostas.yaml` | Como começa, desenvolve, trata exceção, transfere e termina; movimentos por situação; conexão, janela, horário, encerramento, expiração e retenção | Cliente |
 | 6 | Arquitetura do extrator | `docs/architecture/extrator.md` | Blocos do envelope de contexto, schema por posição, regras do caminho determinístico, validações do código, registro do turno | Matheus |
-| 7 | Dados e estados | `docs/architecture/dados-estados.md` | O que é consultado, extraído, gravado e atualizado; estado por assunto, guardas e pacote do cliente | Matheus |
+| 7 | Dados e estados | `docs/architecture/dados-estados.md` e `docs/data/modelo.md` | O que é consultado, extraído, gravado e atualizado; estado por assunto, guardas e pacote do cliente; modelo de dados com dono e responsável por tabela, leitura da IA, itens em destaque e os testes de alcance e de restrições verdes | Matheus |
 | 8 | Plano de implementação | `docs/plans/plano.md` e `docs/stages/` | Ordem das etapas, dependências, contrato de cada etapa | Matheus |
-| 9 | Plano de testes | `docs/quality/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
+| 9 | Plano de testes | `docs/evals/plano-de-testes.md` | Suíte por etapa, gold set v0, diálogos de amostra, simulação, critérios de aceite | Matheus |
 
 Apoio: a descoberta usa `/grill-me` ou `/grill-with-docs` das skills do Matt Pocock, e o glossário do cliente vive no `CONTEXT.md`. Textos, definições de termos e conteúdo da base de conhecimento saem desse processo, não de preenchimento informal.
 
@@ -584,12 +585,13 @@ Como abrir: no VS Code, com a extensão Excalidraw (`pomdtr.excalidraw-editor`),
 | 0.2 Escopo | Dizer o que é o projeto: agente, plataforma ou os dois (dois quadros). Preencher a faixa do cliente em rascunho | Matheus | Faixa do cliente; `PRODUCT.md` v0 com objetivo e o que está fora |
 | 0.3 Skills | Instalar as skills do Matt e rodar `/setup-matt-pocock-skills`; acrescentar as próprias do projeto e apontar no `AGENTS.md` o material dos dois modelos de texto na página de Skills do Notion (ver "Material de referência dos modelos") | Matheus mais agente de código | Skills instaladas; bloco "Agent skills" no `AGENTS.md`; `docs/agents/` |
 | 0.4 Questionamentos | Rodar `/grill-me` (ou `/grill-with-docs`) sobre o escopo, cobrindo as sete dimensões da descoberta (incluindo canal, horário e regras externas), até cada decisão fechar ou virar pendência | Agente pergunta, Matheus e cliente respondem | Respostas classificadas (observada, informada, hipótese, pendente) em `docs/discovery/`; vocabulário em `CONTEXT.md` |
-| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); montar as instruções em três camadas, antes de qualquer outro arquivo do projeto (ver "Organização das instruções — passo 0.5"): `AGENTS.md` com o bloco "Regras do framework — uma por etapa" e o mapa, `CLAUDE.md` com `@AGENTS.md` na primeira linha, `.claude/rules/` com `paths:`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md` e `docs/pendencias.md`, até 200 linhas somando o que carrega sempre; stack Python obrigatória: `requirements.txt` com versões fixas, `pytest`, `bandit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `AGENTS.md` com o bloco e o mapa, importado pelo `CLAUDE.md`, até 200 linhas somados; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
+| 0.5 Pastas | Criar a estrutura completa do repositório e o `docs/FRAMEWORK.md` exportado desta página; configurar os segredos: projeto no gerenciador de segredos, `.env` cifrado com dotenvx e `.env.keys` fora da pasta (seção "Segredos: cofre e .env cifrado"); montar as instruções em três camadas, antes de qualquer outro arquivo do projeto (ver "Organização das instruções — passo 0.5"): `AGENTS.md` com o bloco "Regras do framework — uma por etapa" e o mapa, `CLAUDE.md` com `@AGENTS.md` na primeira linha, `.claude/rules/` com `paths:`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md` e `docs/pendencias.md`, até 200 linhas somando o que carrega sempre; stack Python obrigatória: `requirements.txt` com versões fixas e sempre instalado, `pytest`, `bandit`, `ruff`, `pip-audit`, `debugpy` com `.vscode/launch.json` para a máquina e os testes; `.claude/` mapeado (settings, hooks, commands, skills) | Agente de código, com Matheus nos segredos | Árvore de pastas da seção "Setup do repositório"; `AGENTS.md` com o bloco e o mapa, importado pelo `CLAUDE.md`, até 200 linhas somados; `.env` cifrado no Git e inventário de segredos sem valores; `requirements.txt` |
 | 0.5b Travas | Instalar T1 a T5 (plano ativo, hooks do agente, hook de commit, testes de arquitetura, go-live por estado) e demonstrar cada bloqueio (ver "Travas") | Agente instala; Matheus aprova a prova | `docs/plano-ativo.json`, `.claude/settings.json`, `.claude/hooks/`, `tests/test_arquitetura.py`, `scripts/conferir_instrucoes.py`, relatório da prova de bloqueio |
 | 0.6 Dados | Preencher o mapa de dados; ler de 50 a 100 conversas reais, marcando por turno movimento, momento do cliente e nota na rubrica (ver "Hospitalidade conversacional"); começar o pacote do cliente: tipos de assunto com termos, destino, ação, atributos e fonte, e as formas de resposta curta vistas por tipo de pergunta | Matheus mais agente | `docs/sources/`; lista de tipos de assunto e atos; sinais de momento do público; primeiros casos do gold set; pacote do cliente v0 |
+| 0.6b Modelo de dados | Desenhar com o cliente como os dados ficam guardados para a IA alcançar: os donos, o que fica debaixo de cada um, o contexto que muda a resposta e os itens em destaque de cada assunto; escrever as migrações e a leitura da IA; rodar o teste de alcance e o de restrições (ver "Modelo de dados — a árvore do cliente no banco") | Matheus mais agente, com o cliente | `docs/data/modelo.md` aprovado pelo cliente; `db/migrations/`; alcance e restrições verdes |
 | 0.7 Desenho da arquitetura | O agente preenche o quadro com o prompt abaixo; Matheus abre, move as caixas e corrige | Agente desenha, Matheus aprova | Quadro com uma peça por coluna, modelo por papel, onde roda, segurança por coluna e setas com ponto de autorização; `docs/architecture/canvas.md` |
 | 0.7b Desenho do fluxo e estrutura do projeto | Com a arquitetura fechada, desenhar o fluxo que vai ser construído (nós do n8n ou módulos do serviço), bloco por bloco, cada bloco com o seu post-it; desenhar a máquina de estados: situações e guardas por assunto, lista fechada da ligação, âncoras e dicionário de formas, catálogo de perguntas e pacote do cliente (ver a subseção Desenho da máquina de estados); definir a árvore de pastas do projeto | Agente desenha, Matheus aprova | `docs/architecture/diagrams/fluxo-agente.excalidraw.json`; um README por bloco em `docs/blocks/`; estrutura do projeto registrada |
-| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; sem conversas no padrão, o gold set elevado (conversas reescritas pelo piso de hospitalidade, marcadas como simuladas, aprovadas pelo cliente); os vinte casos SEC (SEC-001 a SEC-020) e os dez casos TUR (TUR-001 a TUR-010) escritos sobre as tabelas e as faixas do passo 0.7b; os slices do gerenciamento da conversa (dois a quatro pedidos na mesma mensagem, resposta curta por tipo de expectativa, dúvida no meio do assunto ativo, pedido amplo, lacuna de cobertura, marca não conferida); bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/quality/gold/`, `tests/error_suite/`, `tests/casos/` |
+| 0.8 Gold set v0 e casos | Gold set v0 rotulado por etapa (leitura, decisão, fala de referência) e separado em desenvolvimento, regressão e holdout; sem conversas no padrão, o gold set elevado (conversas reescritas pelo piso de hospitalidade, marcadas como simuladas, aprovadas pelo cliente); os vinte casos SEC (SEC-001 a SEC-020) e os dez casos TUR (TUR-001 a TUR-010) escritos sobre as tabelas e as faixas do passo 0.7b; os slices do gerenciamento da conversa (dois a quatro pedidos na mesma mensagem, resposta curta por tipo de expectativa, dúvida no meio do assunto ativo, pedido sem atributo, resposta parcial, contexto que muda a resposta, pergunta repetida, lacuna de cobertura, marca não conferida); bases e perguntas-ouro da busca | Matheus rotula, agente escreve | `docs/evals/gold/`, `tests/error_suite/`, `tests/casos/` |
 | 0.9 Medir as peças | Primeira rodada de cada peça com modelo (extrator na tradução, modelo da ligação nos apontamentos, redator, embedding, reranker, transcrição, visão) sobre o gold set v0 e as bases de teste, com o critério escrito antes; o núcleo sem modelo passa nos casos antes; o resultado de cada peça fica registrado (ver "Medir antes de escolher"); calibração das faixas por campo, taxa de marcas não conferidas e medição de estabilidade em cinco passagens (ver "Decisão por sinais") | Agente roda; Matheus decide olhando a tabela | `docs/evals/rodadas/`, `scripts/rodar_casos.py`, `scripts/medir_rag.py`, `scripts/calibrar_faixas.py`, `config/faixas.yaml` |
 | 0.10 Registro e plano | Um ADR por escolha material, cada um com a rodada que o sustenta; políticas; plano por fases, escrito só agora, com as peças já medidas e o escopo fechado | Agente | `docs/architecture/decisions/`, `docs/policies/`, `docs/plans/` |
 | 0.11 Gate | Revisão do dono e do revisor de segurança | Matheus, em duas sessões | `docs/plans/gate-0.md` assinado |
@@ -702,7 +704,7 @@ Alinhamento com o setup do Matt: o `/setup-matt-pocock-skills` pergunta o issue 
 
 O fluxo diz por onde a mensagem passa; a máquina de estados diz onde a conversa está. Ela é o coração do fluxo: sem ela, quem decide a posição é o extrator, e um erro de leitura leva a conversa para o lugar errado. É desenhada no mesmo passo do fluxo, depois da descoberta e antes de qualquer prompt, em cinco passos e nesta ordem. O funcionamento está em Máquina de estados da conversa; aqui fica como desenhar.
 
-1. **Pacote do cliente: tipos de assunto.** A partir do processo de atendimento (descoberta C), do mapa de dados (descoberta D) e das conversas reais lidas no passo 0.6, liste cada coisa que o cliente pede como um tipo de assunto: os termos pelos quais ele aparece nas conversas, o destino (`ia` ou `equipe`), a ação (`responder`, `transferir`, `coletar` com os campos, `executar` com os campos), os atributos que a fonte sabe responder, se o pedido costuma vir amplo (e as opções de esclarecimento por ocasião) e a fonte com autoridade. Vai para `docs/conversation/respostas.yaml`, aprovado pelo cliente. O que não está nele é lacuna de cobertura: o agente não responde por aproximação.
+1. **Pacote do cliente: tipos de assunto.** A partir do processo de atendimento (descoberta C), do mapa de dados (descoberta D) e das conversas reais lidas no passo 0.6, liste cada coisa que o cliente pede como um tipo de assunto: os termos pelos quais ele aparece nas conversas, o destino (`ia` ou `equipe`), a ação (`responder`, `transferir`, `coletar` com os campos, `executar` com os campos), os atributos que a fonte sabe responder e a fonte com autoridade, que é o endereço do assunto no modelo de dados. Vai para `docs/conversation/respostas.yaml`, aprovado pelo cliente. O que não está nele é lacuna de cobertura: o agente não responde por aproximação.
 2. **Situações e guardas.** As situações do assunto, da ponta e da expectativa são as do framework (ver Máquina de estados da conversa); o que o projeto desenha é a guarda de cada transição que depende do cliente: o que fecha um assunto, quando a transferência pode ser anunciada, que ações exigem confirmação, o limite de esclarecimentos. Vai para `docs/architecture/dados-estados.md`, no formato da tabela de guardas.
 3. **Lista fechada da ligação e schema da tradução.** O schema do extrator é um só, em toda posição: os atos e os tipos de menção. A lista fechada que a ligação pode apontar é montada pelo código a cada turno (expectativa aberta, assuntos abertos, tipos de assunto); o que o projeto define é o rótulo de cada tipo e as chaves (unidade, filial, produto) que separam dois assuntos do mesmo tipo. Vai para `docs/architecture/extrator.md`.
 4. **Âncoras e dicionário de formas.** Para cada tipo de pergunta do catálogo: as formas de resposta curta já vistas nas conversas reais, por resposta ("só isso", "blz" e "obrigado" para `nada_mais`; "faltou" para `faltou_algo`); botão ou lista do WhatsApp quando o canal permite; e o parser de cada campo (CPF, data, hora, telefone, valor) com a sua validação. Forma nova entra pela fila de revisão. Vai para `docs/architecture/extrator.md`, seção âncoras.
@@ -770,12 +772,30 @@ Regra do framework: três camadas, cada informação no seu lugar.
 - Decisão nunca entra no `AGENTS.md` nem no `CLAUDE.md`. A do Matheus ou do cliente vai para `docs/decisoes/`; a escolha de peça vai para ADR; as duas antes de qualquer execução que dependa delas. `AGENTS.md` e `CLAUDE.md` só mudam quando uma regra muda.
 - Decisão e ADR não se confundem: a decisão diz o que o responsável escolheu (escopo, regra do cliente, mudança de plano, forma de trabalhar); o ADR diz por que uma peça foi escolhida e traz a rodada de medição.
 - O mapa é referência, não import: caminhos entre crases, sem `@`. O agente abre quando o assunto aparece.
+- O framework vem junto com o projeto: `python scripts/trazer_framework.py` copia as partes para `docs/framework/`, com a versão de origem em `VERSAO`. É consulta, aberta quando o assunto aparece; não é importado nem carregado em toda sessão, porque contexto é recurso finito ([Anthropic, Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)).
 - Regra nova no `AGENTS.md` vem com o hook ou o teste que a prova (ver "Travas").
 - Proteções: `AGENTS.md`, `CLAUDE.md`, `.claude/` (regras e hooks), o plano aprovado citado e o `plano-ativo.json` só o Matheus muda (T2). Decisões, histórico, pendências e `handoff.md` ficam em `sempre_editaveis` no plano ativo: o agente registra neles sem pedir passo novo, mas só enquanto o passo ativo tem o `autorizo` do Matheus; sem o `autorizo`, nem os registros passam (decisão de 28/12/2026: tudo depende da permissão dele).
 - A T4 confere (`scripts/conferir_instrucoes.py`, no `pytest` e no hook de commit): o `AGENTS.md` existe e é importado na primeira linha do `CLAUDE.md`; cada import existe; o que carrega sempre não passa de 200 linhas; toda regra em `.claude/rules/` tem `paths:`; cada caminho do mapa existe; o plano citado no `plano-ativo.json` existe. Referência quebrada deixa a suíte vermelha.
 - Na primeira sessão depois de montar, `/context` (ou `/memory`) mostra o `CLAUDE.md` e o `AGENTS.md` entre os arquivos de memória, e o hook de início de sessão mostra o passo ativo.
 
 Os modelos estão em `referencia/` deste repositório: `AGENTS.md`, `CLAUDE.md`, `.claude/` (settings, hooks e `rules/`), `docs/plano-ativo.json`, `docs/plans/`, `docs/decisoes/`, `docs/historico.md`, `docs/pendencias.md` e `scripts/conferir_instrucoes.py`. O projeto copia, troca o nome e o cliente e completa o mapa. O próprio repositório do framework segue a mesma organização.
+
+### Quando o plano muda
+
+Projeto real muda no meio. Sem regra para isso, o agente de código fica entre o plano antigo e o novo.
+
+**Plano que muda não é editado: é substituído.**
+
+1. A decisão que motivou a mudança é registrada em `docs/decisoes/`, com data e motivo.
+2. O plano novo vai para um arquivo novo em `docs/plans/`. Nas primeiras linhas, diz qual substitui (`Substitui:` e o nome do antigo).
+3. O plano antigo fica onde está, com a marca `Substituído por` e o nome do novo. Ele não é apagado: é o histórico.
+4. O `docs/plano-ativo.json` passa a apontar para o plano novo. Só o Matheus muda esse arquivo.
+5. As orientações que dependiam do plano antigo são substituídas do mesmo jeito.
+6. No início de cada sessão, o hook mostra ao agente de código o plano que vale e o que foi substituído.
+
+A T4 recusa o plano marcado como substituído como plano que vale (`scripts/conferir_instrucoes.py`). O que já estava em andamento e continua valendo não é reaberto: segue, enquadrado na estrutura nova.
+
+A regra vem do registro de decisão de arquitetura, em que a decisão superada é mantida e marcada, não reescrita ([Nygard, Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions); [Fowler, Architecture Decision Record](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html); [GitHub, Spec Kit: Spec Persistence Models](https://github.github.com/spec-kit/concepts/spec-persistence.html)).
 
 ### AGENTS.md — uma regra por etapa do framework
 
@@ -797,6 +817,9 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
    transfere nem executa (`docs/architecture/dados-estados.md`).
 4. Escopo, atributos e fontes vêm do pacote do cliente, por tipo de assunto; sem linha ou
    sem dado, lacuna de cobertura: alerta e equipe (`docs/conversation/respostas.yaml`).
+   O Investigar cruza o que a base tem do assunto com o pedido: sem atributo, os itens em
+   destaque; faltando o atributo, diz o que tem e transfere; resposta que muda com o
+   contexto, pergunta com as opções da base; nada é dito fora da base (`docs/data/modelo.md`).
 5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
    base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
    antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
@@ -807,7 +830,7 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
    parâmetro, consultar o material do modelo na página de Skills do Notion.
 7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
    exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
-   (`docs/quality/gold/`).
+   (`docs/evals/gold/`).
 8. Todo erro vira caso em `tests/error_suite/` antes da correção; nada é publicado
    com a suíte vermelha.
 9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`. Toda fala
@@ -827,13 +850,17 @@ O framework só vale se o agente de código o seguir a cada sessão, e o agente 
     ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão. Falha no
     extrator é hipótese de arquitetura antes de ser de prompt.
 15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
-    `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
-    go-live só no estado `autorizado`.
-16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `ruff`, `debugpy`.
+    `.claude/settings.json` bloqueiam o resto; commit só com pytest, bandit e ruff verdes;
+    go-live só no estado `autorizado` e com a auditoria do commit aprovada
+    (`python scripts/auditar.py`).
+16. Stack Python: `requirements.txt` fixo e sempre instalado, `pytest`, `bandit`, `ruff`,
+    `pip-audit`, `debugpy`; antes de fixar versão, conferir se é a mais recente. Linux; no
+    Windows, WSL. Pastas só as da árvore do projeto (`scripts/conferir_arvore.py`).
 17. Instruções em três camadas: este arquivo (regras de toda sessão e o mapa), importado
     pelo CLAUDE.md, até 200 linhas somando o que carrega sempre; regra de uma parte do
     código em `.claude/rules/` com `paths:`; plano, decisão, histórico e pendências em
-    `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`).
+    `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`). Plano que muda é substituído
+    em arquivo novo, nunca editado; o framework fica em `docs/framework/`, para consulta.
 18. Perguntar com contexto, corrigir na causa, sem remendo: nada fora do passo ativo sem
     proposta (o quê, por quê, verificado, testado, impacto) e sem o `autorizo` do Matheus
     no passo; comando no terminal passa pela mesma trava que a edição; toda correção
@@ -854,8 +881,8 @@ Cinco travas, instaladas no passo 0.5b, antes de qualquer alteração funcional:
 | T1 Plano ativo | `docs/plano-ativo.json`: passo atual, tipo (`construcao`, `correcao`, `medicao`), arquivos permitidos, critério de aceite, estado (`planejado`, `implementado`, `validado`, `autorizado`), `proposta` (o quê, por quê, verificado, testado, impacto), `autorizacao` (a palavra `autorizo`, escrita pelo Matheus, com quem e quando) e, em correção, `causa` (etapa onde o erro nasceu, fronteira, rastro no Langfuse ou no registro do turno) | O escopo e a permissão. Passo novo, arquivo fora da lista ou mudança do plano só com o `autorizo` do Matheus, registrado no próprio arquivo; tudo que não está escrito no passo é proposta com contexto antes de ser ação; sem o `autorizo` no passo ativo, nenhuma edição e nenhum comando que escreve passam, nem no arquivo permitido | Teste que lê o plano e reprova se houver passo sem critério, sem arquivos, sem proposta ou sem `autorizo`; prova de bloqueio com um plano sem `autorizo` |
 | T2 Hooks do agente | `.claude/settings.json` com `PreToolUse` em toda ferramenta que edita, roda comando ou age fora (`Edit`, `Write`, `NotebookEdit`, `Bash`, `PowerShell`, `Monitor` e as de MCP) e, para as chaves, também nas de leitura e busca: bloqueia edição fora dos arquivos do passo ativo; bloqueia edição de `AGENTS.md`, `CLAUDE.md`, `docs/plano-ativo.json`, do plano aprovado que ele cita, de `.claude/` (regras e hooks), de `.git/`, dos scripts da T3 e do que estiver em `protegidos_do_projeto`, deixando os `sempre_editaveis` (decisões, histórico, pendências, handoff) fora da lista do passo, mas não fora do `autorizo`: sem ele no passo ativo, nem os registros passam. O comando é lido como o shell lê, com aspas, heredoc, encadeamento e subcomando (`.claude/hooks/trava.py`), não por busca de texto: o sinal de maior na mensagem do commit é texto; fora de aspas, é escrita. O que escreve passa pela mesma lista da edição; arquivo protegido só pode aparecer em comando de leitura conhecido; destino que não dá para ler (variável, código embutido que escreve) é bloqueado. Ferramenta que age fora do repositório (MCP que muda, banco, n8n, envio por HTTP) só passa se estiver em `ferramentas_permitidas` do passo. Hook com defeito, sem Python ou com plano ilegível bloqueia tudo, porque no Claude Code só o código 2 barra e qualquer outro erro liberaria. `git commit -n`, `--no-verify`, `core.hooksPath`, `push --force` e `.env.keys` são recusados em qualquer forma; as chaves também quando o comando as alcança sem citar o nome, por curinga ou lendo o que a lista da pasta devolve; `SessionStart` mostra o passo ativo, a proposta inteira e se o `autorizo` está lá | O agente fora do passo, as regras que ele não pode mudar sozinho e o contorno pelo terminal | Script `.claude/hooks/prova.sh`, com 161 casos hoje: o que tem de bloquear e o que tem de passar, como o commit com co-autoria que a regra 12 exige |
 | T3 Hook de commit | `.git/hooks/pre-commit`: `pytest`, `bandit -lll`, `ruff check`, `conferir_instrucoes.py`, `conferir_passo.py` e a prova de bloqueio antes de todo commit; `--no-verify` proibido pelo T2. O `conferir_passo.py` é a regra 18 em código: recusam o commit o passo ativo sem `proposta` ou sem `autorizo`; qualquer arquivo fora do passo, venha de edição, terminal ou script; passo `correcao` sem `causa` ou sem caso novo ou alterado em `tests/error_suite/cases/` (na prova de bloqueio, quando o erro é da trava); e código Python ou JS/TS com marcador de remendo (`TODO`, `FIXME`, `HACK`, `XXX`, `workaround`, `gambiarra`) ou erro engolido (`except: pass`, `catch {}`) | Commit com teste vermelho, falha de segurança, código sujo, ação sem permissão registrada, correção de sintoma ou remendo | Commit de teste com um teste quebrado, com proposta vazia, com correção sem caso e com `FIXME` em `src/` é recusado; `tests/test_arquitetura.py` prova cada um |
-| T4 Testes de arquitetura | `tests/test_arquitetura.py`: o schema do extrator não tem campo de posição, resposta ou transferência; toda fronteira F1 a F10 tem caso; os limiares vêm de `config/faixas.yaml`. `scripts/conferir_instrucoes.py`: o `CLAUDE.md` importa o `AGENTS.md` na primeira linha, o que carrega sempre soma até 200 linhas, toda regra de `.claude/rules/` tem `paths:`, cada caminho do mapa e o plano citado existem | Divergência entre o desenho e o código, e instruções que voltam a crescer | Rodam no `pytest` e no T3 |
-| T5 Go-live | Publicação só com os três estados no plano: implementado (código e testes unitários), validado (robustez, replay, estabilidade), autorizado (documentação atualizada e aprovação expressa do Matheus) | Teste verde virar autorização automática para publicar | Script de deploy lê o estado e recusa fora de `autorizado` |
+| T4 Testes de arquitetura | `tests/test_arquitetura.py`: o schema do extrator não tem campo de posição, resposta ou transferência; toda fronteira F1 a F10 tem caso; os limiares vêm de `config/faixas.yaml`. `tests/test_dados.py`: todo assunto da IA alcança dado em dia, todo dado tem caminho até a IA e o banco recusa dado inválido. `scripts/conferir_arvore.py`: nada fora da árvore do projeto. `scripts/conferir_instrucoes.py`: plano marcado como substituído não é aceito como plano que vale; o `CLAUDE.md` importa o `AGENTS.md` na primeira linha, o que carrega sempre soma até 200 linhas, toda regra de `.claude/rules/` tem `paths:`, cada caminho do mapa e o plano citado existem | Divergência entre o desenho e o código, e instruções que voltam a crescer | Rodam no `pytest` e no T3 |
+| T5 Go-live | Publicação só com o registro de auditoria do commit (`python scripts/auditar.py`, gravado em `docs/auditorias/` só com tudo verde e protegido pela T2) e com os três estados no plano: implementado (código e testes unitários), validado (robustez, replay, estabilidade), autorizado (documentação atualizada e aprovação expressa do Matheus) | Teste verde virar autorização automática para publicar | Script de deploy lê o estado e recusa fora de `autorizado` |
 
 A regra 18 fecha o que as travas T1 a T5 deixavam ao texto: o agente não age fora do passo sem propor com contexto (o campo `proposta` registra o pedido no plano, e o campo `autorizacao` registra a resposta: a trava só aceita a palavra `autorizo`, escrita pelo Matheus, e o plano é protegido do agente também pelo terminal, de modo que um "ok" no chat ou um comando que reescreve o plano não liberam nada); correção começa no rastro do turno e termina na etapa onde o erro nasceu, com caso na suíte e a suíte inteira verde, porque um erro do redator costuma nascer no Carregar Contexto, e tratar o sintoma deixa a causa viva; e código limpo é verificado pelo `ruff` e pelo teste de remendo, que pegam o que a máquina consegue pegar, enquanto o `if` para um caso e o valor fixo para passar teste ficam para a revisão do Matheus, que a proposta torna visível.
 
@@ -886,6 +913,8 @@ docs/historico.md        # passos concluídos, com prova
 docs/pendencias.md       # o que está em aberto
 scripts/conferir_instrucoes.py  # T4 das instruções
 scripts/conferir_passo.py       # T3: proposta, escopo do commit, causa e remendo (regra 18)
+scripts/conferir_arvore.py      # T4: a árvore do projeto
+scripts/auditar.py              # T5: auditoria em um comando; grava docs/auditorias/ só com tudo verde
 config/faixas.yaml       # limiares calibrados (Decisão por sinais)
 ```
 
@@ -898,10 +927,10 @@ A tabela abaixo detalha os mesmos passos com a numeração da versão anterior, 
 | 0.1 Criar o repositório e instalar | Matheus mais agente de código | Nome do cliente | Repositório com a estrutura de pastas; skills do Matt instaladas; `/setup-matt-pocock-skills` rodado; `AGENTS.md` com o bloco de skills, importado pelo `CLAUDE.md` | Repositório |
 | 0.2 Carregar o framework | Agente de código | Esta página exportada como Markdown | `docs/FRAMEWORK.md` e referência no mapa do `AGENTS.md` | `docs/` |
 | 0.3 Descoberta | Matheus com o cliente, usando `/grill-me` | Reunião, documentos, acessos | Respostas das sete dimensões (A a G), classificadas como observada, informada, hipótese ou pendente; `PRODUCT.md` v0 | `PRODUCT.md`, `docs/discovery/` |
-| 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de intenções e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/quality/gold/` |
+| 0.4 Mapear os dados | Matheus mais agente | Fontes do cliente; 50 a 100 conversas reais | Mapa de dados (uma linha por fonte); lista de intenções e atos vistos; `CONTEXT.md` v0; primeiros casos do gold set | `docs/sources/`, `CONTEXT.md`, `docs/evals/gold/` |
 | 0.5 Desenhar | Agente desenha, Matheus corrige | Template do quadro (seis colunas mais faixas) e as saídas de 0.3 e 0.4 | Quadro preenchido: uma peça por coluna com hipótese e métrica, modelo por papel, onde roda, segurança por coluna, setas com ponto de autorização | `docs/architecture/diagrams/` (fonte editável) e imagem na página do cliente |
 | 0.6 Registrar | Agente | Quadro aprovado | Um ADR por escolha material; `docs/policies/`; plano por fases com critério de aceite | `docs/architecture/decisions/`, `docs/plans/` |
-| 0.7 Gold set v0 e suíte de segurança | Matheus rotula, agente escreve os arquivos | Conversas de 0.4 | 30 a 50 casos rotulados por etapa; os casos obrigatórios da suíte de segurança (seção de evals) | `docs/quality/`, `tests/error_suite/` |
+| 0.7 Gold set v0 e suíte de segurança | Matheus rotula, agente escreve os arquivos | Conversas de 0.4 | 30 a 50 casos rotulados por etapa; os casos obrigatórios da suíte de segurança (seção de evals) | `docs/evals/`, `tests/error_suite/` |
 | 0.8 Gate | Matheus mais revisor de segurança | Tudo acima | Aceite registrado, ou lista do que falta | `docs/plans/gate-0.md` |
 
 ### O prompt que pede o desenho (passo 0.7)
@@ -1147,6 +1176,34 @@ Uma linha por fonte. Sem este mapa não dá para escolher a peça de Investigar 
 
 Das conversas reais saem quatro coisas: a lista de tipos de assunto e atos que de fato aparecem (com os termos de cada tipo), as formas de resposta curta por tipo de pergunta, os termos do `CONTEXT.md` e os primeiros casos do gold set. Do mapa de dados saem, por tipo de assunto, a fonte e os atributos que ela sabe responder: é isso que o Investigar consulta por ponta.
 
+## Modelo de dados — a árvore do cliente no banco
+
+O mapa de dados diz de onde vem cada informação. O modelo de dados diz como ela fica guardada para a IA alcançar: o que é de quem, o que fica debaixo de quê e por onde a IA lê. Sem isso, o Investigar procura num lugar e o dado está em outro, ou está em dois lugares com valores diferentes.
+
+O modelo é desenhado no passo 0.6b, com o cliente, antes de qualquer prompt. O da Etapa 0 é o primeiro, não o definitivo: ele muda por migração numerada, nunca por edição direta no banco.
+
+### As seis regras do modelo
+
+| Regra | O que exige | Fonte |
+| --- | --- | --- |
+| 1. Cada fato em um lugar | Um preço, um horário, uma regra moram em uma tabela só. O que aparece em outro lugar é derivado dela, não uma segunda cópia | [Kleppmann, Designing Data-Intensive Applications, parte III](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781491903063/part03.html) |
+| 2. Dono e responsável | Cada tabela traz quem decide sobre o dado (do negócio) e quem o mantém no dia a dia. Sem os dois nomes, a tabela não entra | [Governo do Reino Unido, Data Ownership in Government](https://www.gov.uk/government/publications/essential-shared-data-assets-and-data-ownership-in-government/data-ownership-in-government-html); [NIST, glossário](https://csrc.nist.gov/glossary/term/information_owner) |
+| 3. A IA lê por contrato | A IA não consulta as tabelas. O Investigar lê uma visão com uma linha por fato: endereço, atributo, dono, contexto, valor, origem, validade e destaque | [PostgreSQL, Views](https://www.postgresql.org/docs/18/tutorial-views.html); [Anthropic, Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents); [Sequeda e outros](https://arxiv.org/abs/2311.07509) |
+| 4. Alcance testado | Um teste confere que todo assunto da IA chega a um dado em dia e que todo dado tem caminho até a IA. Assunto sem dado, dado sem assunto e fato em dois lugares reprovam | [dbt, Add data tests to your DAG](https://docs.getdbt.com/docs/build/data-tests) (fornecedor) |
+| 5. Dado válido e em dia | O banco recusa o que é duplicado, vazio, fora do permitido ou que aponta para o que não existe. Todo fato tem data de atualização e, quando vence, prazo. Fato vencido não é dito | [PostgreSQL, Constraints](https://www.postgresql.org/docs/18/ddl-constraints.html) |
+| 6. Mudança por migração | Toda mudança de estrutura é um arquivo SQL numerado em `db/migrations/`, aplicado em ordem e uma vez só. Migração aplicada não é editada | [Fowler e Sadalage, Evolutionary Database Design](https://www.martinfowler.com/articles/evodb.html) |
+
+### Como montar, com o cliente
+
+1. Liste os donos: quem ou o que "tem" informação no negócio (o profissional, o serviço, a unidade, o produto).
+2. Para cada dono, liste o que fica debaixo dele. O preço é do serviço ou do profissional que faz o serviço? A resposta decide a tabela.
+3. Marque o que muda a resposta: o contexto (adulto ou infantil, unidade, plano). Fato que vale para qualquer pedido não leva contexto.
+4. Para cada assunto com muitos itens, leve ao cliente a lista e pergunte quais ele quer que a IA informe primeiro, e em que ordem. Isso é gravado no modelo como destaque, não no prompt. Em caso simples, o Matheus define.
+5. Escreva `docs/data/modelo.md`: as tabelas, o dono e o responsável de cada uma, e a leitura da IA.
+6. Rode o teste de alcance e o de restrições. Os dois verdes fazem parte do gate.
+
+O que não está no banco é pendência: a lacuna de dado é registrada no turno e aparece como ponto de atenção no Langfuse, para o dado ser buscado com o cliente. O exemplo da referência (`referencia/db/`, uma clínica fictícia) é só exemplo; as regras valem para qualquer negócio.
+
 ## Classe de risco do agente
 
 Primeiro passo do desenho, antes de escolher qualquer peça. A classe de risco define o tamanho de tudo que vem depois: onde o agente roda, quanto de observabilidade, quanto de eval, que guardrails e que rollout. Ela mede o estrago que um erro do agente pode causar, não o tamanho do cliente. A classe fica registrada no canvas, numa faixa própria, junto com as dificuldades previstas.
@@ -1284,10 +1341,14 @@ O quadro mostra só as peças mais usadas. O catálogo completo (I1 a I9, INV1 a
 | `CONTEXT.md` | O que cada termo do cliente significa, apelidos e distinções | A cada termo novo visto em conversa real |
 | `docs/architecture/decisions/` | Por que cada peça foi escolhida (ADR) | A cada troca de peça |
 | `docs/policies/` | Regras, permissões, limites, privacidade | Quando a regra do negócio muda |
-| `docs/quality/` | Gold set, regressão, holdout, resultados e gates | A cada rodada de avaliação |
+| `docs/evals/` | Gold set, regressão, holdout, replay das conversas reais e o registro de cada rodada (`rodadas/`) | A cada rodada de avaliação |
+| `docs/data/modelo.md` | Como os dados do cliente ficam guardados: tabelas, dono e responsável de cada uma, leitura da IA | Quando o modelo muda, junto com a migração |
+| `db/migrations/` | A estrutura do banco, em arquivos SQL numerados, aplicados em ordem e uma vez só | A cada mudança de estrutura; arquivo aplicado não é editado |
+| `docs/auditorias/` | Os critérios da auditoria e o registro de cada auditoria aprovada, por commit | A cada auditoria aprovada; só o comando grava |
+| `docs/framework/` | O framework, em partes, com a versão de origem, para consulta | Quando o framework é trazido de novo (`scripts/trazer_framework.py`) |
 | `docs/plans/` | O texto inteiro de cada plano aprovado (`AAAA-MM-DD-<nome>.md`), o gate e o handoff (`handoff.md`: onde o trabalho parou e o que vem depois) | Plano: quando o Matheus aprova; handoff: ao fim de cada sessão |
 | `docs/decisoes/` | O que o Matheus ou o cliente decidiu, uma decisão por arquivo, com data, motivo e o que muda | A cada decisão, antes de executar o que depende dela |
-| `requirements.txt` | Dependências Python com versão fixa; `pytest`, `bandit` e `debugpy` sempre | A cada dependência nova |
+| `requirements.txt` | Dependências Python com versão fixa; `pytest`, `bandit`, `ruff`, `pip-audit` e `debugpy` sempre; no topo, a observação de conferir no PyPI se a versão é a mais recente | A cada dependência nova |
 | `docs/plano-ativo.json` | Passo atual, arquivos permitidos, critério de aceite e estado (T1) | A cada passo aprovado |
 | `docs/historico.md` | Passos concluídos, com data e prova (commit, teste) | A cada passo concluído |
 | `docs/pendencias.md` | O que está em aberto, com responsável | Quando algo abre ou fecha |
@@ -1313,7 +1374,7 @@ npx skills@latest add mattpocock/skills
 3. **Rodar ****`/setup-matt-pocock-skills`** uma vez por repositório. Ele pergunta o issue tracker (GitHub, Linear ou arquivos locais), os rótulos de triagem e o layout dos documentos de domínio, e grava um bloco "Agent skills" e a pasta `docs/agents/`. O bloco fica no `AGENTS.md`; se o setup o gravar no `CLAUDE.md`, mova para o `AGENTS.md`, para que o `CLAUDE.md` continue só com `@AGENTS.md` e o que é do Claude Code.
 4. **Usar na descoberta e no plano:** `/grill-me` ou `/grill-with-docs` para testar pressupostos e exceções até fechar cada decisão; `/handoff` ao fim de cada sessão.
 5. **Adicionar as skills próprias do projeto** em `.claude/skills/NOME/SKILL.md`: `agent-project-bootstrap`, `plan-project`, `context-pruning`, `pre-deploy-check` (roda a suíte de erros antes de publicar) e `hospitalidade-conversacional` (o piso de toda conversa, a leitura do momento, a forma no WhatsApp e a rubrica, para escrever falas, exemplos e casos; vem do modelo em `referencia/`).
-6. **Stack Python obrigatória:** `requirements.txt` com versões fixas; `pytest` para toda máquina e todo teste; `bandit` no hook de commit; `debugpy` com `.vscode/launch.json` para depurar a máquina e os testes. Django não entra: não é stack de agente.
+6. **Stack Python obrigatória:** `requirements.txt` com versões fixas; `pytest` para toda máquina e todo teste; `bandit` e `ruff` no hook de commit; `pip-audit` na auditoria; `requirements.txt` sempre instalado, com a observação de conferir no PyPI se a versão fixada é a mais recente; `debugpy` com `.vscode/launch.json` para depurar a máquina e os testes. Django não entra: não é stack de agente.
 
 O `CONTEXT.md` é o arquivo de linguagem de domínio do setup do Matt e o único glossário do projeto. Aponte o layout de documentos de domínio do setup para ele.
 
@@ -1323,31 +1384,43 @@ Estrutura mínima:
 projeto/
 ├── AGENTS.md               # regras de toda sessão e o mapa (fonte única)
 ├── CLAUDE.md               # @AGENTS.md e só o que é do Claude Code
+├── README.md               # obrigatório
 ├── PRODUCT.md
 ├── CONTEXT.md
+├── .gitignore              # obrigatório; lista .venv
 ├── .env.example
-├── requirements.txt        # versões fixas; pytest, bandit, debugpy
+├── requirements.txt        # versões fixas, sempre instalado; pytest, bandit, ruff, pip-audit, debugpy
+├── pyproject.toml          # configuração do pytest e do ruff (sem pytest.ini ao lado)
 ├── config/
 │   └── faixas.yaml         # limiares calibrados (Decisão por sinais)
 ├── .claude/                # settings.json (hooks), hooks/, rules/ (com paths:), commands/, skills/
 ├── .vscode/launch.json     # debugpy: máquina e testes
+├── db/
+│   └── migrations/         # SQL numerado: 0001_..., 0002_...; aplicado não é editado
 ├── docs/
+│   ├── framework/          # o framework trazido para consulta, em partes, com a VERSAO de origem
 │   ├── plano-ativo.json    # T1: passo, arquivos permitidos, critério, estado, plano citado
-│   ├── plans/              # planos aprovados, gate-0.md, handoff.md
+│   ├── plans/              # planos aprovados (o substituído fica, marcado), gate-0.md, handoff.md
 │   ├── decisoes/           # uma decisão do Matheus ou do cliente por arquivo
 │   ├── historico.md        # passos concluídos, com prova
 │   ├── pendencias.md       # o que está em aberto
+│   ├── data/               # modelo.md: tabelas, dono, responsável, leitura da IA
+│   ├── evals/              # gold set, replay e rodadas (o registro de cada teste)
+│   ├── auditorias/         # critérios e o registro de cada auditoria aprovada
 │   ├── agents/
 │   ├── architecture/       # diagrams/ e decisions/
 │   ├── policies/
-│   ├── quality/
 │   └── sources/
-├── scripts/
-│   └── conferir_instrucoes.py  # T4 das instruções
+├── prompts/
+├── scripts/                # auditar, conferências (instruções, passo, árvore), replay, medição
 ├── src/
-└── tests/
+└── tests/                  # a regressão: suíte de erros, casos de conversa, dados e arquitetura
     └── error_suite/        # um arquivo por erro já visto; roda antes de toda publicação
 ```
+
+A árvore é uma só, no texto e na referência, e é conferida: `scripts/conferir_arvore.py` recusa arquivo ou pasta fora dela, pasta obrigatória vazia, `.gitignore` sem `.venv` e `pytest.ini` ao lado do `pyproject.toml`. O `.venv` fica só na máquina ([Python, venv](https://docs.python.org/3/library/venv.html)). O que é só de um projeto entra em `arvore_do_projeto`, no plano ativo, com o `autorizo` do Matheus. O código em `src/` e os testes fora dele seguem a prática do pytest e da PyPA ([pytest, Good Integration Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html); [PyPA, src layout vs flat layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/)).
+
+O ambiente de trabalho é o Linux. Em máquina Windows, o projeto fica e os comandos rodam dentro do WSL, instalado com `wsl --install` ([Microsoft, How to install Linux on Windows with WSL](https://learn.microsoft.com/en-us/windows/wsl/install)): as travas, os scripts e a auditoria são verificados no Linux, e com um ambiente só o que foi verificado é o que roda no projeto.
 
 ## Checklist de design — fase 5
 
@@ -1386,6 +1459,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 
 - [ ] Skills instaladas e `/setup-matt-pocock-skills` rodado
 - [ ] Mapa de dados preenchido, com dono e autoridade por fonte
+- [ ] Modelo de dados aprovado pelo cliente (`docs/data/modelo.md`): dono e responsável por tabela, itens em destaque definidos, testes de alcance e de restrições verdes
 - [ ] Conversas reais lidas e anotadas
 - [ ] `PRODUCT.md` e `CONTEXT.md` aprovados
 - [ ] Canvas preenchido, com fonte editável salva
@@ -1414,7 +1488,7 @@ Quem assina: Matheus e o **revisor de segurança**. Enquanto a MP Studio tiver u
 - [ ] Faixas calibradas por campo em `config/faixas.yaml`, com relatório; estabilidade medida em cinco passagens, mesmo desfecho em pelo menos 99%
 - [ ] Fronteiras de verificação F1 a F10, com a F4b, com um caso na suíte de erros cada; o extrator sem campo de assunto, posição, resposta ou transferência; o apontamento do modelo só com trecho, alvo e resposta; nenhum modelo como portão de outro
 - [ ] Máquina de estados desenhada no passo 0.7b: guardas por assunto em `dados-estados.md`, lista fechada, âncoras e dicionário de formas em `extrator.md`, pacote do cliente (tipos de assunto e catálogo de perguntas) em `respostas.yaml` aprovado pelo cliente; casos TUR-001 a TUR-010 e os slices do gerenciamento da conversa escritos sobre o pacote e sobre as faixas
-- [ ] Núcleo do gerenciamento da conversa testado sem modelo: um assunto, vários assuntos, dúvida no meio, pedido amplo, fora do escopo com transferência no fim, lacuna de cobertura, resposta curta por tipo de expectativa, marca não conferida, versão antiga, replay do registro
+- [ ] Núcleo do gerenciamento da conversa testado sem modelo: um assunto, vários assuntos, dúvida no meio, pedido sem atributo respondido com os destaques, resposta parcial com transferência, contexto que muda a resposta, pergunta repetida, fora do escopo com transferência no fim, lacuna de cobertura, resposta curta por tipo de expectativa, marca não conferida, versão antiga, replay do registro
 - [ ] Tabela de alertas criada (lacuna de cobertura, resíduo de tradução, fonte indisponível, marca não conferida repetida) e o agente diário com a fila de revisão humana definidos
 - [ ] `AGENTS.md` com a regra de commits: `git log` mostra o Matheus como autor de todo commit e como o único nome na linha `Co-Authored-By`
 - [ ] Revisão da [Matriz de Segurança](https://github.com/mathpr9-code/matriz-seguranca/blob/main/matriz-de-seguranca.md) (A a J, K e as seções ativadas pela arquitetura) assinada, com data
@@ -1991,10 +2065,12 @@ Investigar recebe do Interpretar os trechos ligados e, do estado, a agenda: o as
 | --- | --- | --- |
 | É do meu escopo? | Pacote do cliente: o tipo de assunto tem destino `ia` | Ver a pergunta seguinte |
 | Não sendo, tenho o que fazer com ele (coletar antes, transferir)? | Ação do tipo no pacote | **Lacuna de cobertura**: linha na tabela de alertas e assunto `para_equipe` |
-| Que informações eu tenho sobre ele? | Fonte autorizada do tipo, com as chaves do assunto (unidade, por exemplo), cada fato com origem | Sem dado: lacuna de cobertura |
-| Quais respondem ao que foi perguntado? | O atributo pedido no trecho contra o atributo do fato; fatos marcados para um contexto só saem quando o contexto é pedido | Pedido amplo num tipo amplo: ponta `a_esclarecer`, com as opções que a base tem para a ocasião |
-| Já respondi isso? | Fatos ditos do assunto | Não repete; sobra outro fato, usa; não sobra, a ponta fecha |
+| Que informações eu tenho sobre ele? | Fonte autorizada do tipo, lida pela visão do modelo de dados, com as chaves do assunto (unidade, por exemplo); cada fato com origem, contexto e validade; fato vencido não entra | Sem dado: lacuna de cobertura |
+| Quais respondem ao que foi perguntado? | O atributo pedido no trecho contra o atributo do fato; fatos marcados para um contexto só saem quando o contexto é pedido | Sem atributo pedido: saem os itens em destaque, na ordem definida com o cliente, e o resto quando perguntado. Atributo pedido que a base não tem: a IA diz o que há do assunto, nomeia o que falta e o assunto vai `para_equipe` (lacuna de dado). Resposta que muda com um contexto que o cliente não deu: ponta `a_esclarecer`, com os contextos que a base tem |
+| Já respondi isso? | Fatos ditos do assunto | Sobra outro fato, usa. Não sobra: o cliente repetiu a pergunta, e provavelmente não entendeu a primeira explicação; o fato sai de novo, marcado para ser explicado de outro jeito, sem lacuna. Na terceira vez, o assunto vai `para_equipe` |
 | O que falta neste assunto? | Pontas abertas | O assunto continua ativo; dúvida nova do cliente é ponta nova nele |
+
+O Investigar pergunta à base o que existe sobre o assunto e cruza com o que o cliente pediu; não pergunta só se o dado pedido existe. Com parte do que foi pedido, a IA responde essa parte, diz o que não tem e transfere por causa do que falta. Nada é dito fora da base: condição de pagamento, quem avalia, o próximo passo oferecido e o resumo de como um serviço funciona só saem se forem fato cadastrado.
 
 Regras:
 
@@ -2029,7 +2105,7 @@ Desça um degrau só quando o atual não atinge o alvo no gold set de recuperaç
 
 ## Contrato de evidência
 
-Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). A evidência é por ponta: assunto, ponta, atributo, os fatos que respondem ao pedido e, à parte, os que ficaram fora do pedido (nunca vão ao redator); a situação da ponta ganha `a_esclarecer` (pedido amplo) e `sem_dado` (lacuna de cobertura). Resolver nunca recebe texto solto.
+Cada resultado carrega: `fonte` e versão, tipo e autoridade da fonte, escopo de acesso, trecho ou registro, momento da consulta, validade e `status` (encontrado, insuficiente, conflito, desatualizado, sem acesso, indisponível). A evidência é por ponta: assunto, ponta, atributo, os fatos que respondem ao pedido e, à parte, os que ficaram fora do pedido (nunca vão ao redator); a situação da ponta ganha `a_esclarecer` (resposta que muda com um contexto que o cliente não deu) e `sem_dado` (falta o dado pedido; quando há outros fatos do assunto, eles seguem junto para a resposta parcial). Resolver nunca recebe texto solto.
 
 Governança das fontes: cada tipo de fato tem uma fonte com autoridade, um dono e uma regra de atualização. Divergência entre documento e sistema é registrada como conflito, não resolvida pelo modelo.
 
@@ -2238,6 +2314,12 @@ Comece por workflow. Só troque um nó por agente quando o gold set mostrar que 
 
 ## Protocolo do redator (narrador)
 
+Três situações chegam marcadas na orientação, e o redator segue a marca:
+
+- **Resposta parcial** (`falta`): primeiro o que a IA tem, depois o que ela não tem, depois o pedido para transferir. Sem estimativa no lugar do dado que falta.
+- **Segunda explicação** (`repetida`): não repete a frase anterior; explica de outro jeito e termina perguntando, de forma cordial, se ficou alguma dúvida.
+- **Terceira repetição**: diz que vai passar para a equipe para o cliente ser atendido melhor, sem repetir o dado pela terceira vez.
+
 A máquina decide e emite uma orientação; o redator compõe a resposta a partir dela; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
 
 **Orientação, não frase.** A máquina entrega conteúdo, não texto. Quando a máquina entrega a frase pronta, o agente fica engessado: repete a mesma fórmula, não adapta ao que o cliente disse e soa robô. É por isso que se usa um modelo generativo no redator: para construir a sentença, no tom da persona, a partir do conteúdo decidido. O que é fixo é o conteúdo; a forma é do redator.
@@ -2341,7 +2423,7 @@ Lacuna interna vai para Transferir, não para o cliente.
 | --- | --- | --- |
 | Campo obrigatório ausente | Código compara estado com campos exigidos | ESC1 — guiado por campo |
 | Trecho sem âncora (ligação por apontamento, marca não conferida) ou texto sem trecho | Ligação (F4b) e cobertura (F4) | ESC2 — pergunta dirigida, citando o trecho ou dizendo o que foi entendido |
-| Pedido amplo num tipo de assunto amplo | Investigar: ponta `a_esclarecer` com as opções que a base tem | ESC4 — escolha, com as opções da base |
+| A resposta muda com um contexto que o cliente não deu (adulto ou infantil) | Investigar: ponta `a_esclarecer` com os contextos que a base tem | ESC4 — escolha, com as opções da base |
 | Várias lacunas ao mesmo tempo | Código ordena pela que destrava mais; uma pergunta por mensagem | ESC3 — maior ganho de informação |
 | Ação com consequência | Tipo de assunto com ação `executar`; sempre confirmação explícita | ESC4 — confirmação |
 | Resposta do cliente não encaixou | Nenhuma ligação conferida à expectativa aberta | ESC5 — reparo: a expectativa continua aberta; pergunta de novo |
@@ -2360,7 +2442,8 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 | Ambiguidade linguística | "Pode ser aquela opção", sem âncora clara | Perguntar qual opção, se a âncora não puder ser recuperada |
 | Campo obrigatório ausente | Falta a data necessária para uma operação | Solicitar o campo específico |
 | Conflito entre informações | Duas datas diferentes na conversa | Confirmar qual substitui a anterior |
-| Preferência não definida | Cliente ainda não escolheu entre alternativas | Apresentar opções relevantes |
+| Contexto não definido | A resposta muda conforme algo que o cliente não disse (adulto ou infantil) | Perguntar, com as opções que a base tem; opção sem dado não é oferecida. Se o cliente já disse, ou a base só tem uma resposta, responder direto |
+| Pergunta repetida | O cliente pergunta de novo o que já foi respondido | Não é lacuna: responder de novo, de outro jeito, e perguntar se ficou alguma dúvida; na terceira vez, transferir |
 | Fonte interna ausente (lacuna de cobertura) | O cliente pergunta um dado que a empresa deveria possuir e o pacote não tem | Nomear o assunto, gravar o alerta, levar no handoff; não obrigar o cliente a suprir a lacuna interna nem responder por aproximação |
 | Risco ou autoridade | Solicitação que exige aprovação humana | Transferir ou solicitar aprovação; não tratar como simples esclarecimento |
 
@@ -2369,6 +2452,7 @@ O benchmark CLAMBER (ACL 2024) relatou que LLMs têm dificuldade em identificar 
 Uma boa política de esclarecimento:
 
 - Pergunta apenas o que é necessário para avançar.
+- Não devolve pedido amplo como pergunta: responde com o que a base tem do assunto e pergunta só quando a resposta depende do que o cliente ainda não disse.
 - Uma pergunta por mensagem, do catálogo, gravada como expectativa antes de enviar.
 - Prefere uma pergunta por vez quando as respostas dependem uma da outra.
 - Não repete algo que já foi informado e validado.
@@ -2632,7 +2716,7 @@ O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o cód
 
 4-6 Decisão (código, guardas G0 a G8)
   → um assunto ativo por vez; os outros ficam abertos e são anunciados
-  → responder só o fato filtrado e ainda não dito; pedido amplo vira pergunta de filtro com as opções da base
+  → responder só o fato filtrado e ainda não dito; pedido sem atributo sai com os itens em destaque; resposta que muda com o contexto vira pergunta com as opções da base
   → fechar só sem ponta aberta e com o check aceito; depois ativa o próximo assunto
   → anunciar a equipe só quando nenhum assunto da IA está aberto; transferir só com aceite
   → marca não conferida: diz o que entendeu ou pergunta; nunca fecha, transfere nem executa
@@ -2663,7 +2747,7 @@ O estado é por assunto, desenhado na Etapa 0 junto com o fluxo e gravado pelo c
 }
 ```
 
-Situações do assunto: `aberto` → `ativo` → `resolvido`; desvios `aguardando_cliente` (há expectativa aberta nele) e `para_equipe` (fora do escopo, ação da equipe ou lacuna de cobertura). Situações da ponta: `aberta` → `respondida`; desvios `a_esclarecer` (pedido amplo) e `sem_dado` (lacuna). Expectativa: `aberta` → `cumprida`; desvios `substituida` (o cliente trouxe outra coisa) e `expirada`.
+Situações do assunto: `aberto` → `ativo` → `resolvido`; desvios `aguardando_cliente` (há expectativa aberta nele) e `para_equipe` (fora do escopo, ação da equipe ou lacuna de cobertura). Situações da ponta: `aberta` → `respondida`; desvios `a_esclarecer` (contexto que muda a resposta) e `sem_dado` (lacuna). Expectativa: `aberta` → `cumprida`; desvios `substituida` (o cliente trouxe outra coisa) e `expirada`.
 
 As transições têm guarda, e a guarda é conferida no estado, nunca na leitura:
 
@@ -2710,11 +2794,11 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 | Tipo de assunto | Destino | Ação | Atributos | Fonte |
 | --- | --- | --- | --- | --- |
 | preco_limpeza | ia | responder | preco | tabela de preços |
-| informacoes_unidade | ia | responder (pedido amplo: esclarecer) | reserva, espaco_reservado, rodizio, cardapio | ficha da unidade |
+| informacoes_unidade | ia | responder | reserva, espaco_reservado, rodizio, cardapio | ficha da unidade |
 | agendar | ia | executar (campos: servico, data, periodo) | — | agenda |
 | convenio | equipe | transferir | — | — |
 
-- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo num tipo amplo, a ponta vira `a_esclarecer` com as opções que a base tem para a ocasião.
+- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com um contexto que o cliente não deu, a ponta vira `a_esclarecer` com os contextos que a base tem.
 - É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
 - Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
 - Fato já dito no assunto: o código não repete; usa outro fato da ponta, se houver, ou fecha a ponta.
@@ -3227,8 +3311,8 @@ Fine-tuning não é o primeiro uso do histórico. O gold set é: um conjunto de 
 **Como se constrói (Etapa 0, passo 0.6, e a cada mês depois).**
 
 1. **Curar.** Pseudonimizar (nome, telefone, documento, endereço viram marcador) antes de qualquer leitura por modelo. Selecionar: só conversa que o cliente aprovaria como exemplo entra; conversa ruim entra só como caso de erro, marcada. Sem histórico: as cinco a sete conversas do teste de mesa, encenadas com o atendente, são o gold set v0.
-2. **Mapear tipos de assunto com frequência.** Cada turno do cliente recebe o tipo de assunto do pacote (ou `sem_tipo`, que é lacuna de cobertura); a contagem diz o que o extrator precisa ler bem e quais tipos o pacote do cliente precisa ter primeiro. Arquivo: `docs/quality/gold/intencoes.csv`.
-3. **Anotar por etapa.** Cada turno ganha três rótulos, feitos à mão pelo Matheus ou pelo atendente: *leitura* (o evento que o extrator deveria propor, com o trecho literal), *decisão* (posição antes, evento aceito ou recusado, posição depois, movimento) e *fala de referência* (o que o atendente humano respondeu, quando foi boa). Arquivo: `docs/quality/gold/casos/NN_nome.json`, no formato do caso de `rodar_casos.py`, para o mesmo arquivo servir ao teste.
+2. **Mapear tipos de assunto com frequência.** Cada turno do cliente recebe o tipo de assunto do pacote (ou `sem_tipo`, que é lacuna de cobertura); a contagem diz o que o extrator precisa ler bem e quais tipos o pacote do cliente precisa ter primeiro. Arquivo: `docs/evals/gold/intencoes.csv`.
+3. **Anotar por etapa.** Cada turno ganha três rótulos, feitos à mão pelo Matheus ou pelo atendente: *leitura* (o evento que o extrator deveria propor, com o trecho literal), *decisão* (posição antes, evento aceito ou recusado, posição depois, movimento) e *fala de referência* (o que o atendente humano respondeu, quando foi boa). Arquivo: `docs/evals/gold/casos/NN_nome.json`, no formato do caso de `rodar_casos.py`, para o mesmo arquivo servir ao teste.
 4. **Extrair o tom das falas humanas, não de adjetivos.** Do conjunto de falas de referência saem: o banco de falas por movimento (as três a cinco melhores de cada movimento, `docs/conversation/falas/`); os pares "assim sim, assim não" do guia de voz, tirados de falas reais (uma boa e uma ruim do mesmo movimento); e a régua de tom (o que aparece nas falas ruins vira item da régua: secura, termo interno, gíria). O cliente valida reconhecendo, não descrevendo.
 5. **Separar os conjuntos.** Por conversa, nunca por turno solto: *desenvolvimento* (de onde saem os exemplos dos prompts), *regressão* (roda a cada mudança) e *holdout* (nunca vai a prompt nem a exemplo; é a única medida honesta). Um turno que virou exemplo de prompt não mede mais nada.
 
@@ -3677,7 +3761,7 @@ Fontes: [Pinecone — Understanding cost](https://docs.pinecone.io/guides/manage
 
 ## Memória e estado
 
-O framework separa quatro tipos de estado (ver "Estado"). Cada um tem a sua tecnologia:
+O framework separa quatro tipos de estado (ver "Estado"). Cada um tem a sua tecnologia. Os dados do negócio do cliente não são estado do agente: moram no modelo de dados (ver "Modelo de dados — a árvore do cliente no banco") e chegam à IA pela leitura única.
 
 | Tipo | Tecnologia padrão | Por quê |
 | --- | --- | --- |
@@ -4220,6 +4304,7 @@ Ambientes: desenvolvimento → staging → produção. Staging usa a mesma image
 
 Três estados no `docs/plano-ativo.json`, e só o terceiro publica: **implementado** (código e testes unitários verdes), **validado** (robustez, replay e estabilidade aprovados) e **autorizado para go-live** (documentação atualizada e aprovação expressa do Matheus). Teste verde não é autorização; o script de deploy lê o estado e recusa fora de `autorizado` (trava T5).
 
+- [ ] Auditoria aprovada no commit que vai subir, em um comando (`python scripts/auditar.py`): árvore limpa, bibliotecas iguais ao `requirements.txt`, `pip check`, `pytest`, `ruff`, `bandit`, `pip-audit`, conferências, prova de bloqueio e replay; o registro em `docs/auditorias/` só é gravado com tudo verde ([NIST SP 800-218](https://doi.org/10.6028/NIST.SP.800-218), práticas PW.7 e PW.8)
 - [ ] Estado `autorizado` no plano ativo, com a aprovação registrada
 - [ ] Suíte de erros e suíte de segurança verdes na versão que vai subir
 - [ ] Shadow concluído e diferenças revisadas
@@ -4494,6 +4579,8 @@ Esta etapa é obrigatória e vale para toda peça com modelo, em todo agente, de
 
 Os dois usam a mesma regra: entradas congeladas, todas as candidatas nos mesmos casos, um programa confere o resultado sem opinião no meio, e a meta é escrita antes de ver o número.
 
+Quando o cliente tem conversas reais, o replay delas é obrigatório: `scripts/replay.py` roda cada turno gravado contra o núcleo e compara com o que foi registrado. Todo teste rodado deixa um registro em `docs/evals/rodadas/`: commit, base usada, casos lidos, rodados e pulados. Turno pulado reprova, e o teste é auditado pelo registro, não pela memória de quem rodou ([Langfuse, Datasets](https://langfuse.com/docs/evaluation/experiments/datasets)).
+
 ## Teste de conversa
 
 **O caso.** Uma conversa roteirizada em `tests/casos/NN_nome.json`: qual configuração de cliente (fictício ou real, no mesmo formato de produção), que dia e hora é na conversa (para testar horário sem depender do relógio), o que o cliente escreve em cada turno, e o que tem de acontecer: agenda antes e depois, ligação conferida ou marca, movimento, dado pedido, o que fica gravado. Os casos vêm de três lugares: uma regra do framework (cada obrigatório tem o caso que o prova), um erro encontrado (todo erro vira caso) e uma decisão nova.
@@ -4710,7 +4797,7 @@ Quem roda a bateria é um agente especializado, não a memória de quem está pu
 5. Emitir um relatório: casos rodados, reprovados, diferença em relação à última versão publicada.
 6. Qualquer reprovação bloqueia. A skill não publica e não "ajusta o caso para passar".
 
-O resultado fica em `docs/quality/` com a versão do agente, para que cada publicação tenha a prova de que a bateria rodou.
+O resultado fica em `docs/evals/` com a versão do agente, para que cada publicação tenha a prova de que a bateria rodou.
 
 ## Taxonomia de falhas (ponto de partida)
 
@@ -5594,6 +5681,21 @@ Nenhuma ferramenta, conector ou servidor MCP novo recebe acesso a dados ou execu
 - [ ] Qual teto de custo diário por cliente?
 
 # Fontes
+
+Abertas na revisão de 30/12/2026 (modelo de dados, Investigar que responde com o que tem, auditoria antes do go-live, árvore do projeto, mudança de plano e framework no projeto), consultadas em 30/12/2026. O que cada fonte confirma, o que ajusta e o que não foi adotado está em `docs/decisoes/2026-12-30-base-documentada-arvore-e-mudanca-de-plano.md`:
+
+- [Designing Data-Intensive Applications, parte III](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781491903063/part03.html), Kleppmann — sistema de registro e dado derivado; cada fato em um lugar
+- [Data Ownership in Government](https://www.gov.uk/government/publications/essential-shared-data-assets-and-data-ownership-in-government/data-ownership-in-government-html), governo do Reino Unido, e [information owner](https://csrc.nist.gov/glossary/term/information_owner), NIST — dono e responsável pelo dado. O DAMA-DMBOK é pago e não foi lido
+- [Views](https://www.postgresql.org/docs/18/tutorial-views.html) e [Constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), PostgreSQL — a leitura da IA por visão e o dado válido cobrado pelo banco
+- [Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents), Anthropic, e [arXiv 2311.07509](https://arxiv.org/abs/2311.07509), Sequeda e outros — a IA lê por contrato, não pelas tabelas
+- [Add data tests to your DAG](https://docs.getdbt.com/docs/build/data-tests) e [Semantic Layer vs. Text-to-SQL: 2026 Benchmark Update](https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026), dbt Labs (fornecedor) — teste de dado e leitura por camada
+- [Evolutionary Database Design](https://www.martinfowler.com/articles/evodb.html), Fowler e Sadalage — banco que muda por migração versionada
+- [Datasets](https://langfuse.com/docs/evaluation/experiments/datasets) e [Golden dataset evaluation](https://langfuse.com/resources/engineering/golden-dataset-evaluation), Langfuse — teste com conversas reais e registro da rodada
+- [SP 800-218 (SSDF 1.1)](https://doi.org/10.6028/NIST.SP.800-218), NIST, práticas PO.3, PO.4, PW.4, PW.7 e PW.8, e [IR 8397](https://nvlpubs.nist.gov/nistpubs/ir/2021/NIST.IR.8397.pdf) — verificação com critério escrito e evidência guardada antes de publicar. Inventário de componentes e proveniência (PS.3) não foram adotados
+- [Good Integration Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html) e [Configuration](https://docs.pytest.org/en/latest/customize.html), pytest; [src layout vs flat layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/), PyPA; [venv](https://docs.python.org/3/library/venv.html), Python — a árvore do projeto
+- [How to install Linux on Windows with WSL](https://learn.microsoft.com/en-us/windows/wsl/install), Microsoft — o Linux como ambiente de trabalho em máquina Windows
+- [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), Anthropic, e [Memory](https://code.claude.com/docs/en/memory), Claude Code — instrução é contexto finito, trava é hook, framework sob demanda
+- [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), Nygard; [Architecture Decision Record](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html), Fowler; [Spec Kit: Spec Persistence Models](https://github.github.com/spec-kit/concepts/spec-persistence.html), GitHub — decisão e plano substituídos, não editados
 
 Abertas na revisão de 28/12/2026 (gerenciamento da conversa por assuntos: ligação conferida, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), consultadas em 27 e 28/12/2026:
 

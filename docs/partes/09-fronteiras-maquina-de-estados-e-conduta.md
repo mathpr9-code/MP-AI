@@ -139,7 +139,7 @@ O extrator é um tradutor: transforma o que a pessoa escreveu em algo que o cód
 
 4-6 Decisão (código, guardas G0 a G8)
   → um assunto ativo por vez; os outros ficam abertos e são anunciados
-  → responder só o fato filtrado e ainda não dito; pedido amplo vira pergunta de filtro com as opções da base
+  → responder só o fato filtrado e ainda não dito; pedido sem atributo sai com os itens em destaque; resposta que muda com o contexto vira pergunta com as opções da base
   → fechar só sem ponta aberta e com o check aceito; depois ativa o próximo assunto
   → anunciar a equipe só quando nenhum assunto da IA está aberto; transferir só com aceite
   → marca não conferida: diz o que entendeu ou pergunta; nunca fecha, transfere nem executa
@@ -170,7 +170,7 @@ O estado é por assunto, desenhado na Etapa 0 junto com o fluxo e gravado pelo c
 }
 ```
 
-Situações do assunto: `aberto` → `ativo` → `resolvido`; desvios `aguardando_cliente` (há expectativa aberta nele) e `para_equipe` (fora do escopo, ação da equipe ou lacuna de cobertura). Situações da ponta: `aberta` → `respondida`; desvios `a_esclarecer` (pedido amplo) e `sem_dado` (lacuna). Expectativa: `aberta` → `cumprida`; desvios `substituida` (o cliente trouxe outra coisa) e `expirada`.
+Situações do assunto: `aberto` → `ativo` → `resolvido`; desvios `aguardando_cliente` (há expectativa aberta nele) e `para_equipe` (fora do escopo, ação da equipe ou lacuna de cobertura). Situações da ponta: `aberta` → `respondida`; desvios `a_esclarecer` (contexto que muda a resposta) e `sem_dado` (lacuna). Expectativa: `aberta` → `cumprida`; desvios `substituida` (o cliente trouxe outra coisa) e `expirada`.
 
 As transições têm guarda, e a guarda é conferida no estado, nunca na leitura:
 
@@ -217,11 +217,11 @@ O mapa de cobertura do conhecimento vira o pacote do cliente: por tipo de assunt
 | Tipo de assunto | Destino | Ação | Atributos | Fonte |
 | --- | --- | --- | --- | --- |
 | preco_limpeza | ia | responder | preco | tabela de preços |
-| informacoes_unidade | ia | responder (pedido amplo: esclarecer) | reserva, espaco_reservado, rodizio, cardapio | ficha da unidade |
+| informacoes_unidade | ia | responder | reserva, espaco_reservado, rodizio, cardapio | ficha da unidade |
 | agendar | ia | executar (campos: servico, data, periodo) | — | agenda |
 | convenio | equipe | transferir | — | — |
 
-- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo num tipo amplo, a ponta vira `a_esclarecer` com as opções que a base tem para a ocasião.
+- É do escopo e tem dado: Investigar busca por ponta e responde só o fato que corresponde ao atributo pedido; sem atributo, saem os itens em destaque; quando a resposta muda com um contexto que o cliente não deu, a ponta vira `a_esclarecer` com os contextos que a base tem.
 - É da equipe: o assunto vai para `para_equipe` e espera os da IA fecharem; a ação pode ser coletar antes.
 - Não tem linha, ou tem linha e a fonte não tem dado: **lacuna de cobertura**. A mensagem nomeia o assunto ("Sobre o convênio, eu não tenho essa informação"), não oferece um fato vizinho, grava a lacuna na tabela de alertas e leva o assunto no pacote de handoff, respeitando horário e janela. Lacuna repetida sem tratamento é alerta.
 - Fato já dito no assunto: o código não repete; usa outro fato da ponta, se houver, ou fecha a ponta.

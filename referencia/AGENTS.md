@@ -42,6 +42,9 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
    transfere nem executa (`docs/architecture/dados-estados.md`).
 4. Escopo, atributos e fontes vêm do pacote do cliente, por tipo de assunto; sem linha ou
    sem dado, lacuna de cobertura: alerta e equipe (`docs/conversation/respostas.yaml`).
+   O Investigar cruza o que a base tem do assunto com o pedido: sem atributo, os itens em
+   destaque; faltando o atributo, diz o que tem e transfere; resposta que muda com o
+   contexto, pergunta com as opções da base; nada é dito fora da base (`docs/data/modelo.md`).
 5. O redator recebe orientação, nunca frase: aconteceu, precisa, opções, resposta
    base; os exemplos do prompt ensinam o caminho, não a frase. Verificador em código
    antes de enviar (`prompts/redator.md`, `docs/blocks/resolver.md`).
@@ -52,7 +55,7 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
    parâmetro, consultar o material do modelo na página de Skills do Notion.
 7. Gold set: desenvolvimento, regressão e holdout separados por conversa; o que foi
    exemplo de prompt não mede; juiz LLM só calibrado contra rótulo humano
-   (`docs/quality/gold/`).
+   (`docs/evals/gold/`).
 8. Todo erro vira caso em `tests/error_suite/` antes da correção; nada é publicado
    com a suíte vermelha.
 9. Core e persona separados: regra no core, voz em `persona.yaml` e `voz.yaml`. Toda fala
@@ -72,13 +75,17 @@ Agente conversacional do cliente <cliente>, feito com o Framework de Arquitetura
     ambígua, o caminho seguro. Mesma leitura e mesmos sinais, mesma decisão. Falha no
     extrator é hipótese de arquitetura antes de ser de prompt.
 15. Travas: trabalhar só no passo ativo de `docs/plano-ativo.json`; hooks em
-    `.claude/settings.json` bloqueiam o resto; commit só com pytest e bandit verdes;
-    go-live só no estado `autorizado`.
-16. Stack Python: `requirements.txt` fixo, `pytest`, `bandit`, `ruff`, `debugpy`.
+    `.claude/settings.json` bloqueiam o resto; commit só com pytest, bandit e ruff verdes;
+    go-live só no estado `autorizado` e com a auditoria do commit aprovada
+    (`python scripts/auditar.py`).
+16. Stack Python: `requirements.txt` fixo e sempre instalado, `pytest`, `bandit`, `ruff`,
+    `pip-audit`, `debugpy`; antes de fixar versão, conferir se é a mais recente. Linux; no
+    Windows, WSL. Pastas só as da árvore do projeto (`scripts/conferir_arvore.py`).
 17. Instruções em três camadas: este arquivo (regras de toda sessão e o mapa), importado
     pelo CLAUDE.md, até 200 linhas somando o que carrega sempre; regra de uma parte do
     código em `.claude/rules/` com `paths:`; plano, decisão, histórico e pendências em
-    `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`).
+    `docs/`. A T4 confere (`scripts/conferir_instrucoes.py`). Plano que muda é substituído
+    em arquivo novo, nunca editado; o framework fica em `docs/framework/`, para consulta.
 18. Perguntar com contexto, corrigir na causa, sem remendo: nada fora do passo ativo sem
     proposta (o quê, por quê, verificado, testado, impacto) e sem o `autorizo` do Matheus
     no passo; comando no terminal passa pela mesma trava que a edição; toda correção
@@ -141,4 +148,8 @@ O agente:
 | As travas e o que cada uma bloqueia | `.claude/hooks/` |
 | Limiares das três faixas por campo | `config/faixas.yaml` |
 | Suíte de erros, um caso por arquivo | `tests/error_suite/` |
+| Como os dados do cliente ficam guardados e por onde a IA lê | `docs/data/modelo.md`, `db/migrations/` |
+| Auditoria antes do deploy: critérios e registros | `docs/auditorias/CRITERIOS.md`, `scripts/auditar.py` |
+| A árvore do projeto e o que ela recusa | `scripts/conferir_arvore.py` |
+| O framework, em partes, para consulta (fica em docs/framework/) | `scripts/trazer_framework.py` |
 | Gold set, rodadas de medição e registro de replay | `docs/evals/gold/FORMATO.md`, `docs/evals/rodadas/` |

@@ -28,6 +28,12 @@ Comece por workflow. Só troque um nó por agente quando o gold set mostrar que 
 
 ## Protocolo do redator (narrador)
 
+Três situações chegam marcadas na orientação, e o redator segue a marca:
+
+- **Resposta parcial** (`falta`): primeiro o que a IA tem, depois o que ela não tem, depois o pedido para transferir. Sem estimativa no lugar do dado que falta.
+- **Segunda explicação** (`repetida`): não repete a frase anterior; explica de outro jeito e termina perguntando, de forma cordial, se ficou alguma dúvida.
+- **Terceira repetição**: diz que vai passar para a equipe para o cliente ser atendido melhor, sem repetir o dado pela terceira vez.
+
 A máquina decide e emite uma orientação; o redator compõe a resposta a partir dela; o código verifica. Reprovou: um retry. Reprovou de novo: texto de escape determinístico. O cliente nunca recebe informação errada e nunca fica sem resposta.
 
 **Orientação, não frase.** A máquina entrega conteúdo, não texto. Quando a máquina entrega a frase pronta, o agente fica engessado: repete a mesma fórmula, não adapta ao que o cliente disse e soa robô. É por isso que se usa um modelo generativo no redator: para construir a sentença, no tom da persona, a partir do conteúdo decidido. O que é fixo é o conteúdo; a forma é do redator.
