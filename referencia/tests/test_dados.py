@@ -185,3 +185,28 @@ def test_dado009_destaque_e_restricao_do_banco(con) -> None:
     ):
         with pytest.raises(sqlite3.IntegrityError):
             con.execute(ruim)
+
+
+def test_dado010_preco_que_muda_com_o_contexto_vira_pergunta_e_a_resposta_filtra(con) -> None:
+    fonte = fonte_do_banco(con, PACOTE, HOJE)
+    c = Conversa("c1")
+    reg = turno(c, "qual o preço da limpeza?", [Trecho("i1", "qual o preço da limpeza?", "pergunta")], PACOTE, fonte)
+    assert reg.orientacao["movimento"] == "clarify" and reg.orientacao["opcoes"] == ["adulto", "infantil"]   # opções vêm da base
+    assert reg.orientacao["fatos"] == [] and reg.lacunas == []
+    reg = turno(c, "é para criança", [Trecho("i1", "é para criança", "informacao")], PACOTE, fonte)         # termo do pacote para "infantil"
+    assert reg.orientacao["movimento"] == "answer" and fatos(reg) == ["profissional_servico#bia/limpeza_infantil:preco"]
+    assert len(c.assuntos) == 1
+
+
+def test_dado011_resposta_com_o_termo_do_assunto_segue_no_mesmo_assunto(con) -> None:
+    fonte = fonte_do_banco(con, PACOTE, HOJE)
+    c = Conversa("c1")
+    turno(c, "qual o preço da limpeza?", [Trecho("i1", "qual o preço da limpeza?", "pergunta")], PACOTE, fonte)
+    reg = turno(c, "da limpeza infantil", [Trecho("i1", "da limpeza infantil", "informacao")], PACOTE, fonte)
+    assert reg.orientacao["movimento"] == "answer" and fatos(reg) == ["profissional_servico#bia/limpeza_infantil:preco"]
+    assert len(c.assuntos) == 1 and [p.situacao for p in c.assuntos[0].pontas] == ["respondida"]            # um assunto, uma ponta: nada fica esperando para trás
+
+
+def test_dado012_base_com_uma_resposta_so_nao_pergunta(con) -> None:
+    _, reg = pergunta(con, "qual o preço do clareamento?")
+    assert reg.orientacao["movimento"] == "answer" and fatos(reg) == ["profissional_servico#ana/clareamento:preco"]

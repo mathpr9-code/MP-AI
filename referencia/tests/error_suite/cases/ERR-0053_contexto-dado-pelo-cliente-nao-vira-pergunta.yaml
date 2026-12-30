@@ -1,0 +1,14 @@
+id: ERR-0053
+title: O cliente já disse o contexto - a IA responde direto, só com o fato daquele contexto
+origin: development
+stage: esclarecer
+failure: UNNECESSARY_QUESTION
+critical: true
+mensagem: "quanto é a consulta para criança?"
+traducao:
+  - {id: i1, texto: "quanto é a consulta para criança?", ato: pergunta, mencoes: ["consulta", "criança"]}
+esperado:
+  movimento: answer
+  fatos: [f61]
+  lacunas: []
+  nao: [clarify]

@@ -269,7 +269,7 @@ def com_pergunta_de_escolha() -> Conversa:
 def test_tur002b_opcao_numerada_e_ordinal_sao_ancora() -> None:
     c = com_pergunta_de_escolha()
     reg = turno(c, "a segunda", [t("i1", "a segunda", "informacao")], PACOTE, fonte)
-    assert reg.ligacoes[0]["resposta"] == "espaco_reservado" and reg.orientacao["fatos"] == ["f41"]
+    assert reg.ligacoes[0]["resposta"] == "espaco_reservado" and "espaco_reservado" in c.assunto("A1").chaves   # a escolha vira contexto do assunto
     c = com_pergunta_de_escolha()
     reg = turno(c, "3", [t("i1", "3", "informacao")], PACOTE, fonte)
     assert reg.ligacoes[0]["resposta"] == "rodizio"

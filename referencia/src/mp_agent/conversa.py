@@ -92,6 +92,7 @@ class Fato:
     fonte: str
     ocasioes: tuple[str, ...] = ()            # marcado para um contexto: só sai quando pedido
     destaque: int = 0                         # ordem entre os itens principais do assunto, definida com o cliente; 0 = não é
+    contexto: str = ""                        # o que restringe o fato (adulto, infantil); "" = vale para qualquer pedido
 
 
 Fonte = Callable[[str, dict[str, str]], list[Fato]]   # (tipo de assunto, chaves) -> fatos; [] = sem dado
@@ -333,7 +334,7 @@ def ligar(trechos: list[Trecho], ctx: Contexto, c: Conversa, pacote: Pacote, apo
             termo = _termo_presente(t.texto, tipo.termos)
             if termo:
                 chaves = _chaves_no_texto(t.texto, pacote)
-                aberto = next((a for a in c.abertos() if a.tipo == tipo.id and (not chaves or a.chaves == chaves)), None)
+                aberto = next((a for a in c.abertos() if a.tipo == tipo.id and (not chaves or a.chaves == chaves or set(a.chaves) < set(chaves))), None)
                 if aberto:
                     lig = Ligacao(t.id, aberto.id, "assunto", ancora=termo, conferida=True, chaves=chaves)
                 else:
@@ -342,7 +343,9 @@ def ligar(trechos: list[Trecho], ctx: Contexto, c: Conversa, pacote: Pacote, apo
         # A2 — a expectativa aberta: opção oferecida (literal, número, ordinal) ou valor lido pelo parser
         if lig is None and exp:
             opcoes = [r for r in exp.respostas if not r.startswith("<")]
-            escolhida = _opcao_escolhida(t.texto, opcoes) if exp.tipo == "escolha" else None
+            escolhida = None
+            if exp.tipo == "escolha":               # opção literal, número ou ordinal; ou termo do pacote para a opção
+                escolhida = _opcao_escolhida(t.texto, opcoes) or next((o for o in opcoes if _termo_presente(t.texto, pacote.chaves.get(o, ()))), None)
             if escolhida:
                 lig = Ligacao(t.id, exp.id, "expectativa", resposta=escolhida, ancora=escolhida, conferida=True)
             elif exp.tipo == "coleta" and exp.campo in valores:
@@ -437,6 +440,62 @@ def _para_equipe(c: Conversa, a: Assunto) -> None:
         c.assunto_ativo = None
 
 
+def _dar_contexto(a: Assunto, contextos: dict[str, str]) -> bool:
+    """O cliente disse o contexto que faltava: a ponta que esperava a escolha volta a abrir. Devolve se alguma voltou."""
+    a.chaves.update(contextos)
+    voltou = False
+    for p in a.pontas:
+        if p.situacao == "a_esclarecer" and set(p.opcoes) & set(contextos):
+            p.situacao, p.opcoes, voltou = "aberta", [], True
+    if voltou and a.situacao == "aguardando_cliente":
+        a.situacao = "aberto"
+    return voltou
+
+
+def _responder_ponta(c: Conversa, a: Assunto, ponta: Ponta, texto: str, pacote: Pacote, fonte: Fonte, turno: str,
+                     evidencias: list[Evidencia], lacunas: list[Lacuna]) -> None:
+    """O que a base tem sobre o assunto, cruzado com o que foi pedido. Vale para o pedido e para depois da escolha."""
+    atributo = ponta.atributo
+    fatos = fonte(a.tipo, a.chaves)
+    dados_pelo_cliente = {f.contexto for f in fatos} & set(a.chaves)
+    if dados_pelo_cliente:                          # contexto dado pelo cliente filtra; fato sem contexto vale para qualquer um
+        fatos = [f for f in fatos if not f.contexto or f.contexto in dados_pelo_cliente]
+    if not fatos:
+        ponta.situacao, a.situacao = "sem_dado", "para_equipe"
+        lacunas.append(Lacuna(turno, texto, "sem_dado", a.id))
+        evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], []))
+        return
+    do_contexto = [f for f in fatos if not f.ocasioes or (a.ocasiao in f.ocasioes)]
+    usados = [f for f in fatos if f.atributo == atributo] if atributo else do_contexto
+    if not usados:                                  # a fonte tem dado do assunto, mas não o que foi pedido: diz o que tem e a equipe cuida do que falta
+        tem = _principais([f for f in do_contexto if f.id not in a.fatos_ditos], pacote.limite_itens)
+        ponta.situacao, ponta.fatos = "sem_dado", [f.id for f in tem]
+        _para_equipe(c, a)
+        lacunas.append(Lacuna(turno, texto, "sem_dado", a.id))
+        evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", tem, [f.id for f in fatos if f not in tem]))
+        return
+    contextos = sorted({f.contexto for f in usados if f.contexto})
+    if len(contextos) > 1:                          # a base tem mais de uma resposta e o cliente não disse o que as distingue
+        ponta.situacao, ponta.opcoes = "a_esclarecer", contextos
+        evidencias.append(Evidencia(a.id, ponta.id, "a_esclarecer", [], [f.id for f in fatos]))
+        return
+    novos = [f for f in usados if f.id not in a.fatos_ditos]
+    if not novos:                                   # tudo já foi dito: o cliente repetiu a pergunta, não falta dado
+        pedido = ",".join(sorted(f.id for f in usados))      # a mesma pergunta = os mesmos fatos, com qualquer palavra
+        a.repeticoes[pedido] = a.repeticoes.get(pedido, 0) + 1
+        if a.repeticoes[pedido] >= pacote.limite_explicacoes:
+            ponta.situacao = "respondida"           # duas explicações não resolveram
+            _para_equipe(c, a)
+            return
+        usados = usados if atributo else _principais(usados, pacote.limite_itens)
+        ponta.fatos = [f.id for f in usados]
+        evidencias.append(Evidencia(a.id, ponta.id, "aberta", usados, [f.id for f in fatos if f not in usados], repetida=True))
+        return
+    usados = novos if atributo else _principais(novos, pacote.limite_itens)
+    ponta.fatos = [f.id for f in usados]
+    evidencias.append(Evidencia(a.id, ponta.id, "aberta", usados, [f.id for f in fatos if f not in usados]))
+
+
 def aplicar_expectativa(c: Conversa, ligacoes: list[Ligacao]) -> str | None:
     """Efeito da resposta à expectativa aberta, só com ligação conferida. Devolve o efeito aplicado."""
     exp = c.expectativa
@@ -458,11 +517,7 @@ def aplicar_expectativa(c: Conversa, ligacoes: list[Ligacao]) -> str | None:
             if c.assunto_ativo == alvo.id:
                 c.assunto_ativo = None
     if efeito == "abrir_ponta" and alvo:
-        for p in alvo.pontas:
-            if p.situacao == "a_esclarecer":
-                p.situacao, p.atributo = "aberta", resp.resposta
-        if alvo.situacao == "aguardando_cliente":
-            alvo.situacao = "aberto"
+        _dar_contexto(alvo, {resp.resposta: resp.resposta})
     if efeito == "preencher" and alvo and exp.campo:
         _preencher(alvo, exp.campo, resp.valores[exp.campo])
         if alvo.situacao == "aguardando_cliente":
@@ -524,6 +579,8 @@ def investigar(c: Conversa, ligacoes: list[Ligacao], trechos: list[Trecho], paco
             tipo = pacote.tipos[a.tipo]
             if lig.ocasiao and not a.ocasiao:
                 a.ocasiao = lig.ocasiao
+            if lig.chaves and _dar_contexto(a, lig.chaves):
+                continue                            # a resposta veio com o termo do assunto: segue a ponta que esperava, não abre outra
         if tipo.acao in ("coletar", "executar"):
             for campo, valor in lig.valores.items():      # todo valor lido pelo parser preenche ou corrige o campo
                 if campo in tipo.campos:
@@ -533,40 +590,15 @@ def investigar(c: Conversa, ligacoes: list[Ligacao], trechos: list[Trecho], paco
             continue                                # complemento: não abre ponta
         pedidos.append((a, t))
     for a, t in pedidos:
-        tipo = pacote.tipos[a.tipo]
-        atributo = _termo_presente(t.texto, tipo.atributos)
-        ponta = Ponta(_seq("P", len(a.pontas) + 1), atributo)
+        ponta = Ponta(_seq("P", len(a.pontas) + 1), _termo_presente(t.texto, pacote.tipos[a.tipo].atributos))
         a.pontas.append(ponta)
-        fatos = fonte(tipo.id, a.chaves)
-        if not fatos:
-            ponta.situacao, a.situacao = "sem_dado", "para_equipe"
-            lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
-            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], []))
-            continue
-        do_contexto = [f for f in fatos if not f.ocasioes or (a.ocasiao in f.ocasioes)]
-        usados = [f for f in fatos if f.atributo == atributo] if atributo else do_contexto
-        if not usados:                              # a fonte tem dado do assunto, mas não o que foi pedido: diz o que tem e a equipe cuida do que falta
-            tem = _principais([f for f in do_contexto if f.id not in a.fatos_ditos], pacote.limite_itens)
-            ponta.situacao, ponta.fatos = "sem_dado", [f.id for f in tem]
-            _para_equipe(c, a)
-            lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
-            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", tem, [f.id for f in fatos if f not in tem]))
-            continue
-        novos = [f for f in usados if f.id not in a.fatos_ditos]
-        if not novos:                               # tudo já foi dito: o cliente repetiu a pergunta, não falta dado
-            pedido = ",".join(sorted(f.id for f in usados))      # a mesma pergunta = os mesmos fatos, com qualquer palavra
-            a.repeticoes[pedido] = a.repeticoes.get(pedido, 0) + 1
-            if a.repeticoes[pedido] >= pacote.limite_explicacoes:
-                ponta.situacao = "respondida"       # duas explicações não resolveram
-                _para_equipe(c, a)
-                continue
-            usados = usados if atributo else _principais(usados, pacote.limite_itens)
-            ponta.fatos = [f.id for f in usados]
-            evidencias.append(Evidencia(a.id, ponta.id, "aberta", usados, [f.id for f in fatos if f not in usados], repetida=True))
-            continue
-        usados = novos if atributo else _principais(novos, pacote.limite_itens)
-        ponta.fatos = [f.id for f in usados]
-        evidencias.append(Evidencia(a.id, ponta.id, "aberta", usados, [f.id for f in fatos if f not in usados]))
+        _responder_ponta(c, a, ponta, t.texto, pacote, fonte, turno, evidencias, lacunas)
+    # ponta que esperava a escolha do cliente e recebeu o contexto neste turno
+    for a in c.abertos():
+        if pacote.tipos[a.tipo].acao == "responder":
+            for ponta in a.pontas:
+                if ponta.situacao == "aberta" and not ponta.fatos:
+                    _responder_ponta(c, a, ponta, ponta.atributo or a.trechos[-1], pacote, fonte, turno, evidencias, lacunas)
     # ponta com fato ainda não dito, de turno anterior: a evidência volta até ser dita (assunto que esperou a vez, ou
     # que foi para a equipe por faltar o atributo pedido e ainda tem o que dizer)
     for a in [*c.abertos(), *c.para_equipe()]:
@@ -576,21 +608,6 @@ def investigar(c: Conversa, ligacoes: list[Ligacao], trechos: list[Trecho], paco
                 tem = [f for f in fonte(a.tipo, a.chaves) if f.id in pendentes]
                 if tem:
                     evidencias.append(Evidencia(a.id, ponta.id, ponta.situacao, tem, []))
-    # pontas abertas por escolha do cliente (expectativa "escolha" cumprida) ainda sem fato
-    for a in c.abertos():
-        tipo = pacote.tipos.get(a.tipo or "")
-        if not tipo or tipo.acao != "responder":
-            continue
-        for ponta in a.pontas:
-            if ponta.situacao == "aberta" and ponta.atributo and not ponta.fatos:
-                fatos = [f for f in fonte(a.tipo, a.chaves) if f.atributo == ponta.atributo and f.id not in a.fatos_ditos]
-                if fatos:
-                    ponta.fatos = [f.id for f in fatos]
-                    evidencias.append(Evidencia(a.id, ponta.id, "aberta", fatos, []))
-                else:
-                    ponta.situacao = "sem_dado"
-                    lacunas.append(Lacuna(turno, ponta.atributo, "sem_dado", a.id))
-                    evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], []))
     return evidencias, lacunas, nao_conferidas
 
 

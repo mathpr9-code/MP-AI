@@ -35,8 +35,10 @@ PACOTE = Pacote(
         "preco_limpeza": TipoAssunto("preco_limpeza", ("limpeza",), "ia", atributos=("preco",)),
         "aparelho": TipoAssunto("aparelho", ("aparelho",), "ia", atributos=("preco", "manutencao")),
         "spa": TipoAssunto("spa", ("spa",), "ia", atributos=("como_funciona", "massagem", "banho", "sauna", "esfoliacao")),
+        "consulta": TipoAssunto("consulta", ("consulta",), "ia", atributos=("preco",)),
         "convenio": TipoAssunto("convenio", ("convênio", "convenio"), "equipe", acao="transferir"),
     },
+    chaves={"adulto": ("adulto",), "infantil": ("infantil", "criança")},
     parsers={
         "servico": re.compile(r"\b(limpeza|clareamento|avaliacao|avaliação)\b", re.IGNORECASE),
         "data": re.compile(r"\b(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo|\d{1,2}/\d{1,2})\b", re.IGNORECASE),
@@ -57,6 +59,10 @@ FATOS = {
         Fato("f32", "sauna", "<sauna>", "tabela#3"),
         Fato("f33", "esfoliacao", "<esfoliação>", "tabela#3"),
         Fato("f34", "como_funciona", "<como funciona o spa>", "tabela#3", destaque=1),
+    ],
+    "consulta": [                                                                        # a resposta muda conforme o contexto
+        Fato("f60", "preco", "<preço da consulta de adulto>", "tabela#4", contexto="adulto"),
+        Fato("f61", "preco", "<preço da consulta infantil>", "tabela#4", contexto="infantil"),
     ],
 }
 
@@ -104,7 +110,7 @@ def test_case(case: dict) -> None:
         assert c.assunto(assunto_id).situacao == situacao, case["id"]
     if "dados" in esperado:
         assert reg.orientacao["dados"] == esperado["dados"] or {p.atributo: p.valor for p in c.assunto(reg.orientacao["assunto"] or esperado.get("assunto", "A1")).pontas if p.valor} == esperado["dados"], case["id"]
-    for chave in ("fatos", "falta", "repetida"):
+    for chave in ("fatos", "falta", "repetida", "opcoes"):
         if chave in esperado:
             assert reg.orientacao[chave] == esperado[chave], f"{case['id']}: {chave}\n{reg.orientacao}"
     if "lacunas" in esperado:

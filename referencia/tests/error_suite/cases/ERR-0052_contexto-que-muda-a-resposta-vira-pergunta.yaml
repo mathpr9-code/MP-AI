@@ -1,0 +1,16 @@
+id: ERR-0052
+title: A resposta muda conforme um contexto que o cliente não deu - a IA pergunta, com as opções que a base tem; não diz as duas
+origin: development
+stage: esclarecer
+failure: FALSE_RESOLUTION
+critical: true
+mensagem: "quanto é a consulta?"
+traducao:
+  - {id: i1, texto: "quanto é a consulta?", ato: pergunta, mencoes: ["consulta"]}
+esperado:
+  movimento: clarify
+  opcoes: [adulto, infantil]
+  fatos: []
+  lacunas: []
+  estado: {A1: aguardando_cliente}
+  nao: [answer, check]

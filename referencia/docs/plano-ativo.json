@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
   "plano": "docs/plans/2026-12-30-dados-auditoria-e-arvore.md",
-  "passo_ativo": "ref-06",
+  "passo_ativo": "ref-07",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -179,6 +179,37 @@
         "etapa": "Investigar: a árvore por assunto",
         "fronteira": "F6",
         "rastro": "casos ERR-0047 a ERR-0051; conversa de 30/12/2026 com o Matheus"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-30"
+      }
+    },
+    {
+      "id": "ref-07",
+      "nome": "Esclarecer: pergunta quando a base devolve mais de uma resposta e o cliente não disse o que as distingue",
+      "tipo": "correcao",
+      "arquivos_permitidos": [
+        "src/mp_agent/",
+        "tests/",
+        "docs/",
+        "README.md"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "ERR-0052 e ERR-0053 e os casos DADO-010 a DADO-012 vermelhos antes e verdes depois; suíte inteira verde; auditoria aprovada",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "O fato passa a dizer o contexto que o restringe. Quando os fatos que respondem ao pedido têm contextos diferentes e o cliente não deu nenhum, o Investigar abre a pergunta de escolha com os contextos que a base tem; contexto dado pelo cliente, na pergunta ou na resposta, filtra os fatos e a ponta é respondida. A ponta é respondida por uma função só, no pedido e depois da escolha",
+        "por_que": "Decisão de 30/12/2026 (esclarecer-para-contexto-que-muda-a-resposta): com o pedido amplo respondido direto, a pergunta de escolha ficou sem gatilho, e a IA dizia dois preços sem dizer de quem era cada um",
+        "verificado": "Leitura de ligar(), aplicar_expectativa(), investigar() e fonte_do_banco(): o texto do fato não traz o contexto; a escolha gravava a opção como atributo; resposta com o termo do assunto abria assunto novo e deixava o anterior esperando",
+        "testado": "Casos ERR-0052, ERR-0053 e DADO-010 a DADO-012 escritos antes da mudança e falhando",
+        "impacto": "Pergunta de preço sem dizer adulto ou infantil deixa de listar os dois e vira pergunta; os casos DADO que esperavam os dois preços mudam. Dono (profissional) não vira pergunta: continua dito no texto do fato"
+      },
+      "causa": {
+        "etapa": "Investigar e Esclarecer",
+        "fronteira": "F6",
+        "rastro": "casos ERR-0052, ERR-0053, DADO-010 a DADO-012; conversa de 30/12/2026 com o Matheus"
       },
       "autorizacao": {
         "texto": "autorizo",

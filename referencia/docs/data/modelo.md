@@ -63,6 +63,7 @@ O Investigar pergunta o que existe sobre o assunto e cruza com o que o cliente p
 | Pediu um atributo que existe | Só esse fato |
 | Perguntou do assunto, sem atributo | Os itens em destaque, na ordem da tabela `destaque`; sem destaque, os primeiros fatos, até o limite do pacote. O resto sai quando perguntado; a IA não devolve uma lista de opções |
 | Pediu um atributo que não existe | O que há do assunto, o nome do que falta e a transferência para a equipe; a falta é lacuna de dado |
+| Pediu algo cuja resposta muda com o contexto, sem dizer qual (`adulto` ou `infantil`) | Uma pergunta com os contextos que a base tem; dito o contexto, só o fato dele. Se o cliente já disse, não há pergunta |
 | Repetiu a pergunta já respondida | O mesmo fato de novo, marcado para ser explicado de outro jeito; não é lacuna. Na terceira vez, o assunto vai para a equipe |
 
 Nada é dito fora do que a visão `fato` devolve.

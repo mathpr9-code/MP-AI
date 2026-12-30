@@ -112,7 +112,8 @@ def fonte_do_banco(con: sqlite3.Connection, pacote: Pacote, hoje: date) -> Fonte
                 linhas = [x for x in linhas if x.dono == chave or x.dono not in donos]
             elif chave in contextos:
                 linhas = [x for x in linhas if x.contexto in (chave, TODOS)]
-        return [Fato(f"{x.origem}:{x.atributo}", x.atributo, _texto(x, donos), x.origem, destaque=int(x.destaque)) for x in linhas]
+        return [Fato(f"{x.origem}:{x.atributo}", x.atributo, _texto(x, donos), x.origem, destaque=int(x.destaque),
+                     contexto="" if x.contexto == TODOS else x.contexto) for x in linhas]
 
     return fonte
 
