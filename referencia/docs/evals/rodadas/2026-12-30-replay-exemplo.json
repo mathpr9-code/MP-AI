@@ -1,0 +1,15 @@
+{
+ "tipo": "replay",
+ "data": "2026-12-30T12:31:00+00:00",
+ "commit": "23a73033db186f49dab810f12ba00ab1ad83f957",
+ "base": {
+  "arquivo": "exemplo.jsonl",
+  "arquivos": 1,
+  "sha256": "6440399de51ff7ead005e7777855c008ebed12025bf7734904eea4a4a577dc33"
+ },
+ "lidos": 5,
+ "rodados": 5,
+ "pulados": [],
+ "aprovado": true,
+ "divergencias": []
+}
