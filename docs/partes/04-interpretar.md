@@ -351,7 +351,7 @@ Conversa real sai do caminho feliz o tempo todo. Em vez de prever cada desvio de
 | Informação a mais | Responde a pergunta e já dá outro dado | Várias menções nos trechos | Aceita todos; não pergunta de novo o que já veio |
 | Pedido de humano | "quero falar com atendente" | `pede_humano`, com trecho literal | Vai para Transferir |
 
-Todo padrão tem caso na suíte de erros desde o primeiro dia, em cada estado do processo em que pode acontecer. Os atos são os da lista fechada do extrator; o padrão é reconhecido pela ligação e pela Decisão, não por um ato próprio.
+Todo padrão tem caso na suíte de erros desde o primeiro dia, em cada estado do processo em que pode acontecer. Os atos são os da lista fechada do extrator; o padrão é reconhecido pela ligação e pela Decisão, não por um ato próprio. O padrão é do framework; a configuração é de cada cliente: as formas com que o público dele corrige, desiste ou recusa (dicionário de formas conferidas), os campos obrigatórios e o que fecha ou transfere (guardas e catálogo de perguntas) vêm do pacote do cliente, levantados nas conversas reais.
 
 Fonte: [Rasa — Conversation patterns](https://rasa.com/docs/learn/concepts/conversation-patterns/), documentação de fornecedor.
 
