@@ -1,6 +1,10 @@
 # Modelo de dados, teste com conversas reais, auditoria antes do deploy e árvore única
 
-**Estado:** aguardando aprovação do Matheus. Decisão: `docs/decisoes/2026-12-29-modelo-de-dados-auditoria-e-arvore.md`.
+**Substituído por `2026-12-30-base-documentada-dados-auditoria-e-arvore.md` em 30/12/2026.** Aprovado pelo Matheus em
+30/12 e substituído no mesmo dia, antes de qualquer commit de execução: faltava a base documentada do modelo de dados.
+Fica aqui como registro; não é mais o plano que vale.
+
+**Estado:** substituído. Decisão: `docs/decisoes/2026-12-29-modelo-de-dados-auditoria-e-arvore.md`.
 Ponto de partida: commit `4905ae4`. Cada fase tem um portão; a seguinte só começa depois dele.
 
 ## O que existe hoje e o que falta
