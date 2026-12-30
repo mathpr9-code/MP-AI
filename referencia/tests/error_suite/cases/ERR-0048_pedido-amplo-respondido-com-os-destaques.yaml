@@ -1,0 +1,14 @@
+id: ERR-0048
+title: Pedido amplo sobre assunto grande é respondido com os itens em destaque, na ordem do cliente; não vira pergunta de opções
+origin: development
+stage: investigar
+failure: UNNECESSARY_QUESTION
+critical: true
+mensagem: "como funciona o spa?"
+traducao:
+  - {id: i1, texto: "como funciona o spa?", ato: pergunta, mencoes: ["spa"]}
+esperado:
+  movimento: answer
+  fatos: [f34, f30, f31]
+  lacunas: []
+  nao: [clarify, ask_which]

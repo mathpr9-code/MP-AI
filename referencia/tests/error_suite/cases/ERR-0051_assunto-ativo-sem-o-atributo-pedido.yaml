@@ -1,0 +1,22 @@
+id: ERR-0051
+title: Assunto já ativo e o cliente pede um atributo que a base não tem - vai para a equipe, não vira "algo mais?"
+origin: development
+stage: investigar
+failure: FALSE_RESOLUTION
+critical: true
+antes:
+  assuntos:
+    - {id: A1, tipo: aparelho, trecho: "como é a manutenção do aparelho?", situacao: ativo, fatos_ditos: [f20]}
+  ativo: A1
+  enviado: "<manutenção do aparelho>. Posso ajudar em algo mais?"
+  pergunta: check_de_fechamento
+mensagem: "e o preço do aparelho?"
+traducao:
+  - {id: i1, texto: "e o preço do aparelho?", ato: pergunta, mencoes: ["aparelho"]}
+esperado:
+  movimento: announce_transfer
+  estado: {A1: para_equipe}
+  fatos: []
+  falta: [preco]
+  lacunas: [sem_dado]
+  nao: [check, answer]

@@ -34,6 +34,7 @@ PACOTE = Pacote(
         "cancelar": TipoAssunto("cancelar", ("cancelar", "cancela"), "ia", acao="executar", campos=()),
         "preco_limpeza": TipoAssunto("preco_limpeza", ("limpeza",), "ia", atributos=("preco",)),
         "aparelho": TipoAssunto("aparelho", ("aparelho",), "ia", atributos=("preco", "manutencao")),
+        "spa": TipoAssunto("spa", ("spa",), "ia", atributos=("como_funciona", "massagem", "banho", "sauna", "esfoliacao")),
         "convenio": TipoAssunto("convenio", ("convênio", "convenio"), "equipe", acao="transferir"),
     },
     parsers={
@@ -50,6 +51,13 @@ PACOTE = Pacote(
 FATOS = {
     "preco_limpeza": [Fato("f12", "preco", "<preço da limpeza>", "tabela#1")],
     "aparelho": [Fato("f20", "manutencao", "<manutenção do aparelho>", "tabela#2")],   # a base tem a manutenção, não o preço
+    "spa": [                                                                             # assunto grande: três itens em destaque, definidos com o cliente
+        Fato("f30", "massagem", "<massagem>", "tabela#3", destaque=2),
+        Fato("f31", "banho", "<banho>", "tabela#3", destaque=3),
+        Fato("f32", "sauna", "<sauna>", "tabela#3"),
+        Fato("f33", "esfoliacao", "<esfoliação>", "tabela#3"),
+        Fato("f34", "como_funciona", "<como funciona o spa>", "tabela#3", destaque=1),
+    ],
 }
 
 
@@ -64,7 +72,7 @@ def load_cases() -> list[dict]:
 def montar(antes: dict) -> Conversa:
     c = Conversa("suite")
     for a in antes.get("assuntos", []):
-        assunto = Assunto(a["id"], a.get("tipo"), [a.get("trecho", "")], a.get("situacao", "aberto"), chaves=dict(a.get("chaves", {})), fatos_ditos=list(a.get("fatos_ditos", [])))
+        assunto = Assunto(a["id"], a.get("tipo"), [a.get("trecho", "")], a.get("situacao", "aberto"), chaves=dict(a.get("chaves", {})), fatos_ditos=list(a.get("fatos_ditos", [])), repeticoes=dict(a.get("repeticoes", {})))
         tipo = PACOTE.tipos.get(a.get("tipo") or "")
         if tipo and tipo.acao in ("coletar", "executar"):
             assunto.pontas = [Ponta(f"P{i + 1}", campo) for i, campo in enumerate(tipo.campos)]
@@ -96,6 +104,11 @@ def test_case(case: dict) -> None:
         assert c.assunto(assunto_id).situacao == situacao, case["id"]
     if "dados" in esperado:
         assert reg.orientacao["dados"] == esperado["dados"] or {p.atributo: p.valor for p in c.assunto(reg.orientacao["assunto"] or esperado.get("assunto", "A1")).pontas if p.valor} == esperado["dados"], case["id"]
+    for chave in ("fatos", "falta", "repetida"):
+        if chave in esperado:
+            assert reg.orientacao[chave] == esperado[chave], f"{case['id']}: {chave}\n{reg.orientacao}"
+    if "lacunas" in esperado:
+        assert [lac["motivo"] for lac in reg.lacunas] == esperado["lacunas"], case["id"]
     if "campo" in esperado:
         assert reg.orientacao["campo"] == esperado["campo"], case["id"]
     if "reprova" in esperado:

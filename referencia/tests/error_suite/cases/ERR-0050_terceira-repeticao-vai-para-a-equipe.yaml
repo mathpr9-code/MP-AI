@@ -1,0 +1,20 @@
+id: ERR-0050
+title: Terceira vez da mesma pergunta - duas explicações não resolveram, o assunto vai para a equipe
+origin: development
+stage: investigar
+failure: LOOP
+critical: true
+antes:
+  assuntos:
+    - {id: A1, tipo: preco_limpeza, trecho: "quanto é a limpeza?", situacao: ativo, fatos_ditos: [f12], repeticoes: {f12: 1}}
+  ativo: A1
+  enviado: "<preço da limpeza, explicado de outro jeito>. Ficou alguma dúvida?"
+  pergunta: check_de_fechamento
+mensagem: "mas quanto é a limpeza?"
+traducao:
+  - {id: i1, texto: "mas quanto é a limpeza?", ato: pergunta, mencoes: ["limpeza"]}
+esperado:
+  movimento: announce_transfer
+  estado: {A1: para_equipe}
+  lacunas: []
+  nao: [answer, check]

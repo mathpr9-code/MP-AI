@@ -1,0 +1,21 @@
+id: ERR-0049
+title: Cliente repete a pergunta já respondida - a IA responde de novo, marcada para nova explicação, sem lacuna de dado
+origin: development
+stage: investigar
+failure: FALSE_GAP
+critical: true
+antes:
+  assuntos:
+    - {id: A1, tipo: preco_limpeza, trecho: "quanto é a limpeza?", situacao: ativo, fatos_ditos: [f12]}
+  ativo: A1
+  enviado: "<preço da limpeza>. Posso ajudar em algo mais?"
+  pergunta: check_de_fechamento
+mensagem: "quanto é a limpeza mesmo?"
+traducao:
+  - {id: i1, texto: "quanto é a limpeza mesmo?", ato: pergunta, mencoes: ["limpeza"]}
+esperado:
+  movimento: answer
+  fatos: [f12]
+  repetida: true
+  lacunas: []
+  estado: {A1: ativo}

@@ -1,5 +1,5 @@
 id: ERR-0047
-title: Assunto com dado, mas sem o atributo pedido, vai para a equipe; não vira "algo mais?"
+title: Falta o atributo pedido e há outro dado do assunto - a IA diz o que tem, diz o que falta e transfere
 origin: development
 stage: investigar
 failure: FALSE_RESOLUTION
@@ -10,4 +10,7 @@ traducao:
 esperado:
   movimento: announce_transfer
   estado: {A1: para_equipe}
+  fatos: [f20]
+  falta: [preco]
+  lacunas: [sem_dado]
   nao: [check, answer, close]

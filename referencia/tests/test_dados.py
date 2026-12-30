@@ -59,7 +59,8 @@ def test_dado004_so_o_atributo_pedido(con) -> None:
 
 def test_dado005_dona_que_nao_faz_o_servico_e_lacuna_nao_preco_de_outra(con) -> None:
     c, reg = pergunta(con, "qual o preço do clareamento com a bia?")
-    assert reg.orientacao["movimento"] == "announce_transfer" and not reg.orientacao["fatos"]
+    assert reg.orientacao["movimento"] == "announce_transfer" and reg.orientacao["falta"] == ["preco"]
+    assert fatos(reg) == ["servico#clareamento:duracao"]                             # diz o que tem do assunto; o preço de outra não entra
     assert [lac["motivo"] for lac in reg.lacunas] == ["sem_dado"]
     assert c.assuntos[0].situacao == "para_equipe"
 
@@ -72,7 +73,8 @@ def test_dado006_profissional_inativo_nao_chega_a_ia(con) -> None:
 def test_dado007_fato_vencido_nao_e_dito_vira_lacuna(con) -> None:
     con.execute("UPDATE profissional_servico SET valido_ate = '2026-12-29' WHERE profissional_id = 'bia' AND servico_id = 'limpeza_infantil'")
     c, reg = pergunta(con, "qual o preço da limpeza infantil?")
-    assert not reg.orientacao["fatos"] and [lac["motivo"] for lac in reg.lacunas] == ["sem_dado"]
+    assert fatos(reg) == ["servico#limpeza_infantil:duracao"] and reg.orientacao["falta"] == ["preco"]   # o preço vencido não é dito
+    assert [lac["motivo"] for lac in reg.lacunas] == ["sem_dado"]
     assert c.assuntos[0].situacao == "para_equipe"
     con.execute("UPDATE profissional_servico SET valido_ate = '2026-12-30' WHERE profissional_id = 'bia' AND servico_id = 'limpeza_infantil'")
     _, reg = pergunta(con, "qual o preço da limpeza infantil?")
@@ -145,9 +147,9 @@ def test_alcance_acusa_fato_em_dois_lugares_e_fato_sem_dono(con) -> None:
     con.execute("DROP VIEW fato")
     con.execute("""CREATE VIEW fato AS
         SELECT 'servico/limpeza' AS endereco, 'preco' AS atributo, 'ana' AS dono, 'adulto' AS contexto, '18000' AS valor, 'centavos' AS unidade,
-               'tabela_a#1' AS origem, '2026-12-01' AS atualizado_em, NULL AS valido_ate
-        UNION ALL SELECT 'servico/limpeza', 'preco', 'ana', 'adulto', '17000', 'centavos', 'tabela_b#9', '2026-12-01', NULL
-        UNION ALL SELECT 'servico/limpeza', 'duracao', '', 'adulto', '40', 'minutos', 'servico#x', '2026-12-01', NULL""")
+               'tabela_a#1' AS origem, '2026-12-01' AS atualizado_em, NULL AS valido_ate, 0 AS destaque
+        UNION ALL SELECT 'servico/limpeza', 'preco', 'ana', 'adulto', '17000', 'centavos', 'tabela_b#9', '2026-12-01', NULL, 0
+        UNION ALL SELECT 'servico/limpeza', 'duracao', '', 'adulto', '40', 'minutos', 'servico#x', '2026-12-01', NULL, 0""")
     pacote = Pacote(tipos={"limpeza": TipoAssunto("limpeza", ("limpeza",), "ia", atributos=("preco", "duracao"), fonte="servico/limpeza")})
     problemas = conferir_alcance(con, pacote, HOJE)
     assert "servico/limpeza: 'preco' de ana (adulto) está em dois lugares: tabela_a#1, tabela_b#9" in problemas
@@ -165,3 +167,21 @@ def test_migracoes_rodam_em_ordem_e_uma_vez_so(tmp_path) -> None:
         (pasta / "0003_c.sql").write_text("INSERT INTO t VALUES (3);", encoding="utf-8")
         assert migrar(con, pasta) == ["0003_c.sql"]
         assert [n for (n,) in con.execute("SELECT n FROM t ORDER BY n")] == [1, 2, 3]
+
+
+def test_dado008_pedido_sem_atributo_sai_com_os_destaques_do_banco_na_ordem(con) -> None:
+    _, reg = pergunta(con, "me fala do clareamento")
+    assert reg.orientacao["movimento"] == "answer"
+    assert reg.orientacao["fatos"] == ["profissional_servico#ana/clareamento:preco", "servico#clareamento:duracao"]   # ordem definida com o cliente
+    assert "profissional_servico#ana/clareamento:profissional" in reg.evidencias[0]["fora_do_pedido"]                 # o resto sai quando perguntado
+    assert reg.lacunas == []
+
+
+def test_dado009_destaque_e_restricao_do_banco(con) -> None:
+    for ruim in (
+        "INSERT INTO destaque (endereco, atributo, ordem, atualizado_em) VALUES ('servico/clareamento', 'preco', 3, '2026-12-30')",        # o mesmo item duas vezes
+        "INSERT INTO destaque (endereco, atributo, ordem, atualizado_em) VALUES ('servico/clareamento', 'profissional', 1, '2026-12-30')",  # dois itens na mesma posição
+        "INSERT INTO destaque (endereco, atributo, ordem, atualizado_em) VALUES ('servico/limpeza', 'preco', 0, '2026-12-30')",             # ordem fora do permitido
+    ):
+        with pytest.raises(sqlite3.IntegrityError):
+            con.execute(ruim)

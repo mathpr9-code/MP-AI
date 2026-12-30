@@ -34,6 +34,7 @@ contexto, com o mesmo `tipo`.
 | `profissional` | Quem atende e se está atendendo | Gerência da clínica | Recepção |
 | `servico` | O que é oferecido, a quem se destina e quanto dura | Gerência da clínica | Recepção |
 | `profissional_servico` | Quem faz cada serviço e por quanto | Cada profissional, com aprovação da gerência | Recepção |
+| `destaque` | Quais são os itens principais de cada assunto, e em que ordem | Gerência da clínica, na lista levada a ela na Etapa 0 | Quem conduz o projeto |
 
 Sem os dois nomes, a tabela não entra no modelo.
 
@@ -50,9 +51,21 @@ A IA não consulta as tabelas. O Investigar lê a visão `fato`:
 | `valor`, `unidade` | O dado e como apresentá-lo |
 | `origem` | Tabela e linha de onde saiu; vai junto com o fato até o registro do turno |
 | `atualizado_em`, `valido_ate` | Quando foi atualizado e até quando vale; vazio em `valido_ate` é sem prazo |
+| `destaque` | A ordem do fato entre os itens principais do assunto; `0` quando não é item principal |
 
 O pacote do cliente liga cada tipo de assunto a um endereço (campo `fonte`). Fato vencido não é dito: o Investigar
 registra a lacuna e o assunto vai para a equipe.
+
+O Investigar pergunta o que existe sobre o assunto e cruza com o que o cliente pediu (decisões de 30/12/2026):
+
+| O que o cliente fez | O que sai |
+|---|---|
+| Pediu um atributo que existe | Só esse fato |
+| Perguntou do assunto, sem atributo | Os itens em destaque, na ordem da tabela `destaque`; sem destaque, os primeiros fatos, até o limite do pacote. O resto sai quando perguntado; a IA não devolve uma lista de opções |
+| Pediu um atributo que não existe | O que há do assunto, o nome do que falta e a transferência para a equipe; a falta é lacuna de dado |
+| Repetiu a pergunta já respondida | O mesmo fato de novo, marcado para ser explicado de outro jeito; não é lacuna. Na terceira vez, o assunto vai para a equipe |
+
+Nada é dito fora do que a visão `fato` devolve.
 
 ## O que é conferido
 

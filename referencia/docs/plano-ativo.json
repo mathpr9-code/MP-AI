@@ -1,7 +1,7 @@
 {
   "projeto": "mp-agent-reference",
   "plano": "docs/plans/2026-12-30-dados-auditoria-e-arvore.md",
-  "passo_ativo": "ref-05",
+  "passo_ativo": "ref-06",
   "sempre_editaveis": [
     "docs/decisoes/",
     "docs/historico.md",
@@ -147,6 +147,38 @@
         "verificado": "Onze princípios confrontados com fontes em 30/12/2026 e aprovados pelo Matheus (base documentada do plano do framework)",
         "testado": "Casos escritos antes do código e falhando: alcance, fato vencido, restrições, árvore, plano substituído, framework sem versão, registro de rodada com turno pulado",
         "impacto": "Arquivos novos e conferências novas na referência; o núcleo não muda além do campo fonte do tipo de assunto; projeto que copiar a T4 nova precisa de docs/framework/ com VERSAO"
+      },
+      "autorizacao": {
+        "texto": "autorizo",
+        "por": "Matheus Pereira Ribeiro",
+        "em": "2026-12-30"
+      }
+    },
+    {
+      "id": "ref-06",
+      "nome": "Investigar responde com o que tem: resposta parcial, pedido amplo respondido, itens em destaque e pergunta repetida",
+      "tipo": "correcao",
+      "arquivos_permitidos": [
+        "src/mp_agent/",
+        "db/",
+        "tests/",
+        "docs/",
+        "README.md"
+      ],
+      "ferramentas_permitidas": [],
+      "criterio": "ERR-0047 (novo esperado) e ERR-0048 a ERR-0051 vermelhos antes e verdes depois; suíte inteira verde; auditoria aprovada",
+      "estado": "implementado",
+      "proposta": {
+        "o_que": "O Investigar traz o que a fonte tem do assunto e cruza com o pedido: falta o atributo pedido, a orientação leva os fatos que existem, o que falta e a transferência; pedido sem atributo é respondido com os fatos em destaque, sem pergunta de opções; pergunta repetida é respondida de novo, marcada para nova explicação, e na terceira vez o assunto vai para a equipe; destaque gravado no modelo de dados (migração 0002) e lido pela visão fato",
+        "por_que": "Decisões de 30/12/2026 (investigar-responde-com-o-que-tem e itens-principais-terceira-repeticao-e-alerta): a referência devolvia o pedido amplo como pergunta, transferia sem dizer o que tinha e gravava lacuna falsa quando o cliente repetia a pergunta",
+        "verificado": "Leitura de investigar() e decidir(): o ramo amplo abre ponta a_esclarecer com opções do pacote; o ramo sem o atributo só marca para a equipe; o ramo do fato já dito grava lacuna sem_dado; assunto ativo marcado para a equipe continuava ativo e caía no check",
+        "testado": "Casos ERR-0047 (esperado novo) e ERR-0048 a ERR-0051 escritos antes da mudança e falhando",
+        "impacto": "Saem os campos amplo e opcoes_por_ocasiao do tipo de assunto; os casos CONV-002, CONV-004 e CONV-005 mudam (o segundo assunto é respondido, não esclarecido); a visão fato ganha a coluna destaque; a orientação ganha falta e repetida. O movimento clarify e a pergunta de escolha ficam sem gatilho no núcleo: decisão do Matheus se saem ou se passam a valer para contexto que muda a resposta"
+      },
+      "causa": {
+        "etapa": "Investigar: a árvore por assunto",
+        "fronteira": "F6",
+        "rastro": "casos ERR-0047 a ERR-0051; conversa de 30/12/2026 com o Matheus"
       },
       "autorizacao": {
         "texto": "autorizo",

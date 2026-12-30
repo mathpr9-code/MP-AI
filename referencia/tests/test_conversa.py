@@ -8,9 +8,12 @@ import pytest
 
 from mp_agent.conversa import (
     Apontamento,
+    Assunto,
     Conversa,
+    Expectativa,
     Fato,
     Pacote,
+    Ponta,
     TipoAssunto,
     TipoPergunta,
     Trecho,
@@ -28,8 +31,7 @@ PACOTE = Pacote(
     tipos={
         "ceia_natal": TipoAssunto("ceia_natal", ("ceia de natal", "ceia"), "ia", atributos=("horario", "valor", "vegetariana")),
         "informacoes_unidade": TipoAssunto("informacoes_unidade", ("informações sobre", "informacoes sobre", "saber sobre"), "ia",
-                                           atributos=("reserva", "espaco_reservado", "rodizio", "cardapio"), amplo=True,
-                                           opcoes_por_ocasiao={"lua_de_mel": ("reserva", "espaco_reservado", "rodizio")}),
+                                           atributos=("reserva", "espaco_reservado", "rodizio", "cardapio")),
         "cancelamento": TipoAssunto("cancelamento", ("cancelar", "cancelamento"), "equipe", acao="transferir"),
     },
     ocasioes={"lua_de_mel": ("lua de mel",)},
@@ -47,9 +49,9 @@ FATOS = {
         Fato("f33", "vegetariana", "<opção vegetariana>", "eventos#1", ("restricao_alimentar",)),  # só quando pedido
     ],
     ("informacoes_unidade", "gramado"): [
-        Fato("f40", "reserva", "<como reservar>", "unidades#2"),
-        Fato("f41", "espaco_reservado", "<espaço a dois>", "unidades#2", ("lua_de_mel",)),
-        Fato("f42", "rodizio", "<rodízio>", "unidades#2"),
+        Fato("f40", "reserva", "<como reservar>", "unidades#2", destaque=1),       # destaques definidos com o cliente
+        Fato("f41", "espaco_reservado", "<espaço a dois>", "unidades#2", ("lua_de_mel",), destaque=2),
+        Fato("f42", "rodizio", "<rodízio>", "unidades#2", destaque=3),
         Fato("f43", "cardapio", "<cardápio>", "unidades#2"),
     ],
 }
@@ -92,7 +94,7 @@ def ate_conv002_dois_assuntos_na_mesma_mensagem() -> Conversa:
     assert (a2.tipo, a2.situacao, a2.para, a2.ocasiao) == ("informacoes_unidade", "aberto", "meu filho", "lua_de_mel")
     assert reg.orientacao["movimento"] == "answer" and reg.orientacao["assunto"] == "A1"
     assert reg.orientacao["anunciar"] == ["A2"]                       # anuncia; não responde os dois de uma vez
-    assert a2.pontas[0].situacao == "a_esclarecer" and a2.pontas[0].opcoes == ["reserva", "espaco_reservado", "rodizio"]
+    assert a2.pontas[0].situacao == "aberta" and a2.pontas[0].fatos == ["f40", "f41", "f42"]   # pedido amplo: os destaques, não uma pergunta
     assert sorted(a1.fatos_ditos) == ["f31", "f32"]                    # f33 é marcado para um contexto: só sai quando pedido
     return c
 
@@ -114,26 +116,25 @@ def ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha() -> Conversa:
     return c
 
 
-def ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro() -> Conversa:
+def ate_conv004_fecha_o_primeiro_e_responde_o_segundo_com_os_destaques() -> Conversa:
     c = ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha()
     reg = turno(c, "só isso", [t("i1", "só isso", "confirmacao")], PACOTE, fonte)
     assert reg.orientacao["efeito"] == "fechar_assunto" and c.assunto("A1").situacao == "resolvido"
-    assert reg.orientacao["movimento"] == "clarify" and reg.orientacao["assunto"] == "A2"
-    assert reg.orientacao["opcoes"] == ["reserva", "espaco_reservado", "rodizio"]
-    assert c.expectativa.tipo == "escolha" and c.assunto("A2").situacao == "aguardando_cliente"
+    assert reg.orientacao["movimento"] == "answer" and reg.orientacao["assunto"] == "A2"
+    assert reg.orientacao["fatos"] == ["f40", "f41", "f42"]                       # o que esperou a vez é respondido; o cardápio fica para quando perguntarem
+    assert c.expectativa.tipo == "check_de_fechamento" and c.assunto("A2").situacao == "ativo"
     return c
 
 
-def ate_conv005_pedido_amplo_resolvido_pela_opcao_literal() -> Conversa:
-    c = ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
-    reg = turno(c, "ele quer saber da reserva", [t("i1", "ele quer saber da reserva", "pedido", "reserva")], PACOTE, fonte)
-    assert reg.ligacoes[0]["ancora"] == "reserva" and reg.orientacao["efeito"] == "abrir_ponta"
-    assert reg.orientacao["movimento"] == "answer" and reg.orientacao["fatos"] == ["f40"]
+def ate_conv005_o_que_ficou_fora_dos_destaques_sai_quando_perguntado() -> Conversa:
+    c = ate_conv004_fecha_o_primeiro_e_responde_o_segundo_com_os_destaques()
+    reg = turno(c, "ele quer saber do cardápio de gramado", [t("i1", "ele quer saber do cardápio de gramado", "pedido", "cardápio", "gramado")], PACOTE, fonte, apontamentos=[Apontamento("i1", "A2")])
+    assert reg.orientacao["movimento"] == "answer" and reg.orientacao["fatos"] == ["f43"]
     return c
 
 
 def test_conv006_encerra_quando_nada_fica_aberto() -> None:
-    c = ate_conv005_pedido_amplo_resolvido_pela_opcao_literal()
+    c = ate_conv005_o_que_ficou_fora_dos_destaques_sai_quando_perguntado()
     reg = turno(c, "ok obrigado", [t("i1", "ok", "confirmacao"), t("i2", "obrigado", "agradecimento")], PACOTE, fonte)
     assert reg.orientacao["movimento"] == "close"                                 # nada para a equipe: não transfere
     assert all(a.situacao == "resolvido" for a in c.assuntos)
@@ -195,7 +196,7 @@ def test_conv011_versao_antiga_nao_grava() -> None:
 
 
 def test_conv012_replay_do_registro_reconstroi_o_mesmo_estado() -> None:
-    a = ate_conv005_pedido_amplo_resolvido_pela_opcao_literal()
+    a = ate_conv005_o_que_ficou_fora_dos_destaques_sai_quando_perguntado()
     b = nova()
     for reg in a.turnos:
         turno(b, reg.mensagem, [Trecho(**x) for x in reg.traducao], PACOTE, fonte,
@@ -228,12 +229,12 @@ def test_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha() -> None:
     ate_conv003_duvida_no_meio_fica_no_assunto_ativo_e_nao_fecha()
 
 
-def test_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro() -> None:
-    ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
+def test_conv004_fecha_o_primeiro_e_responde_o_segundo_com_os_destaques() -> None:
+    ate_conv004_fecha_o_primeiro_e_responde_o_segundo_com_os_destaques()
 
 
-def test_conv005_pedido_amplo_resolvido_pela_opcao_literal() -> None:
-    ate_conv005_pedido_amplo_resolvido_pela_opcao_literal()
+def test_conv005_o_que_ficou_fora_dos_destaques_sai_quando_perguntado() -> None:
+    ate_conv005_o_que_ficou_fora_dos_destaques_sai_quando_perguntado()
 
 
 # --------------------------------------------------------------------------- casos TUR do framework, no modelo novo
@@ -254,11 +255,22 @@ def test_tur002_forma_conferida_resolve_sem_apontamento_do_modelo() -> None:
     assert reg.ligacoes[0]["ancora"] == "forma:so isso" and c.assunto("A1").situacao == "resolvido"
 
 
+def com_pergunta_de_escolha() -> Conversa:
+    """Estado montado à mão: uma pergunta de escolha aberta, com as opções na ordem em que foram enviadas."""
+    c = nova()
+    opcoes = ["reserva", "espaco_reservado", "rodizio"]
+    c.assuntos.append(Assunto("A1", "informacoes_unidade", ["informações sobre gramado"], "aguardando_cliente", chaves={"gramado": "gramado"},
+                              pontas=[Ponta("P1", None, "a_esclarecer", opcoes=opcoes)]))
+    c.ultima_fala = "<reserva, espaço reservado ou rodízio?>"
+    c.expectativa = Expectativa("E1", "escolha", "A1", c.ultima_fala, {op: "abrir_ponta" for op in opcoes}, "t0")
+    return c
+
+
 def test_tur002b_opcao_numerada_e_ordinal_sao_ancora() -> None:
-    c = ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
+    c = com_pergunta_de_escolha()
     reg = turno(c, "a segunda", [t("i1", "a segunda", "informacao")], PACOTE, fonte)
     assert reg.ligacoes[0]["resposta"] == "espaco_reservado" and reg.orientacao["fatos"] == ["f41"]
-    c = ate_conv004_fecha_o_primeiro_e_ativa_o_segundo_com_a_pergunta_de_filtro()
+    c = com_pergunta_de_escolha()
     reg = turno(c, "3", [t("i1", "3", "informacao")], PACOTE, fonte)
     assert reg.ligacoes[0]["resposta"] == "rodizio"
 

@@ -1,7 +1,7 @@
 """Modelo de dados: a leitura que liga o banco à árvore do Investigar (decisões de 29 e 30/12/2026).
 
 O banco guarda cada fato em um lugar só (`db/migrations/`). A IA não lê tabela: lê a visão `fato`,
-uma linha por fato, com endereço, atributo, dono, contexto, valor, origem e validade. O pacote do
+uma linha por fato, com endereço, atributo, dono, contexto, valor, origem, validade e destaque. O pacote do
 cliente aponta cada tipo de assunto para um endereço (`TipoAssunto.fonte`); o Investigar pede por
 atributo, e a ponta só fecha com o que veio daqui.
 
@@ -33,7 +33,7 @@ FORMATOS = {
 }
 NOMEIA_O_DONO = "nome"                            # o valor já diz de quem é: não repete o dono no texto
 SEM_PRAZO = ("valido_ate",)                       # únicas colunas que podem ficar vazias
-LER_TUDO = "SELECT endereco, atributo, dono, contexto, valor, unidade, origem, atualizado_em, valido_ate FROM fato ORDER BY endereco, atributo, dono, contexto, origem"
+LER_TUDO = "SELECT endereco, atributo, dono, contexto, valor, unidade, origem, atualizado_em, valido_ate, destaque FROM fato ORDER BY endereco, atributo, dono, contexto, origem"
 TABELAS = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
 COLUNAS = "SELECT name, \"notnull\", pk FROM pragma_table_info(?) ORDER BY cid"
 REFERENCIAS = "SELECT \"from\" FROM pragma_foreign_key_list(?)"
@@ -52,6 +52,7 @@ class Linha:
     origem: str
     atualizado_em: str
     valido_ate: str               # "" = sem prazo
+    destaque: str = "0"           # ordem entre os itens principais do assunto; "0" = não é
 
     def vencido(self, hoje: date) -> bool:
         return bool(self.valido_ate) and self.valido_ate < hoje.isoformat()
@@ -111,7 +112,7 @@ def fonte_do_banco(con: sqlite3.Connection, pacote: Pacote, hoje: date) -> Fonte
                 linhas = [x for x in linhas if x.dono == chave or x.dono not in donos]
             elif chave in contextos:
                 linhas = [x for x in linhas if x.contexto in (chave, TODOS)]
-        return [Fato(f"{x.origem}:{x.atributo}", x.atributo, _texto(x, donos), x.origem) for x in linhas]
+        return [Fato(f"{x.origem}:{x.atributo}", x.atributo, _texto(x, donos), x.origem, destaque=int(x.destaque)) for x in linhas]
 
     return fonte
 

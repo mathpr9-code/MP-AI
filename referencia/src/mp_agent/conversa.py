@@ -44,8 +44,6 @@ class TipoAssunto:
     destino: Destino
     acao: Acao = "responder"
     atributos: tuple[str, ...] = ()           # o que a fonte sabe responder sobre o assunto
-    amplo: bool = False                       # pedido sem atributo não responde tudo: esclarece
-    opcoes_por_ocasiao: dict[str, tuple[str, ...]] = field(default_factory=dict)
     campos: tuple[str, ...] = ()              # coletar/executar: o que falta pedir ao cliente, em ordem
     fonte: str = ""                           # endereço no modelo de dados (visão `fato`); ver dados.py
 
@@ -82,6 +80,8 @@ class Pacote:
     formas_conferidas: dict[str, dict[str, tuple[str, ...]]] = field(default_factory=dict)  # tipo de pergunta -> resposta -> formas
     parsers: dict[str, re.Pattern[str]] = field(default_factory=dict)    # campo -> regex (o parser vence o modelo)
     limite_esclarecimento: int = 2
+    limite_itens: int = 5                     # pedido sem atributo: quantos fatos saem numa resposta
+    limite_explicacoes: int = 2               # a mesma pergunta pela terceira vez vai para a equipe
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,7 @@ class Fato:
     texto: str
     fonte: str
     ocasioes: tuple[str, ...] = ()            # marcado para um contexto: só sai quando pedido
+    destaque: int = 0                         # ordem entre os itens principais do assunto, definida com o cliente; 0 = não é
 
 
 Fonte = Callable[[str, dict[str, str]], list[Fato]]   # (tipo de assunto, chaves) -> fatos; [] = sem dado
@@ -122,6 +123,7 @@ class Assunto:
     ocasiao: str | None = None
     pontas: list[Ponta] = field(default_factory=list)
     fatos_ditos: list[str] = field(default_factory=list)
+    repeticoes: dict[str, int] = field(default_factory=dict)   # fatos pedidos de novo -> vezes que a mesma pergunta voltou
     confirmado: bool = False                  # executar: aceite registrado
 
     def pontas_abertas(self) -> list[Ponta]:
@@ -408,6 +410,7 @@ class Evidencia:
     situacao: SituacaoPonta
     fatos: list[Fato]
     fora_do_pedido: list[str]
+    repetida: bool = False                    # o cliente repetiu a pergunta: os fatos já foram ditos e saem de novo
 
 
 @dataclass
@@ -420,6 +423,18 @@ class Lacuna:
 
 def _seq(prefixo: str, n: int) -> str:
     return f"{prefixo}{n}"
+
+
+def _principais(fatos: list[Fato], limite: int) -> list[Fato]:
+    """O que sai quando o cliente não pediu um atributo: os itens em destaque, na ordem do cliente; sem destaque, os primeiros."""
+    destacados = sorted((f for f in fatos if f.destaque), key=lambda f: f.destaque)
+    return (destacados or fatos)[:limite]
+
+
+def _para_equipe(c: Conversa, a: Assunto) -> None:
+    a.situacao = "para_equipe"
+    if c.assunto_ativo == a.id:
+        c.assunto_ativo = None
 
 
 def aplicar_expectativa(c: Conversa, ligacoes: list[Ligacao]) -> str | None:
@@ -528,28 +543,39 @@ def investigar(c: Conversa, ligacoes: list[Ligacao], trechos: list[Trecho], paco
             lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
             evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], []))
             continue
-        if atributo:
-            usados = [f for f in fatos if f.atributo == atributo]
-        elif tipo.amplo:
-            opcoes = list(tipo.opcoes_por_ocasiao.get(a.ocasiao or "", ())) or sorted({f.atributo for f in fatos})
-            ponta.situacao, ponta.opcoes = "a_esclarecer", opcoes
-            evidencias.append(Evidencia(a.id, ponta.id, "a_esclarecer", [], [f.id for f in fatos]))
-            continue
-        else:
-            usados = [f for f in fatos if not f.ocasioes or (a.ocasiao in f.ocasioes)]
-        if not usados:                              # a fonte tem dado do assunto, mas não o que foi pedido: é dado ausente
-            ponta.situacao, a.situacao = "sem_dado", "para_equipe"
+        do_contexto = [f for f in fatos if not f.ocasioes or (a.ocasiao in f.ocasioes)]
+        usados = [f for f in fatos if f.atributo == atributo] if atributo else do_contexto
+        if not usados:                              # a fonte tem dado do assunto, mas não o que foi pedido: diz o que tem e a equipe cuida do que falta
+            tem = _principais([f for f in do_contexto if f.id not in a.fatos_ditos], pacote.limite_itens)
+            ponta.situacao, ponta.fatos = "sem_dado", [f.id for f in tem]
+            _para_equipe(c, a)
             lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
-            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], [f.id for f in fatos]))
+            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", tem, [f.id for f in fatos if f not in tem]))
             continue
-        usados = [f for f in usados if f.id not in a.fatos_ditos]
-        if not usados:
-            ponta.situacao = "sem_dado"
-            lacunas.append(Lacuna(turno, t.texto, "sem_dado", a.id))
-            evidencias.append(Evidencia(a.id, ponta.id, "sem_dado", [], [f.id for f in fatos]))
+        novos = [f for f in usados if f.id not in a.fatos_ditos]
+        if not novos:                               # tudo já foi dito: o cliente repetiu a pergunta, não falta dado
+            pedido = ",".join(sorted(f.id for f in usados))      # a mesma pergunta = os mesmos fatos, com qualquer palavra
+            a.repeticoes[pedido] = a.repeticoes.get(pedido, 0) + 1
+            if a.repeticoes[pedido] >= pacote.limite_explicacoes:
+                ponta.situacao = "respondida"       # duas explicações não resolveram
+                _para_equipe(c, a)
+                continue
+            usados = usados if atributo else _principais(usados, pacote.limite_itens)
+            ponta.fatos = [f.id for f in usados]
+            evidencias.append(Evidencia(a.id, ponta.id, "aberta", usados, [f.id for f in fatos if f not in usados], repetida=True))
             continue
+        usados = novos if atributo else _principais(novos, pacote.limite_itens)
         ponta.fatos = [f.id for f in usados]
         evidencias.append(Evidencia(a.id, ponta.id, "aberta", usados, [f.id for f in fatos if f not in usados]))
+    # ponta com fato ainda não dito, de turno anterior: a evidência volta até ser dita (assunto que esperou a vez, ou
+    # que foi para a equipe por faltar o atributo pedido e ainda tem o que dizer)
+    for a in [*c.abertos(), *c.para_equipe()]:
+        for ponta in a.pontas:
+            pendentes = [i for i in ponta.fatos if i not in a.fatos_ditos]
+            if ponta.situacao in ("aberta", "sem_dado") and pendentes and not any(e.assunto == a.id and e.ponta == ponta.id for e in evidencias):
+                tem = [f for f in fonte(a.tipo, a.chaves) if f.id in pendentes]
+                if tem:
+                    evidencias.append(Evidencia(a.id, ponta.id, ponta.situacao, tem, []))
     # pontas abertas por escolha do cliente (expectativa "escolha" cumprida) ainda sem fato
     for a in c.abertos():
         tipo = pacote.tipos.get(a.tipo or "")
@@ -586,10 +612,16 @@ class Orientacao:
     acao: str | None = None                                 # executar: o que a ferramenta faz
     dados: dict[str, str] = field(default_factory=dict)     # executar: os campos coletados
     nao_conferidas: list[str] = field(default_factory=list)
+    falta: list[str] = field(default_factory=list)          # o que foi pedido e a base não tem: dito ao cliente, vai para a equipe
+    repetida: bool = False                                  # o cliente repetiu a pergunta: explicar de outro jeito e perguntar se ficou dúvida
+    ditos: dict[str, list[str]] = field(default_factory=dict)   # fatos por assunto, quando a fala cobre assunto que não é o ativo
     regra: str = ""
 
     def fatos_permitidos(self) -> set[str]:
         return {f.id for f in self.fatos}
+
+    def ditos_por_assunto(self) -> dict[str, list[str]]:
+        return self.ditos or ({self.assunto: [f.id for f in self.fatos]} if self.assunto and self.fatos else {})
 
 
 def _com_pergunta(o: Orientacao, pacote: Pacote, tipo: str) -> Orientacao:
@@ -642,11 +674,13 @@ def decidir(c: Conversa, efeito: str | None, evidencias: list[Evidencia], nao_co
         com_fato = [e for e in ev if e.situacao == "aberta" and e.fatos]
         if com_fato:
             fatos = [f for e in com_fato for f in e.fatos]
-            o = Orientacao("answer", a.id, fatos=fatos, anunciar=anunciar, nao_conferidas=nao_conferidas, regra="G1: ponta com fato filtrado e ainda não dito")
+            repetida = any(e.repetida for e in com_fato)
+            regra = "G1b: pergunta repetida; o fato sai de novo, explicado de outro jeito" if repetida else "G1: ponta com fato filtrado e ainda não dito"
+            o = Orientacao("answer", a.id, fatos=fatos, anunciar=anunciar, nao_conferidas=nao_conferidas, repetida=repetida, regra=regra)
             return _com_pergunta(o, pacote, "check_de_fechamento")
         amplas = [p for p in a.pontas if p.situacao == "a_esclarecer"]
         if amplas:
-            o = Orientacao("clarify", a.id, opcoes=amplas[0].opcoes, anunciar=anunciar, regra="G2: pedido amplo, opções da base")
+            o = Orientacao("clarify", a.id, opcoes=amplas[0].opcoes, anunciar=anunciar, regra="G2: pergunta de escolha, com as opções enviadas")
             o.pergunta, o.respostas = "escolha", {op: "abrir_ponta" for op in amplas[0].opcoes}
             return o
         if not a.pontas_abertas():
@@ -656,6 +690,12 @@ def decidir(c: Conversa, efeito: str | None, evidencias: list[Evidencia], nao_co
         if c.expectativa and c.expectativa.tipo == "confirmacao_transferencia" and c.expectativa.situacao == "aberta":
             return Orientacao("ask_which", regra="G5: aguardando aceite")
         o = Orientacao("announce_transfer", anunciar=[a.id for a in c.para_equipe()], regra="G5: nenhum assunto da IA aberto e há assunto para a equipe")
+        for e in evidencias:                        # G5b: o que a base tem do assunto é dito junto; o que falta é nomeado
+            if e.situacao == "sem_dado":
+                o.fatos += e.fatos
+                o.falta += [p.atributo for p in c.assunto(e.assunto).pontas if p.id == e.ponta and p.atributo]
+                if e.fatos:
+                    o.ditos.setdefault(e.assunto, []).extend(f.id for f in e.fatos)
         return _com_pergunta(o, pacote, "confirmacao_transferencia")
     if efeito is None and not evidencias and not houve_assunto_novo:
         return Orientacao("none", regra="G0: cortesia sem pergunta aberta; gravada, sem efeito")
@@ -672,9 +712,9 @@ def aplicar_decisao(c: Conversa, o: Orientacao, texto_enviado: str, turno: str, 
         return ["F9: mensagem nova chegou; turno obsoleto, refazer"]
     if o.movimento == "transfer":
         c.dono = "humano"
-    if o.assunto and o.fatos:
-        a = c.assunto(o.assunto)
-        a.fatos_ditos += [f.id for f in o.fatos if f.id not in a.fatos_ditos]
+    for assunto_id, ids in o.ditos_por_assunto().items():
+        a = c.assunto(assunto_id)
+        a.fatos_ditos += [i for i in ids if i not in a.fatos_ditos]
         for p in a.pontas:
             if p.situacao == "aberta" and p.fatos and set(p.fatos) <= set(a.fatos_ditos):
                 p.situacao = "respondida"
@@ -799,7 +839,7 @@ def turno(c: Conversa, mensagem: str, traducao: list[Trecho], pacote: Pacote, fo
         [lac.__dict__ for lac in lacunas],
         {"movimento": o.movimento, "assunto": o.assunto, "anunciar": o.anunciar, "pergunta": o.pergunta, "regra": o.regra,
          "fatos": [f.id for f in o.fatos], "opcoes": o.opcoes, "efeito": efeito, "nao_conferidas": o.nao_conferidas,
-         "campo": o.campo, "acao": o.acao, "dados": o.dados},
+         "campo": o.campo, "acao": o.acao, "dados": o.dados, "falta": o.falta, "repetida": o.repetida},
         enviado, _snapshot(c),
     )
     registrar(c, reg)
@@ -821,6 +861,10 @@ def _nota(o: Orientacao) -> str:
         partes.append("depois=" + ",".join(o.anunciar))
     if o.nao_conferidas:
         partes.append("entendi?=" + ",".join(o.nao_conferidas))
+    if o.falta:
+        partes.append("falta=" + ",".join(o.falta))
+    if o.repetida:
+        partes.append("repetida")
     if o.pergunta:
         partes.append(f"pergunta={o.pergunta}")
     return " ".join(partes)
