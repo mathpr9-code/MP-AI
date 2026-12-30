@@ -19,6 +19,8 @@
 - **Three-band decisions.** Measured signals decide: clear yes executes, clear no discards, ambiguous follows a predefined safe path, so the same reading always gives the same outcome.
 - **Guidance, not canned text.** The writer receives what happened, what is needed and why, and the authorized facts, and composes the reply in the brand's voice.
 - **Data is modelled before prompts.** Each fact lives in one place, has an owner, and reaches the agent through a single read contract; a reach test fails when a topic has no data or data has no path to the agent. The agent answers with what the data holds, names what is missing and hands off the rest.
+- **Ask only when the data forks.** If the stored answer changes with something the customer has not said (which branch, adult or child), the agent asks, offering only options that exist in the data; otherwise it answers.
+- **Recurring questions are served from cache.** The approved reply is reused while its facts are unchanged; the cache key is what the code resolved, not text similarity.
 - **Measure before choosing.** No model, prompt, embedding or reranker ships without a recorded run against a gold set split into development, regression and holdout.
 - **Every error becomes a test case, fixed at the cause.** Locks (active plan file, hooks, pre-commit, architecture tests) keep the coding agent inside the approved plan: nothing is written until the author types `autorizo` in the active step, and the hook parses shell commands instead of matching text.
 - **Nothing ships without an audit.** One command runs tests, linters, vulnerability checks, the lock proof and a replay of real conversations; the record is written only when everything passes.

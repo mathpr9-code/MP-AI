@@ -119,7 +119,26 @@ A pergunta não é "qual o melhor modelo", e sim "qual dos dois para qual papel 
 
 ### Cache de prompt
 
-Os dois provedores têm cache de prompt, com regras diferentes de tamanho mínimo (512 tokens no Haiku 5.5, 2.048 no Gemini 3.5 Flash-Lite), duração e ativação. O que vale para os dois: conteúdo estável primeiro (instruções, definição de campos, glossário, exemplos) e conteúdo do turno por último. A skill `mp-prompt-caching` cobre os detalhes por provedor.
+Os dois provedores têm cache de prompt, com regras diferentes de tamanho mínimo (512 tokens no Haiku 5.5, 2.048 no Gemini 3.5 Flash-Lite), duração e ativação. O que vale para os dois: conteúdo estável primeiro (instruções, definição de campos, glossário, exemplos) e conteúdo do turno por último. A skill `mp-prompt-caching` cobre os detalhes por provedor. Na Anthropic, ler do cache custa uma fração do preço de entrada: 0,1 vez na regra geral, com exceções por modelo ([Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), consultado em 30/12/2026).
+
+### Cache de resposta
+
+Na prática dos atendimentos, a maior parte das mensagens repete as mesmas perguntas. Pergunta recorrente, cuja informação não mudou, não precisa de uma fala nova a cada vez: a fala já aprovada é guardada e reaproveitada.
+
+No framework, o cache não compara a pergunta nova com perguntas antigas por semelhança. Ele vem depois do Interpretar e do Investigar, que continuam rodando: a chave é o que o código já decidiu, não o texto do cliente.
+
+| Parte | Regra |
+| --- | --- |
+| O que é guardado | A fala do redator, depois de aprovada pelo verificador |
+| Chave | Cliente, movimento, os fatos da orientação com a data de atualização de cada um, a marca de momento do cliente e as versões do prompt, do modelo e da persona |
+| Quando vale | Enquanto a chave for a mesma. Fato que muda no modelo de dados muda a chave, e a fala antiga deixa de ser usada |
+| Quando não entra | Dado pessoal; resposta parcial ou transferência; pergunta repetida (a segunda explicação tem de sair diferente); pergunta de esclarecimento; ação com efeito; fala que depende do que foi dito antes na conversa |
+| Prazo | Além da chave, cada entrada tem prazo, por tipo de dado; o prazo é rede de segurança, não a regra |
+| Medida | Taxa de acerto do cache, custo por turno com e sem cache, e amostra das falas servidas pelo cache na rubrica de hospitalidade |
+
+Três cuidados que as fontes pedem. Cache por semelhança de texto serve resposta errada quando duas perguntas parecidas pedem coisas diferentes ([Redis, What is semantic caching?](https://redis.io/blog/what-is-semantic-caching/)): por isso a chave é o resultado do Investigar, que é exato. A entrada é separada por cliente e traz a versão do modelo e do prompt, e não se guarda o que é personalizado, regulado, sensível ao tempo ou dependente de ação ([Microsoft, Use Azure Managed Redis as a semantic cache](https://learn.microsoft.com/en-us/azure/redis/tutorial-semantic-cache)). E a correção do cache depende da invalidação: prazo único para todo tipo de dado devolve resposta velha ([AWS, Agentic AI Lens, AGENTCOST02-BP03](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost02-bp03.html)).
+
+No chatbot, a resposta de FAQ já sai sem modelo; o cache vale para o que passa pelo redator. Regra decidida em 30/12/2026 (`docs/decisoes/2026-12-30-cache-de-resposta.md`); a implementação de referência ainda não tem o cache, que entra por plano próprio.
 
 ### Material de referência dos modelos — consulta obrigatória
 
@@ -413,7 +432,7 @@ Outros usos do Redis no agente, além do buffer:
 | Trava por conversa | `SET key NX PX` com tempo de vida | Soltar a trava no fim; tempo de vida maior que o turno mais longo |
 | Deduplicação | Chave com o id da mensagem do provedor | Tempo de vida maior que a janela de reenvio do provedor |
 | Estado quente | Hash por conversa com TTL | Postgres continua sendo a fonte; o Redis pode ser apagado sem perda |
-| Cache de resposta | Pergunta normalizada → resposta, para FAQ estável | Invalidar quando a fonte muda; nunca para dado pessoal |
+| Cache de resposta | Movimento e fatos da orientação → fala aprovada, para pergunta recorrente (ver "Cache de resposta") | A chave muda quando o fato muda; nunca para dado pessoal, resposta parcial ou pergunta repetida |
 | Rate limit | Contador por contato e janela | Responder com mensagem fixa, não com silêncio |
 | Fila | Base de Celery, RQ ou arq | Persistência habilitada |
 

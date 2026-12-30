@@ -418,7 +418,7 @@ Fonte: [Langfuse — A/B testing](https://langfuse.com/docs/prompt-management/fe
 | Cortar contexto | Médio | Perder informação | Contexto por etapa; `SummarizationMiddleware` |
 | Limite de chamadas por turno | Evita pico | Cortar laço legítimo | Middleware de limite ou contador no código |
 | Resposta literal sem LLM | Alto em atos fixos | Tom robótico | Protocolo do redator (narrador) |
-| Cache de resposta para FAQ estável | Médio | Resposta desatualizada | Valkey com invalidação pela fonte |
+| Cache de resposta para pergunta recorrente | Médio | Resposta desatualizada | Valkey, com a chave feita dos fatos e da data de atualização de cada um (ver "Cache de resposta") |
 | Processamento em lote | Alto em tarefa offline | Atraso | Ingestão, relatórios, avaliação |
 | Fine-tuning | Alto em volume grande | Custo de manutenção | Só depois do gate de "Adaptação do modelo" |
 

@@ -203,6 +203,7 @@ r2.append(block(
         ("Redator: compõe a partir da orientação (aconteceu, precisa, opções, resposta base), na voz da persona; exemplos ensinam o caminho, não a frase", "llm"),
         ("F7/F8 · Verificador: orientação válida; fato fora da orientação, bastidor, repetição, ação narrada; réguas de tom e de cópia de frase", "cod"),
         ("Reprovado → retry; de novo → não sei e transferir", "cod"),
+        ("Cache de resposta: mesmos fatos em dia e mesmo movimento → fala já aprovada, sem chamar o redator", "cod"),
         ("Pergunta repetida: explica de outro jeito e pergunta se ficou dúvida; na terceira vez → Transferir", "llm"),
         ("Texto aprovado", "cod"),
     ],
@@ -214,7 +215,7 @@ r2.append(block(
     COLS[2], Y2, "5 ESCLARECER", "srv",
     "fazer a pergunta mínima que destrava o turno", "ponta a esclarecer, campo a coletar ou trecho sem âncora + estado", "expectativa gravada antes do envio",
     [
-        ("Achar a lacuna: contexto que muda a resposta (opções da base), campo a coletar, trecho sem âncora, resposta que não encaixou", "cod"),
+        ("Achar a lacuna: resposta que muda com o contexto ou com o dono do fato (opções da base), campo a coletar, trecho sem âncora, resposta que não encaixou", "cod"),
         ("Contar tentativas; no limite → Transferir", "cod"),
         ("Pergunta mínima, do catálogo, no tom da conversa; uma por mensagem", "llm"),
         ("Gravar a expectativa: tipo, assunto, respostas admitidas e efeito de cada uma", "cod"),

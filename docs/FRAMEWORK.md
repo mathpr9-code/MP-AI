@@ -2,7 +2,7 @@
 
 > Exportado do Notion em 30/11/2026 e conferido contra a página, trecho a trecho, em 30/12/2026. Este arquivo é a fonte de verdade do framework no repositório: o agente de código lê este arquivo inteiro. As partes em `docs/partes/` são geradas dele por `scripts/dividir_framework.py`.
 
-> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa" e nas seis etapas (1 Entrada a 6 Transferir, com as seções novas "Ligar — do trecho ao assunto" e "A árvore por assunto"), na Etapa 0 (contrato por etapa, passos 0.6 a 0.9, desenho da máquina de estados como pacote do cliente e catálogo de perguntas, gate), na camada de controle (estado por assunto, tabela de alertas e agente diário), nos evals (taxonomia) e no mapa da arquitetura; Langfuse Cloud passa a ser obrigatório, com a seção "Implementação do Langfuse" na camada de controle. Revisão de 30/12/2026: modelo de dados como passo da Etapa 0 (seção "Modelo de dados — a árvore do cliente no banco"), Investigar que responde com o que tem sobre o assunto, Esclarecer para contexto que muda a resposta, replay obrigatório e registro de cada rodada, auditoria antes do go-live, árvore do projeto única, seção "Quando o plano muda" e framework dentro de cada projeto. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
+> 🧭 Documento único. Consolida o Framework v2.1, o Canvas da Etapa 0 e as partes ainda úteis da Biblioteca Técnica v1.9. Revisado em 11/11/2026. Revisão de 23/11/2026: incorporado o ciclo de vida em 9 fases (fundamentos, casos de uso, componentes, stack, design, build e teste, deploy, monitoramento, otimização), amarrado às seis etapas do turno. Revisão de 28/12/2026: gerenciamento da conversa por assuntos (estado por assunto, Interpretar em traduzir e ligar com a fronteira F4b, árvore do Investigar, expectativa e catálogo de perguntas, transições com guarda), nas seções "Fronteiras de verificação", "Decisão por sinais" e "Máquina de estados da conversa" e nas seis etapas (1 Entrada a 6 Transferir, com as seções novas "Ligar — do trecho ao assunto" e "A árvore por assunto"), na Etapa 0 (contrato por etapa, passos 0.6 a 0.9, desenho da máquina de estados como pacote do cliente e catálogo de perguntas, gate), na camada de controle (estado por assunto, tabela de alertas e agente diário), nos evals (taxonomia) e no mapa da arquitetura; Langfuse Cloud passa a ser obrigatório, com a seção "Implementação do Langfuse" na camada de controle. Revisão de 30/12/2026: modelo de dados como passo da Etapa 0 (seção "Modelo de dados — a árvore do cliente no banco"), Investigar que responde com o que tem sobre o assunto, Esclarecer para contexto que muda a resposta, pergunta de escolha quando a resposta muda com o contexto ou com o dono do fato, cache de resposta para pergunta recorrente, replay obrigatório e registro de cada rodada, auditoria antes do go-live, árvore do projeto única, seção "Quando o plano muda" e framework dentro de cada projeto. A seção "Origem do conteúdo", no fim, diz o que veio de onde e o que ficou de fora.
 
 > ⚠️ **Regra de leitura obrigatória.** Este documento é lido inteiro, do início ao fim, antes de qualquer decisão, prompt ou linha de código, por pessoa ou por agente de código. Não vale ler só a seção da etapa ou da fase em que se está trabalhando: as seções se referenciam, e uma decisão em uma fase muda as outras. O agente de código que recebe este arquivo confirma a leitura integral no primeiro relatório da sessão, listando as 9 fases do ciclo de vida e as 6 etapas do turno.
 
@@ -3493,7 +3493,26 @@ A pergunta não é "qual o melhor modelo", e sim "qual dos dois para qual papel 
 
 ### Cache de prompt
 
-Os dois provedores têm cache de prompt, com regras diferentes de tamanho mínimo (512 tokens no Haiku 5.5, 2.048 no Gemini 3.5 Flash-Lite), duração e ativação. O que vale para os dois: conteúdo estável primeiro (instruções, definição de campos, glossário, exemplos) e conteúdo do turno por último. A skill `mp-prompt-caching` cobre os detalhes por provedor.
+Os dois provedores têm cache de prompt, com regras diferentes de tamanho mínimo (512 tokens no Haiku 5.5, 2.048 no Gemini 3.5 Flash-Lite), duração e ativação. O que vale para os dois: conteúdo estável primeiro (instruções, definição de campos, glossário, exemplos) e conteúdo do turno por último. A skill `mp-prompt-caching` cobre os detalhes por provedor. Na Anthropic, ler do cache custa uma fração do preço de entrada: 0,1 vez na regra geral, com exceções por modelo ([Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), consultado em 30/12/2026).
+
+### Cache de resposta
+
+Na prática dos atendimentos, a maior parte das mensagens repete as mesmas perguntas. Pergunta recorrente, cuja informação não mudou, não precisa de uma fala nova a cada vez: a fala já aprovada é guardada e reaproveitada.
+
+No framework, o cache não compara a pergunta nova com perguntas antigas por semelhança. Ele vem depois do Interpretar e do Investigar, que continuam rodando: a chave é o que o código já decidiu, não o texto do cliente.
+
+| Parte | Regra |
+| --- | --- |
+| O que é guardado | A fala do redator, depois de aprovada pelo verificador |
+| Chave | Cliente, movimento, os fatos da orientação com a data de atualização de cada um, a marca de momento do cliente e as versões do prompt, do modelo e da persona |
+| Quando vale | Enquanto a chave for a mesma. Fato que muda no modelo de dados muda a chave, e a fala antiga deixa de ser usada |
+| Quando não entra | Dado pessoal; resposta parcial ou transferência; pergunta repetida (a segunda explicação tem de sair diferente); pergunta de esclarecimento; ação com efeito; fala que depende do que foi dito antes na conversa |
+| Prazo | Além da chave, cada entrada tem prazo, por tipo de dado; o prazo é rede de segurança, não a regra |
+| Medida | Taxa de acerto do cache, custo por turno com e sem cache, e amostra das falas servidas pelo cache na rubrica de hospitalidade |
+
+Três cuidados que as fontes pedem. Cache por semelhança de texto serve resposta errada quando duas perguntas parecidas pedem coisas diferentes ([Redis, What is semantic caching?](https://redis.io/blog/what-is-semantic-caching/)): por isso a chave é o resultado do Investigar, que é exato. A entrada é separada por cliente e traz a versão do modelo e do prompt, e não se guarda o que é personalizado, regulado, sensível ao tempo ou dependente de ação ([Microsoft, Use Azure Managed Redis as a semantic cache](https://learn.microsoft.com/en-us/azure/redis/tutorial-semantic-cache)). E a correção do cache depende da invalidação: prazo único para todo tipo de dado devolve resposta velha ([AWS, Agentic AI Lens, AGENTCOST02-BP03](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost02-bp03.html)).
+
+No chatbot, a resposta de FAQ já sai sem modelo; o cache vale para o que passa pelo redator. Regra decidida em 30/12/2026 (`docs/decisoes/2026-12-30-cache-de-resposta.md`); a implementação de referência ainda não tem o cache, que entra por plano próprio.
 
 ### Material de referência dos modelos — consulta obrigatória
 
@@ -3787,7 +3806,7 @@ Outros usos do Redis no agente, além do buffer:
 | Trava por conversa | `SET key NX PX` com tempo de vida | Soltar a trava no fim; tempo de vida maior que o turno mais longo |
 | Deduplicação | Chave com o id da mensagem do provedor | Tempo de vida maior que a janela de reenvio do provedor |
 | Estado quente | Hash por conversa com TTL | Postgres continua sendo a fonte; o Redis pode ser apagado sem perda |
-| Cache de resposta | Pergunta normalizada → resposta, para FAQ estável | Invalidar quando a fonte muda; nunca para dado pessoal |
+| Cache de resposta | Movimento e fatos da orientação → fala aprovada, para pergunta recorrente (ver "Cache de resposta") | A chave muda quando o fato muda; nunca para dado pessoal, resposta parcial ou pergunta repetida |
 | Rate limit | Contador por contato e janela | Responder com mensagem fixa, não com silêncio |
 | Fila | Base de Celery, RQ ou arq | Persistência habilitada |
 
@@ -4982,7 +5001,7 @@ Fonte: [Langfuse — A/B testing](https://langfuse.com/docs/prompt-management/fe
 | Cortar contexto | Médio | Perder informação | Contexto por etapa; `SummarizationMiddleware` |
 | Limite de chamadas por turno | Evita pico | Cortar laço legítimo | Middleware de limite ou contador no código |
 | Resposta literal sem LLM | Alto em atos fixos | Tom robótico | Protocolo do redator (narrador) |
-| Cache de resposta para FAQ estável | Médio | Resposta desatualizada | Valkey com invalidação pela fonte |
+| Cache de resposta para pergunta recorrente | Médio | Resposta desatualizada | Valkey, com a chave feita dos fatos e da data de atualização de cada um (ver "Cache de resposta") |
 | Processamento em lote | Alto em tarefa offline | Atraso | Ingestão, relatórios, avaliação |
 | Fine-tuning | Alto em volume grande | Custo de manutenção | Só depois do gate de "Adaptação do modelo" |
 
@@ -5712,6 +5731,7 @@ Abertas na revisão de 30/12/2026 (modelo de dados, Investigar que responde com 
 - [Datasets](https://langfuse.com/docs/evaluation/experiments/datasets) e [Golden dataset evaluation](https://langfuse.com/resources/engineering/golden-dataset-evaluation), Langfuse — teste com conversas reais e registro da rodada
 - [SP 800-218 (SSDF 1.1)](https://doi.org/10.6028/NIST.SP.800-218), NIST, práticas PO.3, PO.4, PW.4, PW.7 e PW.8, e [IR 8397](https://nvlpubs.nist.gov/nistpubs/ir/2021/NIST.IR.8397.pdf) — verificação com critério escrito e evidência guardada antes de publicar. Inventário de componentes e proveniência (PS.3) não foram adotados
 - [Good Integration Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html) e [Configuration](https://docs.pytest.org/en/latest/customize.html), pytest; [src layout vs flat layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/), PyPA; [venv](https://docs.python.org/3/library/venv.html), Python — a árvore do projeto
+- [What is semantic caching?](https://redis.io/blog/what-is-semantic-caching/), Redis (fornecedor); [Use Azure Managed Redis as a semantic cache](https://learn.microsoft.com/en-us/azure/redis/tutorial-semantic-cache), Microsoft; [AGENTCOST02-BP03](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentcost02-bp03.html), AWS — cache de resposta: risco do cache por semelhança, separação por cliente e versão, o que não guardar, invalidação
 - [How to install Linux on Windows with WSL](https://learn.microsoft.com/en-us/windows/wsl/install), Microsoft — o Linux como ambiente de trabalho em máquina Windows
 - [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), Anthropic, e [Memory](https://code.claude.com/docs/en/memory), Claude Code — instrução é contexto finito, trava é hook, framework sob demanda
 - [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), Nygard; [Architecture Decision Record](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html), Fowler; [Spec Kit: Spec Persistence Models](https://github.github.com/spec-kit/concepts/spec-persistence.html), GitHub — decisão e plano substituídos, não editados
