@@ -1,7 +1,7 @@
 {
  "tipo": "replay",
- "data": "2026-12-30T12:31:00+00:00",
- "commit": "23a73033db186f49dab810f12ba00ab1ad83f957",
+ "data": "2026-12-30T13:12:03+00:00",
+ "commit": "43a5b80f038e5977a95ea2329353abe9917bae4c",
  "base": {
   "arquivo": "exemplo.jsonl",
   "arquivos": 1,
